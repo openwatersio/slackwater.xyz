@@ -138,11 +138,11 @@ export function turnKind(turn: { high: boolean } | { kind: string }): TurnKind {
 }
 
 /*
- * The seam constants below come from one measurement, last made on 26
- * November 2026: DFO's `wlp` (at FIFTEEN_MINUTES) and `wlp-hilo` for every merged tide
- * port, each read through `fetchPortTides` and `fetchRefinement` as the site
- * reads them, for each station-local day from 20 November to 4 December
- * 2026, one spring-neap cycle: 2,955 port-days. For each port-day it took
+ * The seam constants below come from one measurement, replayed on 28
+ * November 2026 using DFO's `wlp` (at FIFTEEN_MINUTES) and `wlp-hilo`.
+ * `fetchPortTides` and `fetchRefinement` replayed 2,970 port-days from
+ * 20 November to 4 December 2026, one spring-neap cycle. DFO had no paired
+ * prediction series for Port Saint-François. The replay measured
  * the step between DFO's curve and the computed curve at both ends of DFO's
  * hours, the time from each DFO turn to the nearest computed turn of its
  * kind, and the fast-water marks the ease would make.
@@ -158,8 +158,8 @@ export function turnKind(turn: { high: boolean } | { kind: string }): TurnKind {
  * How near a CHS turn a computed turn of the same kind must be to count as
  * the same high, low, slack or maximum.
  *
- * In the measurement, the computed twin of a DFO turn lies a median 5
- * minutes from it, within 35 minutes for 95% of turns and 72 minutes for
+ * In the measurement, the computed twin of a DFO turn lies a median 4.5
+ * minutes from it, within 34 minutes for 95% of turns and 71 minutes for
  * 99%; the few beyond two hours are turns one model has and the other
  * doesn't. Two DFO turns of one kind are never closer than about 2.6 hours,
  * so 75 minutes takes in 99% of twins and stays under half the gap between
@@ -173,13 +173,11 @@ export const SEAM_TWIN_MS = 75 * 60_000
  * How far either side of CHS's day the computed curve is eased onto it.
  *
  * In the measurement the two curves differ at an edge by a median 0.3 ft,
- * 1.5 ft at the 95th percentile and 2.6 ft at the 99th, by datum and by
+ * 1.6 ft at the 95th percentile and 2.6 ft at the 99th, by datum and by
  * model; a bare step would draw the whole difference across one sample. The
- * ease spreads it under `SEAM_FAST_MPH` (see `easeFor`), and the length is
- * how much room that leaves: over six hours about 3% of the measured
- * port-days had too little room to take their step and could not be joined,
- * over nine 1.5%, over twelve 0.3%, all at the widest-ranging ports, where
- * the water runs fast most of the day. Twelve hours joins all but those.
+ * ease spreads it under `SEAM_FAST_MPH` (see `easeFor`), and twelve hours
+ * gives the curve time to absorb the step. Ten of 2,970 port-days ran too
+ * fast to absorb the step over that window.
  */
 export const SEAM_RAMP_MS = 12 * 3600_000
 
@@ -244,14 +242,11 @@ function easeFor(station: BundledStation, edge: Date, side: 'before' | 'after', 
 /**
  * The largest step at an edge at which CHS's day is joined at all, in feet.
  *
- * In the measurement every merged port but one steps by 3.4 ft at most; Mill
- * Bay steps by six to eight feet on every day, which is not two models
- * disagreeing but a computed curve that does not describe that water. Easing
- * a step like that would draw tide that never ran, and leaving it bare draws
- * a cliff the strip marks as its fastest water. So a day stepping past 3.5 ft
- * at either edge is not joined: the strip and the table stay computed for it,
- * with no CHS rows and no CHS credit. The decision is each day's, so a port
- * whose computed row is corrected joins again on its own.
+ * Mill Bay was the only port that stepped by more than 3.4 ft. It exceeded
+ * the 3.5 ft limit on nine days, with a maximum step of 8.1 ft. A day over
+ * the limit keeps its computed curve and table, because easing a large step
+ * would draw water neither source predicts. A port can join on later days
+ * whose edges meet the limit.
  */
 export const SEAM_STEP_LIMIT_FT = 3.5
 

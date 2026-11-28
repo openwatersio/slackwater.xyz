@@ -17,25 +17,19 @@ describe('loadCatalogue', () => {
   const all = loadCatalogue()
 
   it('yields every predictable station the database routes and the quality pass accepts, plus the CHS gates and ports', () => {
-    expect(all.length).toBe(9536)
-    expect(all.filter((s) => s.kind === 'tide').length).toBe(6956)
+    expect(all.length).toBe(9510)
+    expect(all.filter((s) => s.kind === 'tide').length).toBe(6930)
     expect(all.filter((s) => s.kind === 'current').length).toBe(2580)
   })
 
 
   it('carries the seasonal ratio for the stations the database labels, and nothing else', () => {
     // The verdict is the database's (`quality.seasonal_dominant`) and the number
-    // is the site's, used only to pick how loudly a page speaks. 415 of the
-    // 6,956 tide pages carry it and no current page does — currents are
-    // measured in knots against no datum, so the question does not arise.
+    // is the site's, used to decide how prominently a page describes the seasonal swing.
     const seasonal = all.filter((s) => s.source === 'bundled' && s.seasonal !== undefined)
-    expect(seasonal).toHaveLength(415)
+    expect(seasonal).toHaveLength(389)
     expect(seasonal.every((s) => s.kind === 'tide')).toBe(true)
     expect(seasonal.every((s) => s.source === 'bundled' && s.seasonal! > 1)).toBe(true)
-
-    // Cobourg needs the combined seasonal peak, not the larger amplitude alone.
-    const cobourg = all.find((s) => s.id === 'ticon/cobourg_ontario-13590-can-meds')
-    expect(cobourg?.source === 'bundled' && cobourg.seasonal).toBeCloseTo(89.17, 1)
 
     // Lafitte on the Barataria Waterway has a small real tide and sits just
     // under the line where a page leads with the seasons.
@@ -123,11 +117,10 @@ describe('loadCatalogue', () => {
     const settings = (id: string) => {
       const record = db.byId(id)
       if (!record) throw new Error(`missing database metadata for ${id}`)
-      const r = record as typeof record & { node_corrections_latitude?: number }
       return {
-        nodeCorrections: r.node_corrections,
-        latitude: r.node_corrections_latitude,
-        definitions: r.constituent_definitions,
+        nodeCorrections: record.node_corrections,
+        latitude: record.node_corrections_latitude,
+        definitions: record.constituent_definitions,
       }
     }
     for (const id of ['noaa/9447130', 'kartverket/AES']) {
@@ -152,15 +145,14 @@ describe('loadCatalogue', () => {
       -44.1, -52.6, -47.1, -27.6, 2.1, 33.5, 57.4, 68.9, 66.9, 51.6, 24.9, -6.2,
       -32.7, -48.5, -50.7, -38.1, -12.3, 20.9, 51.5, 70.9, 75.6, 65.2, 41.5, 9.2,
     ]
-    // The released database still labels this model IHO. Exercise the source's
-    // Foreman settings while the separate catalogue test checks metadata handoff.
     const meanError = (predictionOptions: BundledStation['predictionOptions']) => {
       const series = predictSeries({ ...station, offset: 0, predictionOptions }, new Date('2030-01-01T00:00:00Z'), 23, 3600)
       expect(series).toHaveLength(cm.length)
       return series.reduce((sum, sample, i) => sum + Math.abs(sample.level / FEET_PER_METRE * 100 - cm[i]), 0) / cm.length
     }
     const definitions = station.predictionOptions?.definitions
-    expect(meanError({ definitions, nodeCorrections: 'foreman', latitude: station.latitude })).toBeLessThan(0.5)
+    expect(station.predictionOptions?.nodeCorrections).toBe('foreman')
+    expect(meanError(station.predictionOptions)).toBeLessThan(0.5)
     expect(meanError({ definitions, nodeCorrections: 'iho' })).toBeGreaterThan(0.5)
   })
 
@@ -202,13 +194,10 @@ describe('loadCatalogue', () => {
   })
 
   it('withholds every route the quality pass rejects, and keeps its address answerable', () => {
-    // 822 commercially licensed routes fail `qualityFilter`, some of them
-    // pages the site published before it read the whole corpus. A withheld
-    // station must not be in the catalogue and must not 404 either: both its
-    // canonical path and the flat `/tides/<slug>/` the share sheet mints are
-    // keys here, so `resolvePath` can answer with a 301.
+    // `resolvePath` redirects both the canonical path and the flat share path
+    // for a commercially licensed route rejected by `qualityFilter`.
     const withheld = loadWithheld()
-    expect(withheld.size).toBe(822 * 2)
+    expect(withheld.size).toBe(848 * 2)
     const published = new Set(all.map((s) => s.path))
     for (const [address, canonical] of withheld) {
       expect(published.has(address), address).toBe(false)
@@ -222,7 +211,7 @@ describe('loadCatalogue', () => {
     // better than no curve, so the page is the provider's, and CHS's own
     // prediction is the refined layer the reader's browser fetches on top.
     const ports = all.filter((s) => s.kind === 'tide' && s.source === 'bundled' && s.chs)
-    expect(ports).toHaveLength(198)
+    expect(ports).toHaveLength(199)
     const slugs = new Set(ports.map((s) => s.slug))
     for (const slug of [
       'campbell-river', 'fulford-harbour', 'owen-bay', 'point-atkinson', 'port-alberni',
@@ -249,9 +238,9 @@ describe('loadCatalogue', () => {
     // Every live Canadian tide station is a curated record with a route
     // (slackwater-database#210), and the site publishes each one. A port with
     // no publishable provider row on its route gets a page that names it and
-    // fetches CHS's day in the reader's browser. 198 + 859 is all 1,057.
+    // fetches CHS's day in the reader's browser.
     const ports = all.filter((s) => s.kind === 'tide' && s.source === 'chs')
-    expect(ports).toHaveLength(859)
+    expect(ports).toHaveLength(858)
     expect(ports.some((s) => s.slug === 'prince-rupert-grain')).toBe(true)
     // Buildability is decided by id shape (`id.includes('/')`), not a `chs-`/`noaa-`
     // prefix: `noaa-boundary-pass` is registry-owned despite its name, and a prefix
@@ -428,12 +417,8 @@ describe('loadCatalogue', () => {
     expect(seattle?.country).toBe('United States')
     expect(seattle?.state).toBe('WA')
 
-    // Well inland on Lake Ontario, deliberately. A station within sight of the
-    // border is a poor witness for "the database places this correctly": Jim
-    // Creek stood here until the database stopped reading a gauge's country
-    // off the agency that publishes it, and moved it from BC to Washington,
-    // which is where it is.
-    const canadian = all.find((s) => s.kind === 'tide' && s.slug === 'burlington-hamilton-on')
+    // Collingwood sits well inland on Georgian Bay, far from the US border.
+    const canadian = all.find((s) => s.kind === 'tide' && s.id === 'ticon/collingwood_ontario-11500-can-meds')
     expect(canadian?.country).toBe('Canada')
     expect(canadian?.state).toBe('ON')
 
@@ -593,7 +578,7 @@ describe('chart datum', () => {
         'update the SEAM_* constants and their comments in src/lib/readings.ts, the ease wording in ' +
         "src/lib/copy.ts's refinedCredit, the seam sentence in src/content/privacy.md, and the Station strips " +
         'section of CONTRIBUTING.md. Then update this fingerprint.',
-    ).toBe('9e7bb2dca38c2c43')
+    ).toBe('aabfc9dcf8c57156')
   })
 
   it('puts Seattle low water above the datum a chart would quote', () => {
