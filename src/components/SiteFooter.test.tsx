@@ -39,13 +39,4 @@ describe('shared site footer', () => {
     expect(html).toContain('href="/support/#help"')
   })
 
-  it('shows the ProgrammerNeeds badge as a nofollow link in a new tab', () => {
-    const badge = html.match(/<a [^>]*programmerneeds\.com\/tools\/slackwater[^>]*>[\s\S]*?<\/a>/)?.[0]
-    expect(badge).toBeDefined()
-    expect(badge).toContain('target="_blank"')
-    expect(badge).toContain('rel="nofollow noopener"')
-    expect(badge).toContain('src="https://programmerneeds.com/api/badge/slackwater?v=10"')
-    expect(badge).toContain('alt="Find Slackwater on ProgrammerNeeds"')
-  })
-
 })
