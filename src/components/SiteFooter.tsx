@@ -93,6 +93,20 @@ export function SiteFooter() {
           </a>
           .
         </p>
+        <a
+          href="https://programmerneeds.com/tools/slackwater?utm_source=maker-site&utm_medium=badge&utm_campaign=slackwater"
+          target="_blank"
+          rel="nofollow noopener"
+          className="mt-6 inline-block"
+        >
+          <img
+            src="https://programmerneeds.com/api/badge/slackwater?v=10"
+            alt="Find Slackwater on ProgrammerNeeds"
+            width="220"
+            height="54"
+            loading="lazy"
+          />
+        </a>
       </div>
     </footer>
   )
