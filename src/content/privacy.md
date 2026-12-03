@@ -1,6 +1,6 @@
 # Privacy policy
 
-Effective November 26, 2026
+Effective December 3, 2026
 
 This policy covers the Slackwater iOS app and slackwater.xyz. Slackwater is operated by Open Water Software, LLC, doing business as Open Waters (“Open Waters,” “we,” or “us”).
 
@@ -50,6 +50,8 @@ slackwater.xyz counts visits using Plausible Analytics, a privacy-focused analyt
 - **Choices**: the analytics script is served from slackwater.xyz itself rather than a third-party domain, so blocking `slackwater.xyz/js/script.js` in your browser or content blocker stops it. Because it sets no cookies or similar storage and retains no personal information, we do not present a consent banner.
 
 When the map of nearby stations at the foot of a station page scrolls into view, your browser requests map tiles directly from `openstreetmap.org`, which receives the information normally sent with an internet request, such as an IP address, and nothing about you from us.
+
+The footer of every page shows a badge from ProgrammerNeeds, a directory that lists Slackwater. Your browser requests that image directly from `programmerneeds.com`, which receives the information normally sent with an internet request, such as an IP address, and nothing about you from us.
 
 ### Canadian predictions on station pages
 
