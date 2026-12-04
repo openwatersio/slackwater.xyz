@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { existsSync } from 'node:fs'
 import { COMPARE_PAGES, COMPARE_PATHS, newestProseDate } from './compare'
-import { APP_STORE, MINIMUM_IOS, REQUIREMENT } from './links'
+import { APP_STORE, GOOGLE_PLAY, MINIMUM_IOS, REQUIREMENT } from './links'
 
 describe('compare pages', () => {
   it('parses every page with a path, title and description', () => {
@@ -67,5 +67,14 @@ describe('compare pages', () => {
         /Slackwater ships [\d,]+ tide stations|\| Tides \|.*\| [\d,]+ stations worldwide \|/,
       )
     }
+  })
+
+  it('links Android readers to the Play listing from general comparisons', () => {
+    const general = Object.values(COMPARE_PAGES).filter(p => ![
+      '/compare/best-tide-and-current-apps-iphone/',
+      '/alternatives/tide-guide/',
+    ].includes(p.path))
+    expect(general).toHaveLength(6)
+    for (const p of general) expect(p.markdown, p.path).toContain(`(${GOOGLE_PLAY})`)
   })
 })

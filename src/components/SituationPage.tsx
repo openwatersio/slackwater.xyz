@@ -1,5 +1,5 @@
 import { marked } from 'marked'
-import { APP_STORE, REQUIREMENT } from '#/lib/links'
+import { APP_STORE, GOOGLE_PLAY, MINIMUM_ANDROID, REQUIREMENT } from '#/lib/links'
 
 /** The head for a situation page: title, description, canonical and its
  *  Markdown twin, which serves the same source the page renders. */
@@ -57,7 +57,10 @@ export function SituationPage({ markdown, path, art }: { markdown: string; path:
         >
           Download on the App Store
         </a>
-        <p className="mt-4 text-sm text-sw-steel">Free. No account, no ads. {REQUIREMENT}</p>
+        <p className="mt-4 text-sm text-sw-steel">
+          Free. No account, no ads. {REQUIREMENT} Android {MINIMUM_ANDROID} or later.{' '}
+          <a href={GOOGLE_PLAY} className="underline underline-offset-4">Get it on Google Play</a>.
+        </p>
       </div>
     </main>
   )

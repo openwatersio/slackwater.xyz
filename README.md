@@ -90,4 +90,4 @@ contributors.
 
 ## License
 
-slackwater.xyz is © Open Water Software, LLC. The code is [MIT](LICENSE). The site's written content is [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Tide and current data on the station pages keeps each station's license from [the tide database](https://github.com/openwatersio/slackwater-database). Neither license covers the Slackwater and Open Waters names, logos, or app icons.
+slackwater.xyz is © Open Water Software, LLC. The code is [MIT](LICENSE). The site's written content is [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Tide and current data on the station pages keeps each station's license from [the tide database](https://github.com/openwatersio/slackwater-database). Neither license covers the Slackwater and Open Waters names, logos, app icons, or the [Google Play badge](https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png).
