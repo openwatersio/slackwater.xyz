@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { fetchGateCurrent, fetchPortTides, gateEvents, nearestStation, signedSamples } from './iwls'
+import { fetchGateCurrent, fetchPortLive, fetchPortTides, gateEvents, mergeLive, nearestStation, signedSamples } from './iwls'
 import fixture from './__fixtures__/iwls.json' with { type: 'json' }
 import portFixture from './__fixtures__/iwls-ports.json' with { type: 'json' }
+import liveFixture from './__fixtures__/iwls-wlo.json' with { type: 'json' }
 
 // Recorded from api-iwls.dfo-mpo.gc.ca on 2026-08-31 for 1 September 2026, so
 // CI asserts against DFO's real numbers without reaching the network. The
@@ -414,4 +415,122 @@ it.each(['empty', 'unmatched'])('rejects a CHS current day with %s samples befor
   }
   await expect(fetchGateCurrent({ latitude: 49.13546639419797, longitude: -123.81735084108287 },
     new Date('2026-09-01T00:00:00Z'), 24, fetcher)).rejects.toThrow(/unavailable/i)
+})
+
+// Recorded from api-iwls.dfo-mpo.gc.ca on 2026-12-04 for the evening of 30 November 2026,
+// when Victoria Harbour ran about 0.45 m over its prediction.
+describe('fetchPortLive', () => {
+  const PORT = { id: liveFixture.id, live: true }
+  const FROM = new Date(liveFixture.FIVE_MINUTES.from)
+  const TO = new Date(liveFixture.FIVE_MINUTES.to)
+
+  function replay(rows: unknown = liveFixture.FIVE_MINUTES.wlo, ok = true) {
+    const urls: string[] = []
+    const fetcher: typeof fetch = async (input) => {
+      urls.push(String(input))
+      return { ok, status: ok ? 200 : 500, json: async () => rows } as Response
+    }
+    return { urls, fetcher }
+  }
+
+  it('asks once, for the gauge series over the hours given', async () => {
+    const { urls, fetcher } = replay()
+    await fetchPortLive(PORT, FROM, TO, 'FIVE_MINUTES', fetcher)
+    expect(urls).toEqual([
+      `https://api-iwls.dfo-mpo.gc.ca/api/v1/stations/${liveFixture.id}/data?time-series-code=wlo` +
+        '&from=2026-12-01T03:00:00.000Z&to=2026-12-01T06:00:00.000Z&resolution=FIVE_MINUTES',
+    ])
+  })
+
+  it("reads DFO's metres as feet, oldest first", async () => {
+    const { fetcher } = replay([...liveFixture.FIVE_MINUTES.wlo].reverse())
+    const live = await fetchPortLive(PORT, FROM, TO, 'FIVE_MINUTES', fetcher)
+    expect(live).toHaveLength(37)
+    // DFO sent 2.534 m at 03:00Z and 2.028 m at 06:00Z.
+    expect(live[0]).toEqual({ time: new Date('2026-12-01T03:00:00Z'), level: 2.534 * 3.28084 })
+    expect(live[36].level).toBeCloseTo(6.6535, 3)
+    expect(live.every((p, i) => i === 0 || p.time > live[i - 1].time)).toBe(true)
+  })
+
+  it("is the water DFO's own prediction missed that evening", async () => {
+    const { fetcher } = replay()
+    const live = await fetchPortLive(PORT, FROM, TO, 'FIVE_MINUTES', fetcher)
+    const predicted = liveFixture.wlp.points[0].value
+    // 2.534 m measured against 2.098 m predicted at 03:00Z.
+    expect(live[0].level / 3.28084 - predicted).toBeCloseTo(0.436, 3)
+  })
+
+  it('leaves out readings DFO questions, and any without a time or a height', async () => {
+    const rows = [
+      { eventDate: '2026-12-01T03:00:00Z', qcFlagCode: '1', value: 2.5 },
+      { eventDate: '2026-12-01T03:05:00Z', qcFlagCode: '3', value: 9 },
+      { eventDate: '2026-12-01T03:10:00Z', qcFlagCode: '1', value: null },
+      { eventDate: 'when', qcFlagCode: '1', value: 2.5 },
+      { eventDate: '2026-12-01T03:20:00Z', qcFlagCode: '2', value: 2.4 },
+      { eventDate: '2026-12-01T03:25:00Z', value: 2.4 },
+    ]
+    const { fetcher } = replay(rows)
+    const live = await fetchPortLive(PORT, FROM, TO, 'FIVE_MINUTES', fetcher)
+    expect(live.map((p) => p.time.toISOString())).toEqual([
+      '2026-12-01T03:00:00.000Z',
+      '2026-12-01T03:20:00.000Z',
+    ])
+  })
+
+  it('asks nothing of a port with no gauge', async () => {
+    const { urls, fetcher } = replay()
+    expect(await fetchPortLive({ id: 'x', live: false }, FROM, TO, 'FIVE_MINUTES', fetcher)).toEqual([])
+    expect(urls).toEqual([])
+  })
+
+  it('reads a refused or malformed answer as no readings', async () => {
+    expect(await fetchPortLive(PORT, FROM, TO, 'FIVE_MINUTES', replay([], false).fetcher)).toEqual([])
+    expect(await fetchPortLive(PORT, FROM, TO, 'FIVE_MINUTES', replay({ message: 'no' }).fetcher)).toEqual([])
+    const broken: typeof fetch = async () => {
+      throw new TypeError('Failed to fetch')
+    }
+    expect(await fetchPortLive(PORT, FROM, TO, 'FIVE_MINUTES', broken)).toEqual([])
+  })
+})
+
+describe('fetchPortTides and the gauge', () => {
+  const answer = (stations: unknown): typeof fetch => async (input) => {
+    const url = String(input)
+    const body = url.includes('/stations?')
+      ? stations
+      : url.includes('wlp-hilo')
+        ? VICTORIA['wlp-hilo']
+        : VICTORIA.wlp
+    return { ok: true, json: async () => body } as Response
+  }
+  const POSITION = { latitude: 48.424, longitude: -123.371 }
+  const START = new Date('2026-09-01T00:00:00Z')
+
+  it("names DFO's station for the port and says it has a gauge", async () => {
+    const { port } = await fetchPortTides(POSITION, START, 24, answer(portFixture.stations))
+    expect(port).toEqual({ id: VICTORIA.id, live: true })
+  })
+
+  it('says a port has no gauge when DFO lists no measured series there', async () => {
+    const stations = portFixture.stations.map((s) => ({
+      ...s,
+      timeSeries: s.timeSeries.filter((series) => series.code !== 'wlo'),
+    }))
+    const { port } = await fetchPortTides(POSITION, START, 24, answer(stations))
+    expect(port).toEqual({ id: VICTORIA.id, live: false })
+  })
+})
+
+describe('mergeLive', () => {
+  const at = (minute: number, level: number) => ({ time: new Date(Date.UTC(2026, 11, 1, 3, minute)), level })
+
+  it('joins two fetches in time order with one reading for each instant', () => {
+    const coarse = [at(0, 1), at(15, 2), at(30, 3)]
+    const fine = [at(30, 3.5), at(35, 4), at(25, 2.5)]
+    expect(mergeLive(coarse, fine)).toEqual([at(0, 1), at(15, 2), at(25, 2.5), at(30, 3.5), at(35, 4)])
+  })
+
+  it('lets a later fetch correct an earlier one', () => {
+    expect(mergeLive([at(0, 1)], [at(0, 1.2)])).toEqual([at(0, 1.2)])
+  })
 })

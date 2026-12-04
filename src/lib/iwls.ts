@@ -44,6 +44,17 @@ export interface IwlsStation {
   latitude: number
   longitude: number
   officialName: string
+  /** The series DFO serves at the station; `wlo` is its gauge. */
+  timeSeries?: { code: string }[]
+}
+
+/**
+ * DFO's own station for a port and whether it has a gauge. Held in memory for
+ * one page view and never shipped: the page still resolves by position.
+ */
+export interface IwlsPort {
+  id: string
+  live: boolean
 }
 
 /**
@@ -274,7 +285,7 @@ export async function fetchPortTides(
   start: Date,
   hours: number,
   fetcher: typeof fetch = fetch,
-): Promise<{ samples: Sample[]; high: Sample; low: Sample; turns: TideExtreme[] }> {
+): Promise<{ samples: Sample[]; high: Sample; low: Sample; turns: TideExtreme[]; port: IwlsPort }> {
   const get = async (url: string) => {
     const res = await fetcher(url)
     if (!res.ok) throw new Error(`The Canadian Hydrographic Service returned ${res.status}.`)
@@ -342,5 +353,54 @@ export async function fetchPortTides(
     high: pick(highs.length ? highs : samples, true),
     low: pick(lows.length ? lows : samples, false),
     turns: labelled,
+    // The list this port was found in already says whether it has a gauge, so live readings cost no second lookup.
+    port: { id: match.id, live: Boolean(match.timeSeries?.some((series) => series.code === 'wlo')) },
   }
+}
+
+/** The resolutions the site asks DFO's gauge series for. */
+export type LiveResolution = 'FIVE_MINUTES' | 'FIFTEEN_MINUTES'
+
+/**
+ * A port's measured water levels (`wlo`) between two moments, fetched from DFO
+ * by the reader's own browser, in feet above chart datum like its predictions.
+ *
+ * One request, to the station `fetchPortTides` already resolved. Never an
+ * error: a port with no gauge, a refused request or an unreadable answer is no
+ * readings, and the page stays on its predictions.
+ *
+ * Only readings DFO marks good or not yet evaluated are kept. The others are
+ * the ones it questions; see `qcFlagCode` in
+ * https://api-iwls.dfo-mpo.gc.ca/v3/api-docs/v1.
+ */
+export async function fetchPortLive(
+  port: IwlsPort,
+  from: Date,
+  to: Date,
+  resolution: LiveResolution,
+  fetcher: typeof fetch = fetch,
+): Promise<Sample[]> {
+  if (!port.live) return []
+  try {
+    const res = await fetcher(
+      `${BASE}/stations/${port.id}/data?time-series-code=wlo` +
+        `&from=${from.toISOString()}&to=${to.toISOString()}&resolution=${resolution}`,
+    )
+    if (!res.ok) return []
+    const rows: unknown = await res.json()
+    if (!Array.isArray(rows)) return []
+    return (rows as (IwlsPoint & { qcFlagCode?: string })[])
+      .filter((p) => readable(p) && (p.qcFlagCode === '1' || p.qcFlagCode === '2'))
+      .map((p) => ({ time: new Date(p.eventDate), level: p.value * FEET_PER_METRE }))
+      .sort((a, b) => a.time.getTime() - b.time.getTime())
+  } catch {
+    return []
+  }
+}
+
+/** Two fetches of live readings as one: in time order, one reading for each instant, `b`'s where both have one. */
+export function mergeLive(a: Sample[], b: Sample[]): Sample[] {
+  const byTime = new Map<number, Sample>()
+  for (const p of [...a, ...b]) byTime.set(p.time.getTime(), p)
+  return [...byTime.values()].sort((x, y) => x.time.getTime() - y.time.getTime())
 }
