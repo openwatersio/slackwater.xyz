@@ -2,7 +2,7 @@
 
 Have a question or found a problem? Email [slackwater@openwaters.io](mailto:slackwater@openwaters.io). A person reads it. You do not need an account or a Premium purchase to ask for help.
 
-For a problem with a prediction, include the station name, date, time and time zone, what you expected, and a screenshot if possible. Your app version, device and iOS version help us investigate other problems.
+For a problem with a prediction, include the station name, date, time and time zone, what you expected, and a screenshot if possible. Your app version, device and Android or iOS version help us investigate other problems.
 
 Frequently asked questions: [downloads and offline use](#downloads), [finding places and reading predictions](#predictions), [devices and privacy](#devices), and [free features and Premium](#premium), followed by [ways to help Slackwater](#help).
 
@@ -74,17 +74,21 @@ Try searching for a nearby place. A listed station does not always have usable p
 
 Slackwater runs on iPhone and iPad with iOS or iPadOS 26 or later, and Apple Watch with watchOS 26 or later. [Download it on the App Store](https://apps.apple.com/app/slackwater-tides-current/id6813654837).
 
+The Android test app runs on Android 8.0 or later. See the [Slackwater Android testers group](https://groups.google.com/g/slackwater-android-testers) for test build updates.
+
 ### Do I need an account? Where is my data stored?
 
 There is no Open Waters account, password or login to reset. Downloaded predictions and settings are stored on your device. Favorites and preferences can sync through Apple's iCloud. Your GPS coordinates stay on your device. The [privacy policy](/privacy/) explains online requests, iCloud and purchases.
 
 ### Is the app open source?
 
-Yes. The [app source is public](https://github.com/openwatersio/slackwater-ios). You can ask questions and report problems by email without a GitHub account.
+Yes. The [iOS source](https://github.com/openwatersio/slackwater-ios) and [Android source](https://github.com/openwatersio/slackwater-android) are public. You can ask questions and report problems by email without a GitHub account.
 
 <h2 id="premium">Free features and Premium</h2>
 
 ### What is free, and what needs Premium?
+
+The purchase and restore instructions below apply to the iOS app. The Android closed test build does not sell Premium.
 
 Tide charts, current predictions, station search, favorites, home screen widgets and the Apple Watch app are free, with no ads. You can choose any prediction date without a subscription. Canadian prediction downloads do not require Premium.
 
