@@ -153,7 +153,8 @@ describe('refinedCredit', () => {
     expect(LIVE_REFRESH_HOURS, 'the policy says "the newest hour"').toBe(1)
     expect(LIVE_RETRY_MS, 'the policy says "a minute later"').toBe(60_000)
     expect(count[LIVE_RETRIES], 'name LIVE_RETRIES in words here and in the policy').toBeDefined()
-    expect(privacy).toContain(`asked again a minute later, up to ${count[LIVE_RETRIES]}`)
+    expect(privacy).toContain(`asked again a minute later, up to ${count[LIVE_RETRIES]}, and after that only at the ${refresh}-minute pace`)
+    expect(privacy).toContain('the newest hour again')
   })
 
   it('claims nothing about how the app predicts this water (#44)', () => {

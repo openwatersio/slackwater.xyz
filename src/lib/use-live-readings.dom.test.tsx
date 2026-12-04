@@ -287,4 +287,21 @@ describe('useLiveReadings', () => {
     await pass(20_000)
     expect(urls).toHaveLength(2 + LIVE_RETRIES)
   })
+
+  it('gives a request that keeps failing no fresh quick retries when the other kind succeeds', async () => {
+    const urls: string[] = []
+    const half: typeof fetch = async (input) => {
+      const url = String(input)
+      urls.push(url)
+      // The newest water answers; the older hours behind it never do.
+      return { ok: url.includes('FIVE_MINUTES'), status: 500, json: async () => [] } as Response
+    }
+    await show({ port: PORT, covered: WIDE, enabled: true, fetcher: half })
+    const older = () => urls.filter((u) => u.includes('FIFTEEN_MINUTES')).length
+    await pass(9 * M)
+    expect(older()).toBe(1 + LIVE_RETRIES)
+    // A refresh succeeds in here; the older hours get one more try at the refresh pace, not four.
+    await pass(15 * M)
+    expect(older()).toBeLessThanOrEqual(3 + LIVE_RETRIES)
+  })
 })

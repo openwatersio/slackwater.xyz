@@ -920,7 +920,8 @@ describe('liveSource: when the page may ask DFO for live readings', () => {
   const tz = SEAM_PORT.timezone
   const today = dfoDay(SEAM_PORT, dayStart(now, tz), 24)
   const joined: Refined = { ...today, port: PORT }
-  const ok = { clock: true, stopped: false }
+  /** A strip opened today, as a station's own page opens. */
+  const ok = { clock: true, stopped: false, anchor: dayStart(now, tz).getTime() }
 
   it('asks for a merged port whose DFO day is on the strip at now, across the strip\'s window', () => {
     const source = liveSource(SEAM_PORT, now, { ...ok, refined: joined })!
@@ -930,11 +931,11 @@ describe('liveSource: when the page may ask DFO for live readings', () => {
   })
 
   it('asks nothing until the clock is the reader\'s own', () => {
-    expect(liveSource(SEAM_PORT, now, { clock: false, stopped: false, refined: joined })).toBeUndefined()
+    expect(liveSource(SEAM_PORT, now, { ...ok, clock: false, refined: joined })).toBeUndefined()
   })
 
   it('asks nothing once the reader has cancelled a request to DFO', () => {
-    expect(liveSource(SEAM_PORT, now, { clock: true, stopped: true, refined: joined })).toBeUndefined()
+    expect(liveSource(SEAM_PORT, now, { ...ok, stopped: true, refined: joined })).toBeUndefined()
   })
 
   it('asks nothing before DFO\'s predictions have arrived', () => {
@@ -959,14 +960,6 @@ describe('liveSource: when the page may ask DFO for live readings', () => {
     const yesterday = dayStart(new Date(now.getTime() - 24 * 3600_000), tz).getTime()
     const source = liveSource(SEAM_PORT, now, { ...ok, refined: joined, anchor: yesterday })!
     expect(source.covered.from.getTime()).toBe(yesterday - 96 * 3600_000)
-  })
-
-  it('keeps asking across the same window wherever the reader rests the strip', () => {
-    // Where the reader rests is not the strip's window: five days ahead is still on a strip anchored today.
-    const today = dayStart(now, tz).getTime()
-    expect(liveSource(SEAM_PORT, now, { ...ok, refined: joined, anchor: today })).toEqual(
-      liveSource(SEAM_PORT, now, { ...ok, refined: joined }),
-    )
   })
 
   it('asks nothing for a port DFO lists no gauge at, or one resolved before ports were named', () => {

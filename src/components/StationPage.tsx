@@ -443,7 +443,7 @@ function useStripAnchor(station: Station, now: Date, live: boolean, about?: Date
 export function liveSource(
   station: Station,
   now: Date,
-  { clock, stopped, curve, refined, anchor }: { clock: boolean; stopped: boolean; curve?: Curve; refined?: Refined; anchor?: number },
+  { clock, stopped, curve, refined, anchor }: { clock: boolean; stopped: boolean; curve?: Curve; refined?: Refined; anchor: number },
 ): { port: IwlsPort; covered: { from: Date; to: Date } } | undefined {
   if (!clock || stopped || station.kind !== 'tide') return undefined
   if (station.source === 'chs') {
@@ -453,7 +453,7 @@ export function liveSource(
   if (station.source !== 'bundled' || refined?.kind !== 'tide' || !refined.port?.live) return undefined
   if (!seamFor(station, refined)?.inside(now)) return undefined
   // The strip's own window, which hangs from its anchor: the day it opened on, which may not reach now at all.
-  const day = anchor ?? dayStart(now, station.timezone).getTime()
+  const day = anchor
   const covered = { from: new Date(day - STRIP_BEFORE_HOURS * 3600_000), to: new Date(day + STRIP_AFTER_HOURS * 3600_000) }
   return now < covered.from || now > covered.to ? undefined : { port: refined.port, covered }
 }

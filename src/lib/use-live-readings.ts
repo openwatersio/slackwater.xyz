@@ -43,7 +43,8 @@ export function useLiveReadings({ port, covered, enabled, fetcher = fetch }: Opt
     if (!on || !port) return setReadings(undefined)
     const stop = new AbortController()
     let busy = false
-    let failures = 0
+    // Counted for each kind of request, so one that keeps failing isn't given fresh quick retries by the other's success.
+    const failures = { FIVE_MINUTES: 0, FIFTEEN_MINUTES: 0 }
     let have: LiveHave | undefined
     let all: Sample[] = []
     let timer: ReturnType<typeof setTimeout> | undefined
@@ -96,10 +97,10 @@ export function useLiveReadings({ port, covered, enabled, fetcher = fetch }: Opt
       if (stop.signal.aborted || got === null) return
       if (!got) {
         // Unanswered hours stay unanswered, so the same ask goes out again.
-        failures++
-        return pause(failures <= LIVE_RETRIES ? LIVE_RETRY_MS : LIVE_REFRESH_MS)
+        const failed = ++failures[ask.resolution]
+        return pause(failed <= LIVE_RETRIES ? LIVE_RETRY_MS : LIVE_REFRESH_MS)
       }
-      failures = 0
+      failures[ask.resolution] = 0
       // An ask that ends at now is the newest water; any other fills in behind what is held.
       const newest = ask.to.getTime() === now.getTime()
       have = {
