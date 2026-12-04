@@ -444,7 +444,7 @@ describe('fetchPortLive', () => {
 
   it("reads DFO's metres as feet, oldest first", async () => {
     const { fetcher } = replay([...liveFixture.FIVE_MINUTES.wlo].reverse())
-    const live = await fetchPortLive(PORT, FROM, TO, 'FIVE_MINUTES', fetcher)
+    const live = (await fetchPortLive(PORT, FROM, TO, 'FIVE_MINUTES', fetcher))!
     expect(live).toHaveLength(37)
     // DFO sent 2.534 m at 03:00Z and 2.028 m at 06:00Z.
     expect(live[0]).toEqual({ time: new Date('2026-12-01T03:00:00Z'), level: 2.534 * 3.28084 })
@@ -454,7 +454,7 @@ describe('fetchPortLive', () => {
 
   it("is the water DFO's own prediction missed that evening", async () => {
     const { fetcher } = replay()
-    const live = await fetchPortLive(PORT, FROM, TO, 'FIVE_MINUTES', fetcher)
+    const live = (await fetchPortLive(PORT, FROM, TO, 'FIVE_MINUTES', fetcher))!
     const predicted = liveFixture.wlp.points[0].value
     // 2.534 m measured against 2.098 m predicted at 03:00Z.
     expect(live[0].level / 3.28084 - predicted).toBeCloseTo(0.436, 3)
@@ -470,7 +470,7 @@ describe('fetchPortLive', () => {
       { eventDate: '2026-12-01T03:25:00Z', value: 2.4 },
     ]
     const { fetcher } = replay(rows)
-    const live = await fetchPortLive(PORT, FROM, TO, 'FIVE_MINUTES', fetcher)
+    const live = (await fetchPortLive(PORT, FROM, TO, 'FIVE_MINUTES', fetcher))!
     expect(live.map((p) => p.time.toISOString())).toEqual([
       '2026-12-01T03:00:00.000Z',
       '2026-12-01T03:20:00.000Z',
@@ -483,13 +483,44 @@ describe('fetchPortLive', () => {
     expect(urls).toEqual([])
   })
 
-  it('reads a refused or malformed answer as no readings', async () => {
-    expect(await fetchPortLive(PORT, FROM, TO, 'FIVE_MINUTES', replay([], false).fetcher)).toEqual([])
-    expect(await fetchPortLive(PORT, FROM, TO, 'FIVE_MINUTES', replay({ message: 'no' }).fetcher)).toEqual([])
+  it('tells a failed request from a gauge with nothing to say', async () => {
+    expect(await fetchPortLive(PORT, FROM, TO, 'FIVE_MINUTES', replay([]).fetcher)).toEqual([])
+    expect(await fetchPortLive(PORT, FROM, TO, 'FIVE_MINUTES', replay([], false).fetcher)).toBeUndefined()
+    expect(await fetchPortLive(PORT, FROM, TO, 'FIVE_MINUTES', replay({ message: 'no' }).fetcher)).toBeUndefined()
     const broken: typeof fetch = async () => {
       throw new TypeError('Failed to fetch')
     }
-    expect(await fetchPortLive(PORT, FROM, TO, 'FIVE_MINUTES', broken)).toEqual([])
+    expect(await fetchPortLive(PORT, FROM, TO, 'FIVE_MINUTES', broken)).toBeUndefined()
+  })
+
+  it('keeps the good rows of an answer with a malformed one among them', async () => {
+    const rows = [null, 'row', { eventDate: '2026-12-01T03:00:00Z', qcFlagCode: '1', value: 2.5 }, { qcFlagCode: '1', value: 2.5 }]
+    const live = await fetchPortLive(PORT, FROM, TO, 'FIVE_MINUTES', replay(rows).fetcher)
+    expect(live).toHaveLength(1)
+  })
+
+  it('leaves out a reading stamped outside the hours asked for', async () => {
+    const rows = [
+      { eventDate: '2026-12-01T02:59:00Z', qcFlagCode: '1', value: 2.5 },
+      { eventDate: '2026-12-01T03:00:00Z', qcFlagCode: '1', value: 2.5 },
+      { eventDate: '2026-12-01T06:00:00Z', qcFlagCode: '1', value: 2.5 },
+      { eventDate: '2026-12-01T06:01:00Z', qcFlagCode: '1', value: 2.5 },
+      // No such day: a lenient parse would roll it into the first of December.
+      { eventDate: '2026-11-31T04:00:00Z', qcFlagCode: '1', value: 2.5 },
+    ]
+    const live = (await fetchPortLive(PORT, FROM, TO, 'FIVE_MINUTES', replay(rows).fetcher))!
+    expect(live.map((p) => p.time.toISOString())).toEqual(['2026-12-01T03:00:00.000Z', '2026-12-01T06:00:00.000Z'])
+  })
+
+  it('passes its signal to the request, so a cancelled page can stop it', async () => {
+    const stop = new AbortController()
+    let seen: AbortSignal | undefined
+    const fetcher: typeof fetch = async (_input, init) => {
+      seen = init?.signal ?? undefined
+      return { ok: true, json: async () => [] } as Response
+    }
+    await fetchPortLive(PORT, FROM, TO, 'FIVE_MINUTES', fetcher, stop.signal)
+    expect(seen).toBe(stop.signal)
   })
 })
 
@@ -509,6 +540,13 @@ describe('fetchPortTides and the gauge', () => {
   it("names DFO's station for the port and says it has a gauge", async () => {
     const { port } = await fetchPortTides(POSITION, START, 24, answer(portFixture.stations))
     expect(port).toEqual({ id: VICTORIA.id, live: true })
+  })
+
+  it('says a port has no gauge when DFO marks the station as no longer operating', async () => {
+    // Woodward's Landing in the recorded list: a measured series on file, and a gauge that stopped reporting.
+    const stations = portFixture.stations.map((s) => ({ ...s, operating: false }))
+    const { port } = await fetchPortTides(POSITION, START, 24, answer(stations))
+    expect(port).toEqual({ id: VICTORIA.id, live: false })
   })
 
   it('says a port has no gauge when DFO lists no measured series there', async () => {

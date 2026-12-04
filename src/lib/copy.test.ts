@@ -130,7 +130,7 @@ describe('refinedCredit', () => {
   })
 
   it('credits live readings to the Canadian Hydrographic Service, fetched by the browser, and calls them preliminary', () => {
-    expect(liveCredit()).toContain("Canadian Hydrographic Service's gauge")
+    expect(liveCredit()).toContain("smoothed from the Canadian Hydrographic Service's gauge")
     expect(liveCredit()).toContain('fetched from DFO by your browser')
     expect(liveCredit()).toContain('preliminary')
     expect(liveCredit()).not.toMatch(/observ|measured level/i)

@@ -110,16 +110,16 @@ export function StationPage({ station, now, selectedAt, live = false, settled = 
   const [curve, setCurve] = useState<Curve | undefined>(fetched)
   const more = useChsWindows(station, curve, setCurve, Boolean(fetched))
   const layer = useRefinement(station, now, settled, initialRefined)
-  // Cancelling any request to DFO is the reader's answer for the visit: nothing further is asked, live readings included.
-  const [stopped, setStopped] = useState(false)
-  const source = liveSource(station, now, { clock: live, stopped, curve, refined: layer.refined })
-  const asked = useLiveReadings({ port: source?.port, covered: source?.covered, enabled: Boolean(source) && !liveReadings })
-  const gauge = liveReadings ?? asked
   // The moment the page is about: the shared one, then wherever the reader
   // rests the strip, or undefined while it follows the reader's clock. The
   // 7-day table starts on its day, as the URL does.
   const [about, setAbout] = useState(selectedAt)
   const at = about ?? now
+  // Cancelling any request to DFO is the reader's answer for the visit: nothing further is asked, live readings included.
+  const [stopped, setStopped] = useState(false)
+  const source = liveSource(station, now, { clock: live, stopped, curve, refined: layer.refined, about })
+  const asked = useLiveReadings({ port: source?.port, covered: source?.covered, enabled: Boolean(source) && !liveReadings })
+  const gauge = liveReadings ?? asked
   const follow = useUrlSync(station, setAbout, live ? now.getTime() : undefined)
   const curveReadings = useMemo(() => curve && publishedReadings(curve), [curve])
   // Where the strip reads, for the tiles under it; it opens on the shared moment.
@@ -422,13 +422,14 @@ const STRIP_HALF_HOURS = 20
  * Only for a tide port DFO has named and has a gauge at, only once the clock
  * is the reader's own, and never after the reader has cancelled a request to
  * DFO. A reading is drawn against DFO's own prediction: on a CHS-only page
- * that is whatever hours the strip holds, and on a merged port it is today's
- * day, so nothing is asked unless that day is joined to the strip at now.
+ * that is whatever hours the strip holds. On a merged port nothing is asked
+ * unless today's CHS day is joined to the strip at now; readings from the days
+ * before it are then drawn beside the computed curve the strip shows there.
  */
 export function liveSource(
   station: Station,
   now: Date,
-  { clock, stopped, curve, refined }: { clock: boolean; stopped: boolean; curve?: Curve; refined?: Refined },
+  { clock, stopped, curve, refined, about }: { clock: boolean; stopped: boolean; curve?: Curve; refined?: Refined; about?: Date },
 ): { port: IwlsPort; covered: { from: Date; to: Date } } | undefined {
   if (!clock || stopped || station.kind !== 'tide') return undefined
   if (station.source === 'chs') {
@@ -437,11 +438,10 @@ export function liveSource(
   }
   if (station.source !== 'bundled' || refined?.kind !== 'tide' || !refined.port?.live) return undefined
   if (!seamFor(station, refined)?.inside(now)) return undefined
-  const day = dayStart(now, station.timezone).getTime()
-  return {
-    port: refined.port,
-    covered: { from: new Date(day - STRIP_BEFORE_HOURS * 3600_000), to: new Date(day + STRIP_AFTER_HOURS * 3600_000) },
-  }
+  // The strip's own window: around the day a shared link names, which may not reach now at all.
+  const day = dayStart(about ?? now, station.timezone).getTime()
+  const covered = { from: new Date(day - STRIP_BEFORE_HOURS * 3600_000), to: new Date(day + STRIP_AFTER_HOURS * 3600_000) }
+  return now < covered.from || now > covered.to ? undefined : { port: refined.port, covered }
 }
 
 /**

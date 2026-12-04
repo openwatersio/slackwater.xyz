@@ -75,10 +75,10 @@ Production station pages draw their day chart with the same `TideScrubber` and `
 A Canadian tide port's strip also draws what DFO's gauge measured, as the package's `live` readings: a white line behind now, in front of the prediction, which the headline and the dot read first. `src/lib/use-live-readings.ts` fetches them in the reader's browser, `src/lib/live-plan.ts` decides what to ask for, and `liveSource` in `StationPage.tsx` decides whether the page may ask at all.
 
 - Like CHS's predictions, readings go from the reader's browser straight to IWLS and are never prerendered, proxied or stored. The strip gets them only with the reader's clock, so served HTML has no live line, no legend and no credit for one.
-- A reading is drawn against DFO's own prediction. A CHS-only page asks only for hours its strip holds predictions for, and a merged port asks only while today's CHS day is joined to the strip at now.
+- The page asks only where DFO's own prediction is on the strip at now. A CHS-only page asks only for hours its strip holds predictions for. A merged port asks only while today's CHS day is joined to the strip and the strip's window holds now; readings from the days before that day are drawn beside the computed curve the strip shows there, and are still the gauge's own levels.
 - `live-plan.ts` holds how far back the page asks and how often it asks again. `copy.test.ts` fails if `src/content/privacy.md` names other numbers.
-- Every request to DFO on the page goes through `enqueueDfo` in `src/lib/dfo-queue.ts`, one at a time. A wait before a request stays outside the queue.
-- Pressing Cancel on any DFO request stops live readings for the visit; asking for the predictions again lifts that.
+- The station page's requests to DFO go through `enqueueDfo` in `src/lib/dfo-queue.ts`, one at a time. A wait before a request stays outside the queue. A live request is given up after a time limit, so one that never answers can't hold the rest, and a failed one is asked again.
+- Pressing Cancel on any DFO request stops live readings for the visit, including one already waiting in the queue. Only a CHS-only page's own button for loading the predictions again lifts that.
 - The package breaks the live line at any hole longer than its `LIVE_FRESH_MS`, so both resolutions `live-plan.ts` asks for must stay finer than that.
 - The strip follows a moving `now`, which `useLiveNow` advances each minute, so a reader resting at now hears each newer reading.
 - DFO answers a headless browser with a 500. A browser check of these pages must fulfil `api-iwls.dfo-mpo.gc.ca` requests itself, from plain HTTP with a descriptive User-Agent, and no test may call DFO.

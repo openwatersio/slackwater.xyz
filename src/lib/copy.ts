@@ -109,12 +109,12 @@ export function refinedRowsNote(station: BundledStation): string {
 
 /**
  * The credit for the gauge's live readings, shown only while the strip draws
- * them. They are DFO's unreviewed measurements, fetched as its predictions
- * are, so the line says whose they are, how they got here and that they may
- * yet be corrected.
+ * them. The line is the strip's smoothing of DFO's unreviewed measurements,
+ * fetched as its predictions are, so the credit says whose they are, that
+ * they are smoothed, how they got here and that they may yet be corrected.
  */
 export function liveCredit(): string {
-  return "Live readings are the Canadian Hydrographic Service's gauge measurements, fetched from DFO by your browser; they are preliminary."
+  return "Live readings are smoothed from the Canadian Hydrographic Service's gauge measurements, fetched from DFO by your browser; they are preliminary."
 }
 
 /**

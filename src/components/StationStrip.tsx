@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef } from 'react'
-import { CurrentScrubber, TideScrubber } from '@slackwater/react'
+import { CurrentScrubber, LIVE_FRESH_MS, TideScrubber } from '@slackwater/react'
 import { SLACK_KNOTS } from '#/lib/predict'
 import type { Readings } from '#/lib/readings'
 import type { Station } from '#/lib/station'
@@ -110,18 +110,19 @@ export function StationStrip({ station, readings, live, bounded, now, selected, 
 }
 
 /**
- * Whether the strip draws live readings: it has the reader's clock and at
- * least the two readings a line needs. The legend and the credit follow this,
+ * Whether the strip draws live readings: it has the reader's clock and two
+ * readings close enough for the strip to join into a line. The legend and the credit follow this,
  * so the page names live readings only while it shows some.
  */
 export const drawsLive = (live: { time: Date }[] | undefined, now: number | undefined): boolean =>
-  now !== undefined && (live?.length ?? 0) > 1
+  now !== undefined &&
+  Boolean(live?.some((p, i) => i > 0 && p.time.getTime() - live[i - 1].time.getTime() <= LIVE_FRESH_MS))
 
 /** The strip's two inks, named once under it. The picture says how far apart they are. */
 function LiveLegend() {
   const dot = 'mr-1.5 inline-block size-2.5 rounded-full'
   return (
-    <p className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-sw-steel print:hidden">
+    <p className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-sw-steel">
       <span><span aria-hidden="true" className={dot} style={{ background: 'var(--sw-paper, #fcfcfc)' }} /><span>Live readings</span></span>
       <span><span aria-hidden="true" className={dot} style={{ background: 'var(--sw-graph-line, #38bdf8)' }} /><span>Predictions</span></span>
     </p>

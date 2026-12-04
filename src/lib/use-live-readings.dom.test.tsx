@@ -2,6 +2,7 @@
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { enqueueDfo } from './dfo-queue'
 import type { Sample } from './predict'
 import { useLiveReadings } from './use-live-readings'
 
@@ -74,7 +75,7 @@ describe('useLiveReadings', () => {
   it('hands back the newest hours before it asks for the older ones', async () => {
     const { urls, fetcher } = dfo()
     await show({ port: PORT, covered: WIDE, enabled: true, fetcher })
-    await pass(250)
+    await pass(800)
     expect(urls).toHaveLength(1)
     expect(urls[0]).toContain('resolution=FIVE_MINUTES')
     expect(seen![0].time.getTime()).toBe(NOW - 12 * H)
@@ -135,7 +136,7 @@ describe('useLiveReadings', () => {
   it('stops for good once it is disabled: no timer fires and readings in flight are dropped', async () => {
     const { urls, fetcher } = dfo()
     await show({ port: PORT, covered: WIDE, enabled: true, fetcher })
-    await pass(100)
+    await pass(600)
     await show({ port: PORT, covered: WIDE, enabled: false, fetcher })
     await pass(3 * H)
     expect(urls).toHaveLength(1)
@@ -152,5 +153,93 @@ describe('useLiveReadings', () => {
     await pass(9 * M)
     expect(urls).toHaveLength(2)
     expect(seen).toBeUndefined()
+  })
+
+  it('sends nothing once it is disabled, even a request already waiting its turn', async () => {
+    const { urls, fetcher } = dfo()
+    // Another request on the page holds DFO's queue while the live one waits behind it.
+    let release = () => {}
+    void enqueueDfo(() => new Promise<void>((done) => { release = done }))
+    await show({ port: PORT, covered: WIDE, enabled: true, fetcher })
+    await pass(M)
+    expect(urls).toEqual([])
+    await show({ port: PORT, covered: WIDE, enabled: false, fetcher })
+    release()
+    await pass(M)
+    expect(urls).toEqual([])
+  })
+
+  it('aborts a request in flight when it is disabled', async () => {
+    let signal: AbortSignal | undefined
+    const hanging: typeof fetch = (_input, init) => {
+      signal = init?.signal ?? undefined
+      return new Promise((_resolve, reject) => signal!.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError'))))
+    }
+    await show({ port: PORT, covered: WIDE, enabled: true, fetcher: hanging })
+    await pass(M / 4)
+    expect(signal!.aborted).toBe(false)
+    await show({ port: PORT, covered: WIDE, enabled: false, fetcher: hanging })
+    expect(signal!.aborted).toBe(true)
+  })
+
+  it('gives up on a request that never answers, so the queue moves on', async () => {
+    const hanging: typeof fetch = (_input, init) =>
+      new Promise((_resolve, reject) => init!.signal!.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError'))))
+    await show({ port: PORT, covered: WIDE, enabled: true, fetcher: hanging })
+    await pass(M)
+    let answered = false
+    void enqueueDfo(async () => { answered = true })
+    await pass(M)
+    expect(answered).toBe(true)
+  })
+
+  it('asks again for hours a failed request left unanswered', async () => {
+    const urls: string[] = []
+    let fail = true
+    const flaky: typeof fetch = async (input) => {
+      urls.push(new URL(String(input)).search)
+      if (fail) return { ok: false, status: 429, json: async () => ({}) } as Response
+      return { ok: true, json: async () => [{ eventDate: new Date(Date.now() - M).toISOString(), qcFlagCode: '1', value: 2 }] } as Response
+    }
+    await show({ port: PORT, covered: WIDE, enabled: true, fetcher: flaky })
+    await pass(30_000)
+    expect(urls).toHaveLength(1)
+    expect(seen).toBeUndefined()
+    fail = false
+    await pass(2 * M)
+    // The same twelve hours again, not the older ones behind them.
+    expect(urls[1]).toContain('resolution=FIVE_MINUTES')
+    expect(new URLSearchParams(urls[1]).get('from')).toBe(new Date(Date.parse(new URLSearchParams(urls[1]).get('to')!) - 12 * H).toISOString())
+    expect(seen).toHaveLength(1)
+  })
+
+  it('drops a reading DFO no longer returns for hours it has asked about again', async () => {
+    let questioned = false
+    const revising: typeof fetch = async (input) => {
+      const url = new URL(String(input))
+      const from = Date.parse(url.searchParams.get('from')!)
+      const to = Date.parse(url.searchParams.get('to')!)
+      const rows: { eventDate: string; qcFlagCode: string; value: number }[] = []
+      for (let t = Math.ceil(from / (15 * M)) * 15 * M; t <= to; t += 15 * M) {
+        if (questioned && t === NOW) continue
+        rows.push({ eventDate: new Date(t).toISOString(), qcFlagCode: '1', value: 2 })
+      }
+      return { ok: true, json: async () => rows } as Response
+    }
+    await show({ port: PORT, covered: WIDE, enabled: true, fetcher: revising })
+    await pass(M)
+    expect(seen!.some((p) => p.time.getTime() === NOW)).toBe(true)
+    questioned = true
+    await pass(11 * M)
+    expect(seen!.some((p) => p.time.getTime() === NOW)).toBe(false)
+  })
+
+  it('lets go of readings older than two days as the page stays open', async () => {
+    const { fetcher } = dfo()
+    await show({ port: PORT, covered: WIDE, enabled: true, fetcher })
+    await pass(M)
+    expect(seen![0].time.getTime()).toBeLessThan(NOW - 47 * H)
+    await pass(3 * H)
+    expect(seen![0].time.getTime()).toBeGreaterThanOrEqual(Date.now() - 48 * H - 15 * M)
   })
 })

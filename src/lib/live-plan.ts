@@ -43,7 +43,7 @@ export function nextLiveAsk(now: Date, covered: { from: Date; to: Date }, have?:
   if (!have) return { from: back(LIVE_FIRST_HOURS), to: now, resolution: 'FIVE_MINUTES' }
   if (at - have.fetchedAt.getTime() >= LIVE_REFRESH_MS) {
     // From the last answer when that is further back than a refresh reaches, so a long absence leaves no hole.
-    const from = new Date(Math.max(Math.min(at - REFRESH_HOURS * HOUR, have.to.getTime()), covered.from.getTime()))
+    const from = new Date(Math.max(Math.min(at - REFRESH_HOURS * HOUR, have.to.getTime()), back(LIVE_MAX_HOURS).getTime()))
     return { from, to: now, resolution: 'FIVE_MINUTES' }
   }
   const floor = back(LIVE_MAX_HOURS)

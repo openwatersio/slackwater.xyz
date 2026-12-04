@@ -10,11 +10,18 @@
 import { useEffect, useRef, useState } from 'react'
 import { enqueueDfo } from './dfo-queue'
 import { fetchPortLive, mergeLive, type IwlsPort } from './iwls'
-import { LIVE_REFRESH_MS, nextLiveAsk, type LiveHave } from './live-plan'
+import { LIVE_MAX_HOURS, LIVE_REFRESH_MS, nextLiveAsk, type LiveHave } from './live-plan'
 import type { Sample } from './predict'
 
 /** The pause between one answer and the next request, as the strip's own background requests keep. */
 const SPACING_MS = 2100
+/** The pause before the first request, which follows the page's prediction requests: IWLS allows three a second. */
+const FIRST_MS = 500
+/** How long a request may take. One that never answers would otherwise hold every later DFO request on the page. */
+const TIMEOUT_MS = 20_000
+/** The pause after a failed request, and how many in a row are tried at that pace before waiting a full refresh. */
+const RETRY_MS = 60_000
+const RETRIES = 3
 
 interface Options {
   /** DFO's station for the port, once the page's predictions have resolved it. */
@@ -37,26 +44,57 @@ export function useLiveReadings({ port, covered, enabled, fetcher = fetch }: Opt
 
   useEffect(() => {
     if (!on || !port) return setReadings(undefined)
-    let stopped = false
+    const stop = new AbortController()
     let busy = false
+    let failures = 0
     let have: LiveHave | undefined
     let all: Sample[] = []
     let timer: ReturnType<typeof setTimeout> | undefined
-
-    const tick = async () => {
+    // A hidden page asks nothing; showing it again wakes this through `visibilitychange`.
+    const idle = () => stop.signal.aborted || document.visibilityState !== 'visible'
+    const later = (ms: number) => {
       clearTimeout(timer)
-      // A hidden page asks nothing; showing it again wakes this through `visibilitychange`.
-      if (stopped || busy || document.visibilityState !== 'visible' || !span.current) return
+      timer = setTimeout(tick, ms)
+    }
+
+    /** One request, given up after `TIMEOUT_MS`. `null` when the page stopped or hid while it waited its turn. */
+    const request = (ask: NonNullable<ReturnType<typeof nextLiveAsk>>) =>
+      enqueueDfo(async () => {
+        // Judged again as the request is sent, not only when it was queued behind others.
+        if (idle()) return null
+        const limit = new AbortController()
+        const give = setTimeout(() => limit.abort(), TIMEOUT_MS)
+        const abort = () => limit.abort()
+        stop.signal.addEventListener('abort', abort, { once: true })
+        try {
+          return await fetchPortLive(port, ask.from, ask.to, ask.resolution, fetcher, limit.signal)
+        } finally {
+          clearTimeout(give)
+          stop.signal.removeEventListener('abort', abort)
+        }
+      })
+
+    async function tick() {
+      clearTimeout(timer)
+      if (busy || idle() || !span.current) return
       const now = new Date()
       const ask = nextLiveAsk(now, span.current, have)
       if (!ask) {
-        if (have) timer = setTimeout(tick, Math.max(have.fetchedAt.getTime() + LIVE_REFRESH_MS - now.getTime(), SPACING_MS))
+        // Nothing to ask until the next refresh falls due; one already overdue has nothing to ask about.
+        const due = have ? have.fetchedAt.getTime() + LIVE_REFRESH_MS - now.getTime() : 0
+        if (have) later(due > 0 ? Math.max(due, SPACING_MS) : LIVE_REFRESH_MS)
         return
       }
       busy = true
-      const got = await enqueueDfo(() => fetchPortLive(port, ask.from, ask.to, ask.resolution, fetcher))
+      const got = await request(ask)
       busy = false
-      if (stopped) return
+      if (stop.signal.aborted || got === null) return
+      if (!got) {
+        // Unanswered hours stay unanswered, so the same ask goes out again.
+        failures++
+        return later(failures <= RETRIES ? RETRY_MS : LIVE_REFRESH_MS)
+      }
+      failures = 0
       // An ask that ends at now is the newest water; any other fills in behind what is held.
       const newest = ask.to.getTime() === now.getTime()
       have = {
@@ -64,18 +102,20 @@ export function useLiveReadings({ port, covered, enabled, fetcher = fetch }: Opt
         to: newest || !have ? ask.to : have.to,
         fetchedAt: newest || !have ? now : have.fetchedAt,
       }
-      if (got.length) {
-        all = mergeLive(all, got)
-        setReadings(all)
-      }
-      timer = setTimeout(tick, SPACING_MS)
+      // The answer stands for its whole span, so a reading DFO no longer returns there is let go,
+      // and nothing older than the page ever asks for is kept.
+      const oldest = now.getTime() - LIVE_MAX_HOURS * 3_600_000
+      const outside = all.filter((p) => p.time >= new Date(oldest) && (p.time < ask.from || p.time > ask.to))
+      all = mergeLive(outside, got)
+      setReadings(all.length ? all : undefined)
+      later(SPACING_MS)
     }
 
     wake.current = () => void tick()
     document.addEventListener('visibilitychange', wake.current)
-    void tick()
+    later(FIRST_MS)
     return () => {
-      stopped = true
+      stop.abort()
       clearTimeout(timer)
       document.removeEventListener('visibilitychange', wake.current)
       wake.current = () => {}

@@ -56,6 +56,11 @@ describe('nextLiveAsk', () => {
     expect(nextLiveAsk(NOW, WIDE, have)).toEqual({ from: ago(5 * H), to: NOW, resolution: 'FIVE_MINUTES' })
   })
 
+  it('never reaches back past two days, even after an absence longer than that', () => {
+    const have = { from: ago(100 * H), to: ago(62 * H), fetchedAt: ago(62 * H) }
+    expect(nextLiveAsk(NOW, WIDE, have)).toEqual({ from: ago(LIVE_MAX_HOURS * H), to: NOW, resolution: 'FIVE_MINUTES' })
+  })
+
   it('asks nothing when the strip does not hold now', () => {
     expect(nextLiveAsk(NOW, { from: ago(96 * H), to: ago(24 * H) })).toBeUndefined()
     expect(nextLiveAsk(NOW, { from: new Date(NOW.getTime() + H), to: new Date(NOW.getTime() + 24 * H) })).toBeUndefined()

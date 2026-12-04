@@ -952,6 +952,15 @@ describe('liveSource: when the page may ask DFO for live readings', () => {
     expect(liveSource(SEAM_PORT, now, { ...ok, refined: yesterday })).toBeUndefined()
   })
 
+  it('asks nothing on a shared link whose strip does not reach now', () => {
+    const lastMonth = new Date(now.getTime() - 30 * 24 * 3600_000)
+    expect(liveSource(SEAM_PORT, now, { ...ok, refined: joined, about: lastMonth })).toBeUndefined()
+    // A shared moment the strip still holds now beside asks as usual, across that strip's own window.
+    const yesterday = new Date(now.getTime() - 24 * 3600_000)
+    const source = liveSource(SEAM_PORT, now, { ...ok, refined: joined, about: yesterday })!
+    expect(source.covered.from.getTime()).toBe(dayStart(yesterday, tz).getTime() - 96 * 3600_000)
+  })
+
   it('asks nothing for a port DFO lists no gauge at, or one resolved before ports were named', () => {
     expect(liveSource(SEAM_PORT, now, { ...ok, refined: { ...today, port: { id: 'x', live: false } } })).toBeUndefined()
     expect(liveSource(SEAM_PORT, now, { ...ok, refined: today })).toBeUndefined()
@@ -1025,6 +1034,13 @@ describe('StationPage with live readings in hand', () => {
       expect(html).not.toContain('Live readings')
       expect(html).not.toContain(credit)
     }
+  })
+
+  it('names nothing live for readings too far apart to draw as a line', async () => {
+    const apart = [gauge[0], gauge[18], gauge[36]]
+    const html = await page({ liveReadings: apart })
+    expect(html).not.toContain('Live readings')
+    expect(html).not.toContain(credit)
   })
 
   it('serves none: a render without the reader\'s clock draws and names nothing live', async () => {

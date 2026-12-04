@@ -46,6 +46,8 @@ export interface IwlsStation {
   officialName: string
   /** The series DFO serves at the station; `wlo` is its gauge. */
   timeSeries?: { code: string }[]
+  /** False for a station DFO keeps on file whose gauge no longer reports. */
+  operating?: boolean
 }
 
 /**
@@ -354,7 +356,11 @@ export async function fetchPortTides(
     low: pick(lows.length ? lows : samples, false),
     turns: labelled,
     // The list this port was found in already says whether it has a gauge, so live readings cost no second lookup.
-    port: { id: match.id, live: Boolean(match.timeSeries?.some((series) => series.code === 'wlo')) },
+    port: {
+      id: match.id,
+      // A measured series on file is not a gauge still reporting: DFO keeps both for a station it has retired.
+      live: match.operating !== false && Boolean(match.timeSeries?.some((series) => series.code === 'wlo')),
+    },
   }
 }
 
@@ -365,13 +371,15 @@ export type LiveResolution = 'FIVE_MINUTES' | 'FIFTEEN_MINUTES'
  * A port's measured water levels (`wlo`) between two moments, fetched from DFO
  * by the reader's own browser, in feet above chart datum like its predictions.
  *
- * One request, to the station `fetchPortTides` already resolved. Never an
- * error: a port with no gauge, a refused request or an unreadable answer is no
- * readings, and the page stays on its predictions.
+ * One request, to the station `fetchPortTides` already resolved. It never
+ * throws: a port with no gauge has no readings, and a refused, aborted or
+ * unreadable answer is `undefined`, which a caller must not take for a gauge
+ * with nothing to say.
  *
  * Only readings DFO marks good or not yet evaluated are kept. The others are
  * the ones it questions; see `qcFlagCode` in
- * https://api-iwls.dfo-mpo.gc.ca/v3/api-docs/v1.
+ * https://api-iwls.dfo-mpo.gc.ca/v3/api-docs/v1. A row stamped outside the
+ * hours asked for, or with a date that isn't one, is left out.
  */
 export async function fetchPortLive(
   port: IwlsPort,
@@ -379,22 +387,32 @@ export async function fetchPortLive(
   to: Date,
   resolution: LiveResolution,
   fetcher: typeof fetch = fetch,
-): Promise<Sample[]> {
+  signal?: AbortSignal,
+): Promise<Sample[] | undefined> {
   if (!port.live) return []
   try {
     const res = await fetcher(
       `${BASE}/stations/${port.id}/data?time-series-code=wlo` +
         `&from=${from.toISOString()}&to=${to.toISOString()}&resolution=${resolution}`,
+      { signal },
     )
-    if (!res.ok) return []
+    if (!res.ok) return undefined
     const rows: unknown = await res.json()
-    if (!Array.isArray(rows)) return []
-    return (rows as (IwlsPoint & { qcFlagCode?: string })[])
-      .filter((p) => readable(p) && (p.qcFlagCode === '1' || p.qcFlagCode === '2'))
-      .map((p) => ({ time: new Date(p.eventDate), level: p.value * FEET_PER_METRE }))
-      .sort((a, b) => a.time.getTime() - b.time.getTime())
+    if (!Array.isArray(rows)) return undefined
+    const readings: Sample[] = []
+    for (const row of rows as (Partial<IwlsPoint> & { qcFlagCode?: string } | null)[]) {
+      if (!row || typeof row !== 'object' || typeof row.eventDate !== 'string') continue
+      if (row.qcFlagCode !== '1' && row.qcFlagCode !== '2') continue
+      const time = new Date(row.eventDate)
+      // `Date` rolls a day that doesn't exist into the next month; the instant must read back as it was written.
+      if (!Number.isFinite(time.getTime()) || time.toISOString().slice(0, 19) !== row.eventDate.slice(0, 19)) continue
+      if (time < from || time > to) continue
+      const level = typeof row.value === 'number' ? row.value * FEET_PER_METRE : NaN
+      if (Number.isFinite(level)) readings.push({ time, level })
+    }
+    return readings.sort((a, b) => a.time.getTime() - b.time.getTime())
   } catch {
-    return []
+    return undefined
   }
 }
 
