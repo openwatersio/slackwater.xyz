@@ -1,3 +1,4 @@
+import { LIVE_FRESH_MS } from '@slackwater/react'
 import { describe, expect, it } from 'vitest'
 import { LIVE_FIRST_HOURS, LIVE_MAX_HOURS, LIVE_REFRESH_MS, nextLiveAsk } from './live-plan'
 
@@ -58,5 +59,14 @@ describe('nextLiveAsk', () => {
   it('asks nothing when the strip does not hold now', () => {
     expect(nextLiveAsk(NOW, { from: ago(96 * H), to: ago(24 * H) })).toBeUndefined()
     expect(nextLiveAsk(NOW, { from: new Date(NOW.getTime() + H), to: new Date(NOW.getTime() + 24 * H) })).toBeUndefined()
+  })
+
+  it('asks only at resolutions the strip joins into one line', () => {
+    // The strip breaks its live line at any hole longer than this, so a coarser ask would draw as dots of nothing.
+    const minutes = { FIVE_MINUTES: 5, FIFTEEN_MINUTES: 15 }
+    const have = { from: new Date(NOW.getTime() - 12 * H), to: NOW, fetchedAt: NOW }
+    for (const ask of [nextLiveAsk(NOW, WIDE)!, nextLiveAsk(NOW, WIDE, have)!]) {
+      expect(minutes[ask.resolution] * M).toBeLessThan(LIVE_FRESH_MS)
+    }
   })
 })

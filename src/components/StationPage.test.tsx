@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { covers, restingPlace, StationPage, stripAnchor } from './StationPage'
+import { covers, liveSource, restingPlace, StationPage, stripAnchor } from './StationPage'
 import { loadCatalogue } from '#/lib/catalogue'
 import { dayStart } from '#/lib/format'
 import { fetchPortTides, gateEvents, signedSamples } from '#/lib/iwls'
@@ -9,6 +9,7 @@ import portFixture from '#/lib/__fixtures__/iwls-ports.json' with { type: 'json'
 import { fetchRefinement } from '#/lib/refine'
 import { DAY_BEFORE, DAY_OF, dfoDay, MIDNIGHT_HIGH, MIDNIGHT_PORT, SEAM_DAY, SEAM_END, SEAM_HIGH, SEAM_PORT } from '#/lib/__fixtures__/seam'
 import { height, hhmm } from '#/lib/format'
+import { liveCredit } from '#/lib/copy'
 import { SEAM_TWIN_MS } from '#/lib/readings'
 import { tideExtremes } from '#/lib/predict'
 import type { Refined } from '#/lib/refine'
@@ -910,5 +911,125 @@ describe('where a resting strip puts the page', () => {
       path: '/tides/us/wa/seattle/2026-09-13T10:30-07:00',
       about: new Date(time),
     })
+  })
+})
+
+describe('liveSource: when the page may ask DFO for live readings', () => {
+  const PORT = { id: 'dfo-station', live: true }
+  const now = new Date('2026-09-03T12:00:00Z')
+  const tz = SEAM_PORT.timezone
+  const today = dfoDay(SEAM_PORT, dayStart(now, tz), 24)
+  const joined: Refined = { ...today, port: PORT }
+  const ok = { clock: true, stopped: false }
+
+  it('asks for a merged port whose DFO day is on the strip at now, across the strip\'s window', () => {
+    const source = liveSource(SEAM_PORT, now, { ...ok, refined: joined })!
+    expect(source.port).toEqual(PORT)
+    expect(source.covered.from.getTime()).toBeLessThanOrEqual(now.getTime() - 48 * 3600_000)
+    expect(source.covered.to.getTime()).toBeGreaterThan(now.getTime())
+  })
+
+  it('asks nothing until the clock is the reader\'s own', () => {
+    expect(liveSource(SEAM_PORT, now, { clock: false, stopped: false, refined: joined })).toBeUndefined()
+  })
+
+  it('asks nothing once the reader has cancelled a request to DFO', () => {
+    expect(liveSource(SEAM_PORT, now, { clock: true, stopped: true, refined: joined })).toBeUndefined()
+  })
+
+  it('asks nothing before DFO\'s predictions have arrived', () => {
+    expect(liveSource(SEAM_PORT, now, ok)).toBeUndefined()
+  })
+
+  it('asks nothing when the day was not joined to the strip', () => {
+    // A step past the limit: the strip stays computed, so a reading would sit beside our prediction, not DFO's.
+    const apart: Refined = { ...dfoDay(SEAM_PORT, dayStart(now, tz), 24, 5), port: PORT }
+    expect(liveSource(SEAM_PORT, now, { ...ok, refined: apart })).toBeUndefined()
+  })
+
+  it('asks nothing when DFO\'s day on the strip is not the one now falls in', () => {
+    const yesterday: Refined = { ...dfoDay(SEAM_PORT, dayStart(now, tz, -1), 24), port: PORT }
+    expect(liveSource(SEAM_PORT, now, { ...ok, refined: yesterday })).toBeUndefined()
+  })
+
+  it('asks nothing for a port DFO lists no gauge at, or one resolved before ports were named', () => {
+    expect(liveSource(SEAM_PORT, now, { ...ok, refined: { ...today, port: { id: 'x', live: false } } })).toBeUndefined()
+    expect(liveSource(SEAM_PORT, now, { ...ok, refined: today })).toBeUndefined()
+  })
+
+  it('asks for a CHS-only port across the hours its strip holds, and never for a current', () => {
+    const chs = { ...SEAM_PORT, source: 'chs' } as unknown as ChsStation
+    const curve = { kind: 'tide' as const, samples: today.samples, turns: today.turns, port: PORT }
+    expect(liveSource(chs, now, { ...ok, curve })).toEqual({
+      port: PORT,
+      covered: { from: today.samples[0].time, to: today.samples[today.samples.length - 1].time },
+    })
+    const gate = { ...chs, kind: 'current' } as unknown as ChsStation
+    expect(liveSource(gate, now, { ...ok, curve })).toBeUndefined()
+  })
+})
+
+describe('StationPage with live readings in hand', () => {
+  const at = new Date('2026-09-01T06:00:00Z')
+  const victoria = {
+    id: 'chs-victoria', kind: 'tide', slug: 'victoria', name: 'Victoria',
+    path: '/tides/ca/bc/victoria/',
+    source: 'chs', region: 'Inner Harbour',
+    latitude: 48.424, longitude: -123.371, timezone: 'America/Vancouver',
+  } satisfies ChsStation
+  const port = portFixture.ports['Victoria Harbour']
+  const fetcher: typeof fetch = async (input) => {
+    const url = String(input)
+    const body = url.includes('/stations?') ? portFixture.stations : url.includes('wlp-hilo') ? port['wlp-hilo'] : port.wlp
+    return { ok: true, json: async () => body } as Response
+  }
+  /** The credit as React writes it into markup. */
+  const credit = liveCredit().replace(/'/g, '&#x27;')
+  let day: Awaited<ReturnType<typeof fetchPortTides>>
+  let gauge: { time: Date; level: number }[]
+  /** DFO's prediction at `time`, read between its fifteen-minute samples. */
+  const predicted = (time: number) => {
+    const i = day.samples.findIndex((p) => p.time.getTime() >= time)
+    const a = day.samples[Math.max(i - 1, 0)]
+    const b = day.samples[i]
+    return b.time.getTime() === a.time.getTime() ? b.level : a.level + ((b.level - a.level) * (time - a.time.getTime())) / (b.time.getTime() - a.time.getTime())
+  }
+  beforeAll(async () => {
+    day = await fetchPortTides(victoria, new Date('2026-09-01T00:00:00Z'), 24, fetcher)
+    // A reading every five minutes over the three hours before `at`, a foot and a half over the prediction.
+    gauge = Array.from({ length: 37 }, (_, i) => {
+      const time = at.getTime() - (36 - i) * 300_000
+      return { time: new Date(time), level: predicted(time) + 1.5 }
+    })
+  })
+  const page = async (props: Partial<Parameters<typeof StationPage>[0]>) =>
+    renderToStaticMarkup(<StationPage station={victoria} now={at} live settled fetched={{ kind: 'tide', ...day }} {...props} />)
+
+  it('draws them on the strip, names the two inks under it and credits the gauge', async () => {
+    const html = await page({ liveReadings: gauge })
+    expect(strip(html)).toContain('data-live=""')
+    expect(html).toMatch(/Live readings<\/span>[\s\S]*Predictions<\/span>/)
+    expect(html).toContain(credit)
+  })
+
+  it('reads the gauge in the headline at now', async () => {
+    const html = await page({ liveReadings: gauge })
+    expect(slider(html).text).toContain(`${(predicted(at.getTime()) + 1.5).toFixed(1)} feet`)
+    expect(slider(html).text).toContain('live reading')
+  })
+
+  it('says nothing of live readings without them, or with too few to draw', async () => {
+    for (const liveReadings of [undefined, [], gauge.slice(0, 1)]) {
+      const html = await page({ liveReadings })
+      expect(html).not.toContain('data-live=""')
+      expect(html).not.toContain('Live readings')
+      expect(html).not.toContain(credit)
+    }
+  })
+
+  it('serves none: a render without the reader\'s clock draws and names nothing live', async () => {
+    const html = await page({ liveReadings: gauge, live: false, settled: false })
+    expect(html).not.toContain('data-live=""')
+    expect(html).not.toContain('Live readings')
   })
 })

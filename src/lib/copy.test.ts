@@ -1,9 +1,10 @@
+import { LIVE_FIRST_HOURS, LIVE_MAX_HOURS, LIVE_REFRESH_MS } from './live-plan'
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { loadCatalogue } from './catalogue'
 import { SEAM_RAMP_MS, SEAM_STEP_LIMIT_FT, SEAM_TWIN_MS } from './readings'
 import {
-  DESCRIPTION_LIMIT, TITLE_LIMIT, datumLine, ogImageAlt, pageDescription, pageTitle, placeLine, provenance, refinedCredit,
+  DESCRIPTION_LIMIT, TITLE_LIMIT, datumLine, ogImageAlt, pageDescription, pageTitle, placeLine, provenance, liveCredit, refinedCredit,
   seasonalNote,
 } from './copy'
 import { PASS_GUIDES } from './passes'
@@ -126,6 +127,28 @@ describe('refinedCredit', () => {
     expect(privacy).toContain(`eased onto them over ${hours} hours`)
     expect(privacy).toContain(`within ${SEAM_TWIN_MS / 60_000} minutes of either end`)
     expect(privacy).toContain(`more than ${feet} feet`)
+  })
+
+  it('credits live readings to the Canadian Hydrographic Service, fetched by the browser, and calls them preliminary', () => {
+    expect(liveCredit()).toContain("Canadian Hydrographic Service's gauge")
+    expect(liveCredit()).toContain('fetched from DFO by your browser')
+    expect(liveCredit()).toContain('preliminary')
+    expect(liveCredit()).not.toMatch(/observ|measured level/i)
+  })
+
+  it('names the live-reading numbers live-plan.ts sets, in the privacy policy', () => {
+    const words: Record<number, string> = { 5: 'five', 10: 'ten', 12: 'twelve', 15: 'fifteen', 24: 'twenty-four' }
+    const days: Record<number, string> = { 24: 'a day', 48: 'two days', 72: 'three days' }
+    const first = words[LIVE_FIRST_HOURS]
+    const most = days[LIVE_MAX_HOURS]
+    const refresh = words[LIVE_REFRESH_MS / 60_000]
+    expect(first, 'name LIVE_FIRST_HOURS in words here and in the policy').toBeDefined()
+    expect(most, 'name LIVE_MAX_HOURS in words here and in the policy').toBeDefined()
+    expect(refresh, 'name LIVE_REFRESH_MS in words here and in the policy').toBeDefined()
+    const privacy = readFileSync('src/content/privacy.md', 'utf8')
+    expect(privacy).toContain(`the last ${first} hours, then back to ${most}`)
+    expect(privacy).toContain(`about every ${refresh} minutes while the page stays open and visible`)
+    expect(privacy).toContain('water levels included')
   })
 
   it('claims nothing about how the app predicts this water (#44)', () => {

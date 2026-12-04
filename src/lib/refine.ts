@@ -15,13 +15,13 @@
  * prerendered or stored by us.
  */
 import { dayStart } from './format'
-import { fetchGateCurrent, fetchPortTides } from './iwls'
+import { fetchGateCurrent, fetchPortTides, type IwlsPort } from './iwls'
 import type { Sample, StationEvent, TideExtreme } from './predict'
 import type { BundledStation } from './station'
 
 /** One day of CHS predictions, and the window it was fetched for. */
 export type Refined = { start: Date; hours: number } & (
-  | { kind: 'tide'; samples: Sample[]; high: Sample; low: Sample; turns: TideExtreme[] }
+  | { kind: 'tide'; samples: Sample[]; high: Sample; low: Sample; turns: TideExtreme[]; port?: IwlsPort }
   | { kind: 'current'; samples: Sample[]; events: StationEvent[] }
 )
 

@@ -22,6 +22,12 @@ export const STRIP_AFTER_HOURS = 180
 interface Props {
   station: Station
   readings: Readings
+  /**
+   * The gauge's live readings behind now, feet above chart datum like the
+   * tide readings beside them. Drawn only once the strip has the reader's
+   * clock, so the HTML we serve carries none.
+   */
+  live?: { time: Date; level: number }[]
   /** A finite window — one CHS day — rather than the continuous strip. */
   bounded?: boolean
   /**
@@ -50,7 +56,7 @@ interface Props {
 }
 
 /** A station's strip: `@slackwater/react`'s tide or current strip, fed the site's own numbers. */
-export function StationStrip({ station, readings, bounded, now, selected, onMove, onNow, onReading }: Props) {
+export function StationStrip({ station, readings, live, bounded, now, selected, onMove, onNow, onReading }: Props) {
   const opened = useRef(false)
   const move = useRef(onMove)
   move.current = onMove
@@ -90,10 +96,34 @@ export function StationStrip({ station, readings, bounded, now, selected, onMove
     // names a chart datum (`catalogue.test.ts` checks), so this marks 0 for
     // all of them; the check only keeps a nameless one from claiming a datum.
     const chartDatum = station.source === 'chs' || Boolean(station.chartDatum)
-    return <TideScrubber {...common} timeline={readings.timeline} extremes={readings.extremes} units="feet" chartDatum={chartDatum} />
+    return (
+      <>
+        <TideScrubber {...common} timeline={readings.timeline} extremes={readings.extremes} live={live} units="feet" chartDatum={chartDatum} />
+        {drawsLive(live, now) && <LiveLegend />}
+      </>
+    )
   }
   const directions = station.source === 'bundled' ? { flood: station.floodDirection, ebb: station.ebbDirection } : undefined
   return (
     <CurrentScrubber {...common} timeline={readings.timeline} events={readings.events} directions={directions} threshold={SLACK_KNOTS} />
+  )
+}
+
+/**
+ * Whether the strip draws live readings: it has the reader's clock and at
+ * least the two readings a line needs. The legend and the credit follow this,
+ * so the page names live readings only while it shows some.
+ */
+export const drawsLive = (live: { time: Date }[] | undefined, now: number | undefined): boolean =>
+  now !== undefined && (live?.length ?? 0) > 1
+
+/** The strip's two inks, named once under it. The picture says how far apart they are. */
+function LiveLegend() {
+  const dot = 'mr-1.5 inline-block size-2.5 rounded-full'
+  return (
+    <p className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-sw-steel print:hidden">
+      <span><span aria-hidden="true" className={dot} style={{ background: 'var(--sw-paper, #fcfcfc)' }} /><span>Live readings</span></span>
+      <span><span aria-hidden="true" className={dot} style={{ background: 'var(--sw-graph-line, #38bdf8)' }} /><span>Predictions</span></span>
+    </p>
   )
 }

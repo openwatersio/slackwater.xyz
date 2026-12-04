@@ -108,6 +108,16 @@ export function refinedRowsNote(station: BundledStation): string {
 }
 
 /**
+ * The credit for the gauge's live readings, shown only while the strip draws
+ * them. They are DFO's unreviewed measurements, fetched as its predictions
+ * are, so the line says whose they are, how they got here and that they may
+ * yet be corrected.
+ */
+export function liveCredit(): string {
+  return "Live readings are the Canadian Hydrographic Service's gauge measurements, fetched from DFO by your browser; they are preliminary."
+}
+
+/**
  * The line under the chart: which datum these heights are quoted against, and
  * where they came from. Mirrors the app's own footer ("MLLW datum · …").
  *

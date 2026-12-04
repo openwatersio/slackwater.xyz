@@ -70,6 +70,19 @@ Production station pages draw their day chart with the same `TideScrubber` and `
 - The package's unused station-page map, and MapLibre with it, drops out of the client bundle on its own, since the package marks its lazy import pure. `bundle-size.test.ts` fails if a MapLibre chunk ever ships.
 - The strip and tile components import `@slackwater/react`'s own `@slackwater/engine` (see the engine rule below) and `@openwaters/almanac`, the same copy as the site's own pin, which `src/lib/daylight.ts` uses for the curves' daylight bands, so bumping that pin moves the Moon and Sun tiles too. The station page's code is in the entry chunk every page loads, so they ship there.
 
+### Live readings
+
+A Canadian tide port's strip also draws what DFO's gauge measured, as the package's `live` readings: a white line behind now, in front of the prediction, which the headline and the dot read first. `src/lib/use-live-readings.ts` fetches them in the reader's browser, `src/lib/live-plan.ts` decides what to ask for, and `liveSource` in `StationPage.tsx` decides whether the page may ask at all.
+
+- Like CHS's predictions, readings go from the reader's browser straight to IWLS and are never prerendered, proxied or stored. The strip gets them only with the reader's clock, so served HTML has no live line, no legend and no credit for one.
+- A reading is drawn against DFO's own prediction. A CHS-only page asks only for hours its strip holds predictions for, and a merged port asks only while today's CHS day is joined to the strip at now.
+- `live-plan.ts` holds how far back the page asks and how often it asks again. `copy.test.ts` fails if `src/content/privacy.md` names other numbers.
+- Every request to DFO on the page goes through `enqueueDfo` in `src/lib/dfo-queue.ts`, one at a time. A wait before a request stays outside the queue.
+- Pressing Cancel on any DFO request stops live readings for the visit; asking for the predictions again lifts that.
+- The package breaks the live line at any hole longer than its `LIVE_FRESH_MS`, so both resolutions `live-plan.ts` asks for must stay finer than that.
+- The strip follows a moving `now`, which `useLiveNow` advances each minute, so a reader resting at now hears each newer reading.
+- DFO answers a headless browser with a 500. A browser check of these pages must fulfil `api-iwls.dfo-mpo.gc.ca` requests itself, from plain HTTP with a descriptive User-Agent, and no test may call DFO.
+
 ## Water events
 
 `src/lib/water-events.ts` lists curated events. Adding an entry publishes it. Verify the source, station, value, direction, local time, attribution and share page before committing it; set `verified` and `expires` for each entry. Set expiry no later than the predicted peak; the homepage stops listing an event at its peak. Expired entries remain accessible as historical share links but leave the homepage. When a king-tide season is retired, retain its event pages; the source-data test checks historical events only while their season is still bundled. Refresh the list as new events are verified.
