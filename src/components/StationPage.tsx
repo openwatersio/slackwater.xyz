@@ -115,9 +115,10 @@ export function StationPage({ station, now, selectedAt, live = false, settled = 
   // 7-day table starts on its day, as the URL does.
   const [about, setAbout] = useState(selectedAt)
   const at = about ?? now
+  const anchor = useStripAnchor(station, now, live, about)
   // Cancelling any request to DFO is the reader's answer for the visit: nothing further is asked, live readings included.
   const [stopped, setStopped] = useState(false)
-  const source = liveSource(station, now, { clock: live, stopped, curve, refined: layer.refined, about })
+  const source = liveSource(station, now, { clock: live, stopped, curve, refined: layer.refined, anchor })
   const asked = useLiveReadings({ port: source?.port, covered: source?.covered, enabled: Boolean(source) && !liveReadings })
   const gauge = liveReadings ?? asked
   const follow = useUrlSync(station, setAbout, live ? now.getTime() : undefined)
@@ -192,7 +193,7 @@ export function StationPage({ station, now, selectedAt, live = false, settled = 
         )
       ) : (
         <div className="mt-8 print:hidden">
-          <ComputedStrip station={station} now={now} live={live} about={about} refined={layer.refined} gauge={gauge} moment={moment} reading={reading} initial={selectedAt?.getTime()} />
+          <ComputedStrip station={station} now={now} live={live} about={about} refined={layer.refined} gauge={gauge} anchor={anchor} moment={moment} reading={reading} initial={selectedAt?.getTime()} />
           {/* Only while the request is actually in flight, so the page we
               serve says nothing about a fetch that has not started. The words
               are the privacy policy's. A failure says nothing at all: the
@@ -337,7 +338,7 @@ type Moment = {
  * spliced in over the window it covers, as `refineRows` splices the table,
  * and the line under the strip says whose numbers are whose.
  */
-function ComputedStrip({ station, now, live, about, refined, gauge, moment, reading, initial }: {
+function ComputedStrip({ station, now, live, about, refined, gauge, anchor, moment, reading, initial }: {
   station: BundledStation
   now: Date
   live: boolean
@@ -346,15 +347,14 @@ function ComputedStrip({ station, now, live, about, refined, gauge, moment, read
   refined?: Refined
   /** The gauge's live readings; drawn only while DFO's own day is on the strip. */
   gauge?: Sample[]
+  /** The station-local day the strip's window hangs from: see `useStripAnchor`. */
+  anchor: number
   moment: Moment
   /** Where the strip reads, and where its server render opened, for the tiles. */
   reading: MomentStore
   initial?: number
 }) {
   const tz = station.timezone
-  const [anchor, setAnchor] = useState(() => dayStart(about ?? now, tz).getTime())
-  const next = stripAnchor(anchor, now.getTime(), dayStart(now, tz).getTime(), about === undefined && live)
-  if (next !== anchor) setAnchor(next)
   const computed = useMemo(
     () => computedReadings(station, new Date(anchor - STRIP_BEFORE_HOURS * 3600_000), STRIP_BEFORE_HOURS + STRIP_AFTER_HOURS),
     [station, anchor],
@@ -417,6 +417,20 @@ export function stripAnchor(anchor: number, now: number, today: number, followin
 const STRIP_HALF_HOURS = 20
 
 /**
+ * The station-local start of the day a computed strip's window hangs from: the
+ * day the page opened on, moved to today only by `stripAnchor`'s rule. Held by
+ * the page, because the strip draws its window from it and the page asks DFO
+ * for live readings across that same window.
+ */
+function useStripAnchor(station: Station, now: Date, live: boolean, about?: Date): number {
+  const tz = station.timezone
+  const [anchor, setAnchor] = useState(() => dayStart(about ?? now, tz).getTime())
+  const next = stripAnchor(anchor, now.getTime(), dayStart(now, tz).getTime(), about === undefined && live)
+  if (next !== anchor) setAnchor(next)
+  return next
+}
+
+/**
  * What the page may ask DFO's gauge for, or undefined when it may not ask.
  *
  * Only for a tide port DFO has named and has a gauge at, only once the clock
@@ -429,7 +443,7 @@ const STRIP_HALF_HOURS = 20
 export function liveSource(
   station: Station,
   now: Date,
-  { clock, stopped, curve, refined, about }: { clock: boolean; stopped: boolean; curve?: Curve; refined?: Refined; about?: Date },
+  { clock, stopped, curve, refined, anchor }: { clock: boolean; stopped: boolean; curve?: Curve; refined?: Refined; anchor?: number },
 ): { port: IwlsPort; covered: { from: Date; to: Date } } | undefined {
   if (!clock || stopped || station.kind !== 'tide') return undefined
   if (station.source === 'chs') {
@@ -438,8 +452,8 @@ export function liveSource(
   }
   if (station.source !== 'bundled' || refined?.kind !== 'tide' || !refined.port?.live) return undefined
   if (!seamFor(station, refined)?.inside(now)) return undefined
-  // The strip's own window: around the day a shared link names, which may not reach now at all.
-  const day = dayStart(about ?? now, station.timezone).getTime()
+  // The strip's own window, which hangs from its anchor: the day it opened on, which may not reach now at all.
+  const day = anchor ?? dayStart(now, station.timezone).getTime()
   const covered = { from: new Date(day - STRIP_BEFORE_HOURS * 3600_000), to: new Date(day + STRIP_AFTER_HOURS * 3600_000) }
   return now < covered.from || now > covered.to ? undefined : { port: refined.port, covered }
 }

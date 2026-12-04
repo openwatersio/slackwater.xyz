@@ -1,4 +1,4 @@
-import { LIVE_FIRST_HOURS, LIVE_MAX_HOURS, LIVE_REFRESH_MS } from './live-plan'
+import { LIVE_FIRST_HOURS, LIVE_MAX_HOURS, LIVE_REFRESH_HOURS, LIVE_REFRESH_MS, LIVE_RETRIES, LIVE_RETRY_MS } from './live-plan'
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { loadCatalogue } from './catalogue'
@@ -149,6 +149,11 @@ describe('refinedCredit', () => {
     expect(privacy).toContain(`the last ${first} hours, then back to ${most}`)
     expect(privacy).toContain(`about every ${refresh} minutes while the page stays open and visible`)
     expect(privacy).toContain('water levels included')
+    const count: Record<number, string> = { 1: 'once', 2: 'twice', 3: 'three times' }
+    expect(LIVE_REFRESH_HOURS, 'the policy says "the newest hour"').toBe(1)
+    expect(LIVE_RETRY_MS, 'the policy says "a minute later"').toBe(60_000)
+    expect(count[LIVE_RETRIES], 'name LIVE_RETRIES in words here and in the policy').toBeDefined()
+    expect(privacy).toContain(`asked again a minute later, up to ${count[LIVE_RETRIES]}`)
   })
 
   it('claims nothing about how the app predicts this water (#44)', () => {

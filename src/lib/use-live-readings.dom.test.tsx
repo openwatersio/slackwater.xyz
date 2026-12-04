@@ -3,6 +3,7 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { enqueueDfo } from './dfo-queue'
+import { LIVE_REFRESH_MS, LIVE_RETRIES, LIVE_RETRY_MS } from './live-plan'
 import type { Sample } from './predict'
 import { useLiveReadings } from './use-live-readings'
 
@@ -56,6 +57,8 @@ beforeEach(() => {
 })
 afterEach(async () => {
   await act(async () => root.unmount())
+  // Let an answer still on its way arrive, so it doesn't hold the page's queue into the next test.
+  await pass(1_000)
   vi.useRealTimers()
 })
 
@@ -78,7 +81,8 @@ describe('useLiveReadings', () => {
     await pass(800)
     expect(urls).toHaveLength(1)
     expect(urls[0]).toContain('resolution=FIVE_MINUTES')
-    expect(seen![0].time.getTime()).toBe(NOW - 12 * H)
+    // Twelve hours behind the moment it asked, half a second after the page opened.
+    expect(Math.abs(seen![0].time.getTime() - (NOW - 12 * H))).toBeLessThan(2_000)
     await pass(5_000)
     expect(urls).toHaveLength(2)
     expect(urls[1]).toContain('resolution=FIFTEEN_MINUTES')
@@ -118,7 +122,7 @@ describe('useLiveReadings', () => {
     await pass(M)
     expect(urls).toHaveLength(3)
     // From the last answer, three hours back, so the absence leaves no hole.
-    expect(new URLSearchParams(urls[2]).get('from')).toBe(new Date(NOW).toISOString())
+    expect(new URLSearchParams(urls[2]).get('from')).toBe(new URLSearchParams(urls[0]).get('to'))
   })
 
   it('follows the predictions further back when more of them load', async () => {
@@ -241,5 +245,46 @@ describe('useLiveReadings', () => {
     expect(seen![0].time.getTime()).toBeLessThan(NOW - 47 * H)
     await pass(3 * H)
     expect(seen![0].time.getTime()).toBeGreaterThanOrEqual(Date.now() - 48 * H - 15 * M)
+  })
+
+  it('pauses before its first request, behind the page\'s prediction requests', async () => {
+    const { urls, fetcher } = dfo()
+    await show({ port: PORT, covered: WIDE, enabled: true, fetcher })
+    await pass(400)
+    expect(urls).toEqual([])
+    await pass(200)
+    expect(urls).toHaveLength(1)
+  })
+
+  it('keeps its pause after a failure when the page is hidden and shown again', async () => {
+    const urls: string[] = []
+    const refusing: typeof fetch = async (input) => {
+      urls.push(String(input))
+      return { ok: false, status: 429, json: async () => ({}) } as Response
+    }
+    await show({ port: PORT, covered: WIDE, enabled: true, fetcher: refusing })
+    await pass(1_000)
+    expect(urls).toHaveLength(1)
+    visible('hidden')
+    await act(async () => visible('visible'))
+    await pass(10_000)
+    expect(urls).toHaveLength(1)
+    await pass(LIVE_RETRY_MS)
+    expect(urls).toHaveLength(2)
+  })
+
+  it('tries a failed request three more times a minute apart, then only at the refresh pace', async () => {
+    const urls: string[] = []
+    const refusing: typeof fetch = async (input) => {
+      urls.push(String(input))
+      return { ok: false, status: 500, json: async () => ({}) } as Response
+    }
+    await show({ port: PORT, covered: WIDE, enabled: true, fetcher: refusing })
+    await pass(LIVE_RETRIES * LIVE_RETRY_MS + 5_000)
+    expect(urls).toHaveLength(1 + LIVE_RETRIES)
+    await pass(LIVE_REFRESH_MS - 10_000)
+    expect(urls).toHaveLength(1 + LIVE_RETRIES)
+    await pass(20_000)
+    expect(urls).toHaveLength(2 + LIVE_RETRIES)
   })
 })

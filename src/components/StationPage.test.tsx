@@ -952,13 +952,21 @@ describe('liveSource: when the page may ask DFO for live readings', () => {
     expect(liveSource(SEAM_PORT, now, { ...ok, refined: yesterday })).toBeUndefined()
   })
 
-  it('asks nothing on a shared link whose strip does not reach now', () => {
-    const lastMonth = new Date(now.getTime() - 30 * 24 * 3600_000)
-    expect(liveSource(SEAM_PORT, now, { ...ok, refined: joined, about: lastMonth })).toBeUndefined()
-    // A shared moment the strip still holds now beside asks as usual, across that strip's own window.
-    const yesterday = new Date(now.getTime() - 24 * 3600_000)
-    const source = liveSource(SEAM_PORT, now, { ...ok, refined: joined, about: yesterday })!
-    expect(source.covered.from.getTime()).toBe(dayStart(yesterday, tz).getTime() - 96 * 3600_000)
+  it('asks nothing when the strip, anchored on another day, does not reach now', () => {
+    const lastMonth = dayStart(new Date(now.getTime() - 30 * 24 * 3600_000), tz).getTime()
+    expect(liveSource(SEAM_PORT, now, { ...ok, refined: joined, anchor: lastMonth })).toBeUndefined()
+    // A strip anchored on yesterday still holds now, and is asked across its own window.
+    const yesterday = dayStart(new Date(now.getTime() - 24 * 3600_000), tz).getTime()
+    const source = liveSource(SEAM_PORT, now, { ...ok, refined: joined, anchor: yesterday })!
+    expect(source.covered.from.getTime()).toBe(yesterday - 96 * 3600_000)
+  })
+
+  it('keeps asking across the same window wherever the reader rests the strip', () => {
+    // Where the reader rests is not the strip's window: five days ahead is still on a strip anchored today.
+    const today = dayStart(now, tz).getTime()
+    expect(liveSource(SEAM_PORT, now, { ...ok, refined: joined, anchor: today })).toEqual(
+      liveSource(SEAM_PORT, now, { ...ok, refined: joined }),
+    )
   })
 
   it('asks nothing for a port DFO lists no gauge at, or one resolved before ports were named', () => {

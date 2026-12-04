@@ -15,9 +15,13 @@ export const LIVE_MAX_HOURS = 48
 /** How old the last answer may get, on a visible page, before the newest water is asked for again. */
 export const LIVE_REFRESH_MS = 10 * 60_000
 
-const HOUR = 3_600_000
 /** A refresh's own reach; a longer absence reaches back to the last answer instead. */
-const REFRESH_HOURS = 1
+export const LIVE_REFRESH_HOURS = 1
+/** The pause before a failed request is asked again, and how many times in a row at that pace before waiting a full refresh. */
+export const LIVE_RETRY_MS = 60_000
+export const LIVE_RETRIES = 3
+
+const HOUR = 3_600_000
 
 export interface LiveAsk {
   from: Date
@@ -43,7 +47,7 @@ export function nextLiveAsk(now: Date, covered: { from: Date; to: Date }, have?:
   if (!have) return { from: back(LIVE_FIRST_HOURS), to: now, resolution: 'FIVE_MINUTES' }
   if (at - have.fetchedAt.getTime() >= LIVE_REFRESH_MS) {
     // From the last answer when that is further back than a refresh reaches, so a long absence leaves no hole.
-    const from = new Date(Math.max(Math.min(at - REFRESH_HOURS * HOUR, have.to.getTime()), back(LIVE_MAX_HOURS).getTime()))
+    const from = new Date(Math.max(Math.min(at - LIVE_REFRESH_HOURS * HOUR, have.to.getTime()), back(LIVE_MAX_HOURS).getTime()))
     return { from, to: now, resolution: 'FIVE_MINUTES' }
   }
   const floor = back(LIVE_MAX_HOURS)
