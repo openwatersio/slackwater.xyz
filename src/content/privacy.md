@@ -2,7 +2,7 @@
 
 Effective December 4, 2026
 
-This policy covers the Slackwater iOS app and slackwater.xyz. Slackwater is operated by Open Water Software, LLC, doing business as Open Waters (“Open Waters,” “we,” or “us”).
+This policy covers the Slackwater apps for iOS and Android and slackwater.xyz. Slackwater is operated by Open Water Software, LLC, doing business as Open Waters (“Open Waters,” “we,” or “us”).
 
 ## The short version
 
@@ -15,11 +15,11 @@ This policy covers the Slackwater iOS app and slackwater.xyz. Slackwater is oper
 
 ## Location
 
-If you grant location permission, Slackwater uses your location on your device to find nearby tide and current stations and show your position on the map. Open Waters does not receive or store your location. You can decline or revoke permission at any time in iOS Settings; search and browsing remain available.
+If you grant location permission, Slackwater uses your location on your device to find nearby tide and current stations and show your position on the map. Open Waters does not receive or store your device’s GPS coordinates. Android map requests can reveal the general area around your location to the map provider, as described below. You can decline or revoke permission in your device’s Settings. Search and browsing remain available.
 
 ## Information on your device
 
-Preferences, recent and selected stations, downloaded prediction data, and purchase entitlement status are stored on your device. They remain there until you change them or remove the app, subject to Apple’s device backup settings.
+Preferences, recent and selected stations, downloaded prediction data, and purchase entitlement status are stored on your device. They remain there until you change them or remove the app, subject to Apple’s device backup settings on Apple devices. On Android, if you grant calendar access and add a station calendar, Slackwater writes the predictions to a local calendar on your device.
 
 ## iCloud favourites
 
@@ -33,9 +33,13 @@ Apple processes TestFlight participation and App Store purchases under Apple’s
 
 The Slackwater Android testers group is a Google Group. Google processes joining it and installing test builds through Google Play under Google's privacy policy. As the group's owner, Open Waters can see the email addresses of its members and uses them only to give those members access to Android test builds. Other members cannot see them. Leave the group at any time to remove your address.
 
+In Android builds that offer purchases, Google Play processes transactions under [Google’s privacy policy](https://policies.google.com/privacy). Slackwater checks purchase status through Google Play and stores Premium access on your device. Open Waters does not receive your payment-card details.
+
 ## Online requests from the app
 
-Most predictions and map data are bundled with Slackwater. When online data is needed, the app may request Canadian tide or current predictions from the Canadian Hydrographic Service and map resources from Open Waters. Those services receive the information normally sent with an internet request, such as an IP address and technical request details. A request may identify the station or map area you selected, but Slackwater does not send your device’s GPS coordinates with it.
+Most predictions are bundled with Slackwater. Both apps request Canadian tide or current predictions directly from the Canadian Hydrographic Service when online data is needed. That service receives the requested station and date range along with ordinary connection information, such as your IP address. The iOS app requests map resources from Open Waters.
+
+On Android, Slackwater requests map tiles directly from [OpenFreeMap](https://openfreemap.org/privacy/), which uses Cloudflare to deliver them. These requests include tile addresses and ordinary connection information. Tile addresses identify the areas you view or download. With location permission, they can include the area around your device because Slackwater can save nearby charts for offline use. The app does not send your GPS coordinates in those requests.
 
 ## The website
 
@@ -67,11 +71,11 @@ Links to the App Store and other websites take you to services governed by their
 
 ## Sharing and service providers
 
-We do not sell personal information or share it for advertising. Providers processing data on our behalf must protect it consistently with this policy. Independent services such as Apple and the Canadian Hydrographic Service process your requests under their own terms and privacy policies. Information may be processed outside your province, state, or country where these providers operate.
+We do not sell personal information or share it for advertising. Providers processing data on our behalf must protect it consistently with this policy. Independent services such as Apple, Google, OpenFreeMap, and the Canadian Hydrographic Service process your requests under their own terms and privacy policies. Information may be processed outside your province, state, or country where these providers operate.
 
 ## Retention, deletion, and choices
 
-- Revoke location permission in iOS Settings or your browser settings.
+- Revoke location permission in your device or browser settings.
 - Remove favourite stations in Slackwater or disable its iCloud access.
 - Delete the app to remove its locally stored data from your device.
 - Website request logs expire automatically within seven days.
