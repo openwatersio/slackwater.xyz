@@ -28,6 +28,8 @@ interface Props {
    * clock, so the HTML we serve carries none.
    */
   live?: { time: Date; level: number }[]
+  /** How long past its newest reading the gauge speaks for, where its source's readings arrive late. */
+  liveReach?: number
   /** A finite window — one CHS day — rather than the continuous strip. */
   bounded?: boolean
   /**
@@ -56,7 +58,7 @@ interface Props {
 }
 
 /** A station's strip: `@slackwater/react`'s tide or current strip, fed the site's own numbers. */
-export function StationStrip({ station, readings, live, bounded, now, selected, onMove, onNow, onReading }: Props) {
+export function StationStrip({ station, readings, live, liveReach, bounded, now, selected, onMove, onNow, onReading }: Props) {
   const opened = useRef(false)
   const move = useRef(onMove)
   move.current = onMove
@@ -98,7 +100,7 @@ export function StationStrip({ station, readings, live, bounded, now, selected, 
     const chartDatum = station.source === 'chs' || Boolean(station.chartDatum)
     return (
       <>
-        <TideScrubber {...common} timeline={readings.timeline} extremes={readings.extremes} live={live} units="feet" chartDatum={chartDatum} />
+        <TideScrubber {...common} timeline={readings.timeline} extremes={readings.extremes} live={live} liveReach={liveReach} units="feet" chartDatum={chartDatum} />
         {drawsLive(live, now) && <LiveLegend />}
       </>
     )

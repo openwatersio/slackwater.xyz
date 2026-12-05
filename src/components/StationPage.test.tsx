@@ -1041,6 +1041,12 @@ describe('StationPage with live readings in hand', () => {
     expect(slider(html).text).toContain('live reading')
   })
 
+  it('gives DFO\'s readings no longer reach: half an hour old, they leave now to the prediction', async () => {
+    const late = gauge.map((p) => ({ ...p, time: new Date(p.time.getTime() - 30 * 60_000) }))
+    const html = await page({ liveReadings: late })
+    expect(slider(html).text).not.toContain('live reading')
+  })
+
   it('says nothing of live readings without them, or with too few to draw', async () => {
     for (const liveReadings of [undefined, [], gauge.slice(0, 1)]) {
       const html = await page({ liveReadings })
@@ -1135,6 +1141,15 @@ describe('liveSource for a NOAA station', () => {
       const credit = liveCredit({ by: 'stillwell', attribution: lines })
       expect(html.indexOf(credit)).toBeGreaterThan(facts)
       expect(credit).toContain('NOAA National Ocean Service, CO-OPS')
+    })
+
+    it('reads the gauge at now though its newest reading is half an hour old, as Stillwell\'s often are', () => {
+      const late = gauge.map((p) => ({ ...p, time: new Date(p.time.getTime() - 30 * 60_000) }))
+      const html = page({ liveReadings: late, liveAttribution: lines })
+      expect(slider(html).text).toContain('live reading')
+      // Past Stillwell's reach the page is back on its prediction.
+      const stale = gauge.map((p) => ({ ...p, time: new Date(p.time.getTime() - 50 * 60_000) }))
+      expect(slider(page({ liveReadings: stale, liveAttribution: lines })).text).not.toContain('live reading')
     })
 
     it('says nothing of live readings without them', () => {

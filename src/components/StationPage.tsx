@@ -9,7 +9,7 @@ import { compass16, dayLabel, dayStart, height, hhmm } from '#/lib/format'
 import { enqueueDfo } from '#/lib/dfo-queue'
 import { fetchGateCurrent, fetchPortTides } from '#/lib/iwls'
 import { dfoLive, stillwellLive, type LiveFetcher } from '#/lib/live-source'
-import { stillwellGauge } from '#/lib/stillwell'
+import { STILLWELL_REACH_MS, stillwellGauge } from '#/lib/stillwell'
 import { useLiveReadings } from '#/lib/use-live-readings'
 import { APP_STORE, ORIGIN, REQUIREMENT, TESTFLIGHT_BETA } from '#/lib/links'
 import type { Crumb, NearbyRow } from '#/lib/catalogue-server'
@@ -365,7 +365,7 @@ function useComputedStrip(
     /** The reader's clock as the strip has it, or undefined in a render that claims no present. */
     clock?: number
   },
-): { readings: Readings; live?: Sample[]; credit?: string } | undefined {
+): { readings: Readings; live?: Sample[]; liveReach?: number; credit?: string } | undefined {
   const bundled = station.source === 'bundled' ? station : undefined
   const tz = station.timezone
   const computed = useMemo(
@@ -395,14 +395,19 @@ function useComputedStrip(
   // Stillwell's are drawn against the computed curve, which is always there.
   const shown = liveBy.by === 'stillwell' || readings !== computed ? gauge : undefined
   const livePart = drawsLive(shown, clock) ? liveCredit(liveBy) : undefined
-  return { readings, live: shown, credit: [credit, livePart].filter(Boolean).join(' ') || undefined }
+  return {
+    readings,
+    live: shown,
+    liveReach: liveBy.by === 'stillwell' ? STILLWELL_REACH_MS : undefined,
+    credit: [credit, livePart].filter(Boolean).join(' ') || undefined,
+  }
 }
 
 /** A computed station's strip and tiles, drawn from what `useComputedStrip` worked out. */
 function ComputedStrip({ station, anchor, strip, moment, reading, initial }: {
   station: BundledStation
   anchor: number
-  strip: { readings: Readings; live?: Sample[] }
+  strip: { readings: Readings; live?: Sample[]; liveReach?: number }
   moment: Moment
   /** Where the strip reads, and where its server render opened, for the tiles. */
   reading: MomentStore
@@ -410,7 +415,7 @@ function ComputedStrip({ station, anchor, strip, moment, reading, initial }: {
 }) {
   return (
     <>
-      <StationStrip key={anchor} station={station} readings={strip.readings} live={strip.live} {...moment} />
+      <StationStrip key={anchor} station={station} readings={strip.readings} live={strip.live} liveReach={strip.liveReach} {...moment} />
       <StationTiles station={station} readings={strip.readings} moment={reading} initial={initial} />
     </>
   )

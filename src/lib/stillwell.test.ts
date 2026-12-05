@@ -3,7 +3,8 @@ import fixture from './__fixtures__/stillwell-levels.json' with { type: 'json' }
 import type { LiveAsk } from './live-plan'
 import { stillwellLive } from './live-source'
 import type { BundledStation, Station } from './station'
-import { fetchStillwellLevels, STILLWELL, stillwellGauge } from './stillwell'
+import { LIVE_FRESH_MS } from '@slackwater/react'
+import { fetchStillwellLevels, STILLWELL, STILLWELL_REACH_MS, stillwellGauge } from './stillwell'
 
 const seattle: BundledStation = {
   id: 'noaa/9447130', kind: 'tide', slug: 'seattle', name: 'Seattle',
@@ -42,6 +43,13 @@ describe('stillwellGauge', () => {
       { ...seattle, id: 'noaa/' },
     ]
     for (const station of not) expect(stillwellGauge(station), station.id).toBeUndefined()
+  })
+})
+
+describe('STILLWELL_REACH_MS', () => {
+  it('reaches further than the strip does unasked, for readings that arrive late', () => {
+    expect(STILLWELL_REACH_MS).toBe(45 * 60_000)
+    expect(STILLWELL_REACH_MS).toBeGreaterThan(LIVE_FRESH_MS)
   })
 })
 

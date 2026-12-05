@@ -85,6 +85,7 @@ A Canadian tide port's strip also draws what DFO's gauge measured, as the packag
 - The strip follows a moving `now`, which `useLiveNow` advances each minute, so a reader resting at now hears each newer reading.
 - A NOAA tide station that predicts from its own constituents asks Stillwell for `coops/<its NOAA number>` (`stillwellGauge` in `src/lib/stillwell.ts`). A subordinate station doesn't: its gauge is another station's.
 - Stillwell's answer is used only on the station's own chart datum from the gauge's own frame. Anything else would draw as a constant gap that isn't in the water, so the page then shows no live readings, as it does for a station Stillwell has no gauge for.
+- Stillwell's readings are often older than the strip's own reach when they arrive, so the strip is given `STILLWELL_REACH_MS` as their `liveReach`. Until it runs out, the headline at now is the prediction plus the newest gap measured. DFO's readings get no longer reach.
 - Stillwell's requests go to our own API, skip the DFO queue and have no Cancel. Their readings are drawn against the computed curve across the whole strip.
 - Stillwell's credit under Station facts lists every attribution line the answer carries, which its API makes a condition of use, less any the page already prints.
 - DFO answers a headless browser with a 500. A browser check of these pages must fulfil `api-iwls.dfo-mpo.gc.ca` requests itself, from plain HTTP with a descriptive User-Agent, and no test may call DFO.

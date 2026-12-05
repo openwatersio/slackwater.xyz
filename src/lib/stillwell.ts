@@ -11,6 +11,15 @@ import type { Station } from './station'
 export const STILLWELL = 'https://api.openwaters.io/water-levels'
 
 /**
+ * How long past its newest reading a gauge from Stillwell speaks for. Longer
+ * than the strip's own reach, because a reading has passed through its source,
+ * Stillwell's poller and the API's cache before it gets here, and is often
+ * older than that reach already. Until it runs out, the level at now is the
+ * prediction plus the newest gap measured.
+ */
+export const STILLWELL_REACH_MS = 45 * 60_000
+
+/**
  * The gauge Stillwell holds for a station, or undefined when the page should
  * not ask.
  *
