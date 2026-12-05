@@ -19,6 +19,16 @@ describe('client bundle', () => {
     }
   })
 
+  it('ships no list of gauges', () => {
+    if (!existsSync(ASSETS)) return expect.fail('run `npm run build` first')
+    // The catalogue names each station's gauge on the server; the list itself, which names where it
+    // came from, must not follow it into a client chunk.
+    for (const f of js()) {
+      const src = readFileSync(`${ASSETS}/${f}`, 'utf8')
+      expect(src.includes('stillwell.openwaters.io/stations.parquet'), `${f} contains the list of gauges`).toBe(false)
+    }
+  })
+
   it('keeps any single chunk under a megabyte', () => {
     for (const f of js()) {
       expect(statSync(`${ASSETS}/${f}`).size, f).toBeLessThan(1_000_000)

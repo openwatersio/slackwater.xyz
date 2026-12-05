@@ -1086,7 +1086,7 @@ describe('liveSource for a NOAA station', () => {
     id: 'noaa/9447130', kind: 'tide', slug: 'seattle', name: 'Seattle',
     path: '/tides/us/wa/seattle/',
     latitude: 47.6, longitude: -122.34, timezone: 'America/Los_Angeles',
-    source: 'bundled', chartDatum: 'MLLW',
+    source: 'bundled', chartDatum: 'MLLW', gauge: 'coops/9447130',
     constituents: [{ name: 'M2', amplitude: 3.487, phase: 10.8 }, { name: 'K1', amplitude: 2.625, phase: 300 }],
   }
   const now = new Date('2026-12-05T18:00:00Z')
@@ -1106,10 +1106,10 @@ describe('liveSource for a NOAA station', () => {
     expect(liveSource(seattle, now, { ...ok, anchor: today - 30 * 24 * 3600_000 })).toBeUndefined()
   })
 
-  it('asks nothing of a subordinate station or a station from another publisher', () => {
-    const subordinate = { ...seattle, constituents: [], tideReduction: { referenceId: 'noaa/9447130' } as BundledStation['tideReduction'] }
-    expect(liveSource(subordinate, now, ok)).toBeUndefined()
-    expect(liveSource({ ...seattle, id: 'ticon/seattle-9447130-usa-noaa' }, now, ok)).toBeUndefined()
+  it('asks nothing of a station the catalogue named no gauge for, and asks any station it named one for', () => {
+    expect(liveSource({ ...seattle, gauge: undefined }, now, ok)).toBeUndefined()
+    const oslo = { ...seattle, id: 'kartverket/OSL', chartDatum: 'CD', gauge: 'kartverket/OSL' }
+    expect(liveSource(oslo, now, ok)!.source.key).toBe('stillwell:kartverket/OSL')
   })
 
   it('still asks DFO, and never Stillwell, at a merged Canadian port', () => {

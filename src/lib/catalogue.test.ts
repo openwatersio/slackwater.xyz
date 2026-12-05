@@ -1,3 +1,4 @@
+import gaugeList from '#/data/stillwell-gauges.json' with { type: 'json' }
 import { describe, expect, it } from 'vitest'
 import { createHash } from 'node:crypto'
 import { loadStations } from '@slackwater/database'
@@ -649,4 +650,31 @@ describe('seasonalRatio', () => {
   it('refuses a label with no seasonal term, which is a broken release', () => {
     expect(() => seasonalRatio(labelled([term('M2', 1)]))).toThrow(/no seasonal term/)
   })
+
+describe('the gauges tide stations ask for live readings', () => {
+  const stations = loadCatalogue().filter((s): s is BundledStation => s.source === 'bundled' && s.kind === 'tide')
+  const withGauge = stations.filter((s) => s.gauge)
+
+  it('names NOAA\'s own gauge for Seattle', () => {
+    expect(stations.find((s) => s.id === 'noaa/9447130')!.gauge).toBe('coops/9447130')
+  })
+
+  it('names a gauge outside NOAA where Stillwell has one the page can draw from', () => {
+    expect(withGauge.some((s) => !s.id.startsWith('noaa/'))).toBe(true)
+  })
+
+  it('names one only on the station\'s own chart datum, from the list', () => {
+    expect(withGauge.length).toBeGreaterThan(0)
+    for (const s of withGauge) {
+      const listed = (gaugeList.gauges as Record<string, { gauge: string; datum: string }>)[s.id]
+      expect(listed, s.id).toBeDefined()
+      expect(listed.gauge, s.id).toBe(s.gauge)
+      expect(listed.datum, s.id).toBe(s.chartDatum)
+    }
+  })
+
+  it('names none for a subordinate station or a merged Canadian port', () => {
+    expect(withGauge.filter((s) => s.tideReduction || s.chs).map((s) => s.id)).toEqual([])
+  })
+})
 })

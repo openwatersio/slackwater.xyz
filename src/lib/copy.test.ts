@@ -163,7 +163,7 @@ describe('refinedCredit', () => {
     const privacy = readFileSync('src/content/privacy.md', 'utf8')
     expect(privacy).toContain('api.openwaters.io')
     expect(privacy).toContain('https://openwaters.io/privacy')
-    const section = privacy.slice(privacy.indexOf('### Water levels on NOAA station pages'))
+    const section = privacy.slice(privacy.indexOf('### Water levels on station pages with a gauge'))
     expect(section.length, 'the policy has the section').toBeLessThan(privacy.length)
     // Up to the policy's next section.
     const text = section.slice(0, section.indexOf('\n## '))

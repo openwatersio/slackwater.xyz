@@ -64,6 +64,10 @@ jobs:
 
       - run: npm ci
 
+      # Stillwell links and checks more gauges over time, so each build takes its
+      # current list. One that can't reach Stillwell keeps the committed list.
+      - run: node tools/fetch-stillwell-gauges.mjs --keep
+
       # Build first: the route and bundle-size tests assert against the
       # prerendered output in .output/public.
       - run: npm run build

@@ -28,19 +28,13 @@ export const STILLWELL_LATE_MS = 60 * 60_000
 
 /**
  * The gauge Stillwell holds for a station, or undefined when the page should
- * not ask.
- *
- * A NOAA tide station that predicts from its own constituents is its own
- * gauge, under NOAA's station number. A subordinate station's heights are
- * offsets from another station's, so it has no gauge of its own; a merged
- * Canadian port asks DFO; and a station that names no chart datum has nothing
- * to check Stillwell's answer against.
+ * not ask. The catalogue names it as it builds the station, from the list
+ * `stillwell-gauges.ts` describes; a station that names no chart datum has
+ * nothing to check Stillwell's answer against.
  */
 export function stillwellGauge(station: Station): string | undefined {
-  if (station.source !== 'bundled' || station.kind !== 'tide') return undefined
-  if (station.tideReduction || station.chs || !station.chartDatum) return undefined
-  const number = /^noaa\/(\w+)$/.exec(station.id)?.[1]
-  return number && `coops/${number}`
+  if (station.source !== 'bundled' || station.kind !== 'tide' || !station.chartDatum) return undefined
+  return station.gauge
 }
 
 export interface StillwellLevels {

@@ -10,7 +10,7 @@ const seattle: BundledStation = {
   id: 'noaa/9447130', kind: 'tide', slug: 'seattle', name: 'Seattle',
   path: '/tides/us/wa/seattle/',
   latitude: 47.6, longitude: -122.34, timezone: 'America/Los_Angeles',
-  source: 'bundled', chartDatum: 'MLLW',
+  source: 'bundled', chartDatum: 'MLLW', gauge: 'coops/9447130',
   constituents: [{ name: 'M2', amplitude: 3.487, phase: 10.8 }],
 }
 const FROM = new Date(fixture.asked.start)
@@ -26,21 +26,17 @@ function replay(body: unknown = fixture, status = 200) {
 }
 
 describe('stillwellGauge', () => {
-  it("names NOAA's own gauge for a NOAA station that predicts from its own constituents", () => {
+  it('is the gauge the catalogue named for the station', () => {
     expect(stillwellGauge(seattle)).toBe('coops/9447130')
+    expect(stillwellGauge({ ...seattle, id: 'kartverket/OSL', chartDatum: 'CD', gauge: 'kartverket/OSL' })).toBe('kartverket/OSL')
   })
 
-  it('names none for a station whose gauge is another station\'s, or that has no gauge of this kind', () => {
+  it('names none for a station the catalogue named none for, or that could not check an answer', () => {
     const not: Station[] = [
-      // A subordinate: its heights are offsets from a reference station's.
-      { ...seattle, constituents: [], tideReduction: { referenceId: 'noaa/9447130' } as BundledStation['tideReduction'] },
+      { ...seattle, gauge: undefined },
       { ...seattle, kind: 'current' },
-      { ...seattle, id: 'ticon/seattle-9447130-usa-noaa' },
-      // A merged Canadian port asks DFO.
-      { ...seattle, chs: { id: 'chs-somewhere' } },
       // With no chart datum named, there is nothing to check Stillwell's answer against.
       { ...seattle, chartDatum: undefined },
-      { ...seattle, id: 'noaa/' },
     ]
     for (const station of not) expect(stillwellGauge(station), station.id).toBeUndefined()
   })
