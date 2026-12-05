@@ -56,7 +56,8 @@ const KEPT = new Set(['good', 'preliminary'])
 /**
  * A gauge's readings between two moments, in feet. Never throws.
  *
- * `none` when Stillwell does not know the gauge or may not serve it, `failed`
+ * `none` when Stillwell does not know the gauge, may not serve it or reports
+ * it offline, `failed`
  * for any other request that did not answer or whose readings came with no
  * credit to show beside them, and `mismatch` when the answer is not on
  * `chartDatum` from the gauge's own frame: Stillwell's API notes say a
@@ -84,8 +85,10 @@ export async function fetchStillwellLevels(
     if (!res.ok) return 'failed'
     const body: unknown = await res.json()
     if (!body || typeof body !== 'object') return 'failed'
-    const { datum, frame, levels, attribution } = body as Record<string, unknown>
+    const { datum, frame, levels, attribution, status } = body as Record<string, unknown>
     if (!Array.isArray(levels)) return 'failed'
+    // A station Stillwell still lists whose gauge has sent nothing for a day: asking again this visit would get the same.
+    if (status === 'offline') return 'none'
     if (datum !== chartDatum || frame !== 'gauge') return 'mismatch'
     const readings: Sample[] = []
     for (const row of levels as ({ time?: unknown; level?: unknown; flag?: unknown } | null)[]) {

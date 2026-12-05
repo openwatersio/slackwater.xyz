@@ -129,6 +129,14 @@ describe('fetchStillwellLevels', () => {
     expect(await ask(replay({ message: 'terms bar commercial use' }, 451).fetcher)).toBe('none')
   })
 
+  it('says there is no gauge when Stillwell reports the station offline, so the page stops asking', async () => {
+    // A gauge removed years ago is still a station Stillwell knows: it answers, with nothing and a status.
+    expect(await ask(replay({ ...fixture, status: 'offline', levels: [] }).fetcher)).toBe('none')
+    // A gauge that is only behind is still asked.
+    const stale = await ask(replay({ ...fixture, status: 'stale' }).fetcher)
+    expect(typeof stale).toBe('object')
+  })
+
   it('refuses readings that come with no credit, which may not be shown without one', async () => {
     expect(await ask(replay({ ...fixture, attribution: [] }).fetcher)).toBe('failed')
     expect(await ask(replay({ ...fixture, attribution: undefined }).fetcher)).toBe('failed')
