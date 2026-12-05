@@ -1,3 +1,4 @@
+import { STILLWELL_LATE_MS } from './stillwell'
 import { LIVE_FIRST_HOURS, LIVE_MAX_HOURS, LIVE_REFRESH_HOURS, LIVE_REFRESH_MS, LIVE_RETRIES, LIVE_RETRY_MS } from './live-plan'
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
@@ -134,6 +135,47 @@ describe('refinedCredit', () => {
     expect(liveCredit()).toContain('fetched from DFO by your browser')
     expect(liveCredit()).toContain('preliminary')
     expect(liveCredit()).not.toMatch(/observ|measured level/i)
+  })
+
+  it("credits Stillwell's readings to the service and to every source it names, once each", () => {
+    const lines = [
+      'NOAA National Ocean Service, CO-OPS',
+      'Slackwater database (https://github.com/openwatersio/slackwater-database)',
+    ]
+    const credit = liveCredit({ by: 'stillwell', attribution: lines })
+    expect(credit).toContain("smoothed from gauge measurements served by Open Waters' water levels service")
+    expect(credit).toContain('preliminary')
+    expect(credit).toContain(lines[0])
+    expect(credit).toContain(lines[1])
+    expect(credit).not.toMatch(/DFO|Canadian/)
+    // Only a line the page already prints whole: a name that merely appears in it is still owed its credit.
+    expect(liveCredit({ by: 'stillwell', attribution: ['NOAA'], shown: 'Constants from NOAA CO-OPS.' })).toContain('Gauge data: NOAA')
+    // A line the page already prints as the station's own notice is not printed twice.
+    const shown = `${lines[1]}. Source: somebody. Licensed CC BY 4.0.`
+    expect(liveCredit({ by: 'stillwell', attribution: lines, shown })).not.toContain('Slackwater database')
+    expect(liveCredit({ by: 'stillwell', attribution: lines, shown })).toContain(lines[0])
+    // With no lines there is still the service to name.
+    expect(liveCredit({ by: 'stillwell', attribution: [] })).toMatch(/preliminary\.$/)
+    expect(liveCredit({ by: 'dfo' })).toBe(liveCredit())
+  })
+
+  it('describes the water levels requests to our own service in the privacy policy', () => {
+    const privacy = readFileSync('src/content/privacy.md', 'utf8')
+    expect(privacy).toContain('api.openwaters.io')
+    expect(privacy).toContain('https://openwaters.io/privacy')
+    const section = privacy.slice(privacy.indexOf('### Water levels on NOAA station pages'))
+    expect(section.length, 'the policy has the section').toBeLessThan(privacy.length)
+    // Up to the policy's next section.
+    const text = section.slice(0, section.indexOf('\n## '))
+    expect(text).toContain('the last twelve hours, then back to two days')
+    expect(text).toContain('about every ten minutes while the page stays open and visible')
+    expect(STILLWELL_LATE_MS, 'the policy says "the hour before the last one"').toBe(3_600_000)
+    expect(text).toContain('also covers the hour before the last one')
+    // What that service keeps and counts is its own policy's to say.
+    expect(text).not.toMatch(/\b\d+ days\b|seven days|rate limit/)
+    // The rule is NOAA's stations, wherever they are, gauge or not.
+    expect(text).not.toMatch(/United States tide station that has/)
+    expect(privacy).not.toContain('Opening a United States tide station page that has a gauge')
   })
 
   it('names the live-reading numbers live-plan.ts sets, in the privacy policy', () => {

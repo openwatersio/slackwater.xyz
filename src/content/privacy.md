@@ -1,6 +1,6 @@
 # Privacy policy
 
-Effective December 4, 2026
+Effective December 5, 2026
 
 This policy covers the Slackwater apps for iOS and Android and slackwater.xyz. Slackwater is operated by Open Water Software, LLC, doing business as Open Waters (“Open Waters,” “we,” or “us”).
 
@@ -10,6 +10,7 @@ This policy covers the Slackwater apps for iOS and Android and slackwater.xyz. S
 - Your precise location stays on your device.
 - The Slackwater app does not send us crash reports or usage data. The website counts visits without cookies.
 - Opening a Canadian station page makes your own browser ask the Canadian Hydrographic Service for that station's predictions and, at a tide port with a gauge, its recent water levels. The page offers a Cancel button, and the requests never pass through us.
+- Opening the page of a tide station whose predictions come from NOAA makes your browser ask Open Waters' own water levels service for that station's recent water levels.
 - We do not sell personal information or track you across apps or websites.
 - Our hosting provider keeps short-lived technical request logs for security and reliability.
 
@@ -68,6 +69,15 @@ The page we serve for a Canadian tidal current gate carries no predictions at al
 Cloudflare hosts the site and processes technical request information such as IP address, request URL, browser information, timestamps, and errors to deliver, secure, and diagnose the site. Worker logs are retained for no more than seven days. We do not use them to build profiles or track people across services.
 
 Links to the App Store and other websites take you to services governed by their own privacy policies.
+
+### Water levels on NOAA station pages
+
+The page we serve for a tide station carries predictions only. When you open the page of a station that predicts from NOAA's own tidal constants, your browser asks Open Waters' own water levels service at `api.openwaters.io` for that station's recent measured water levels, and the chart draws any it gets behind the present time as live readings. Most of these stations are in the United States and its territories; some are elsewhere. The page asks whether or not the station still has a working gauge, and stations whose heights are worked out from another station's are not asked about.
+
+- **When it asks.** When the page loads, for the last twelve hours, then back to two days, and the newest hour again about every ten minutes while the page stays open and visible. Readings can reach the service late, so each of those later requests also covers the hour before the last one, and the hours since it when the page has been hidden for longer. A request that fails is asked again a minute later, up to three times, and after that only at the ten-minute pace. A station the service holds no working gauge for is asked about once.
+- **Who receives it.** Open Waters, not a third party. The service receives the information normally sent with an internet request, such as an IP address and technical request details, together with the station and the time period asked for, and runs on Cloudflare. The [Open Waters privacy policy](https://openwaters.io/privacy) covers its APIs.
+- **No Cancel button.** These requests show no control of their own; leaving the page ends them.
+- **If you would rather it never happened**, blocking `api.openwaters.io` in your browser or content blocker stops it. The page keeps its predictions and simply draws no live readings.
 
 ## Sharing and service providers
 

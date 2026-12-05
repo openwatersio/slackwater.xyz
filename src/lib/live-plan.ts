@@ -38,16 +38,18 @@ export interface LiveHave {
 
 /**
  * The next request, or undefined when there is nothing to ask. `covered` is
- * the span the strip has predictions for.
+ * the span the strip has predictions for. `overlap` is how far a refresh looks
+ * back over hours already asked for, for a source whose readings reach it late:
+ * without it, readings that arrived after the last answer would never be asked for.
  */
-export function nextLiveAsk(now: Date, covered: { from: Date; to: Date }, have?: LiveHave): LiveAsk | undefined {
+export function nextLiveAsk(now: Date, covered: { from: Date; to: Date }, have?: LiveHave, overlap = 0): LiveAsk | undefined {
   const at = now.getTime()
   if (covered.from.getTime() > at || covered.to.getTime() < at) return undefined
   const back = (hours: number) => new Date(Math.max(at - hours * HOUR, covered.from.getTime()))
   if (!have) return { from: back(LIVE_FIRST_HOURS), to: now, resolution: 'FIVE_MINUTES' }
   if (at - have.fetchedAt.getTime() >= LIVE_REFRESH_MS) {
     // From the last answer when that is further back than a refresh reaches, so a long absence leaves no hole.
-    const from = new Date(Math.max(Math.min(at - LIVE_REFRESH_HOURS * HOUR, have.to.getTime()), back(LIVE_MAX_HOURS).getTime()))
+    const from = new Date(Math.max(Math.min(at - LIVE_REFRESH_HOURS * HOUR, have.to.getTime() - overlap), back(LIVE_MAX_HOURS).getTime()))
     return { from, to: now, resolution: 'FIVE_MINUTES' }
   }
   const floor = back(LIVE_MAX_HOURS)

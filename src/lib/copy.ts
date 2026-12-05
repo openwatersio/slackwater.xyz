@@ -107,14 +107,27 @@ export function refinedRowsNote(station: BundledStation): string {
   return `Rows marked CHS are predictions ${CHS_PROVENANCE}${datum}, fetched from DFO by your browser.`
 }
 
+/** Whose live readings the strip is drawing, and for Stillwell's, the credit lines it asks to be shown with them. */
+export type LiveBy =
+  | { by: 'dfo' }
+  | { by: 'stillwell'; attribution: string[]; /** A notice the page already prints, not to be printed twice. */ shown?: string }
+
 /**
  * The credit for the gauge's live readings, shown only while the strip draws
- * them. The line is the strip's smoothing of DFO's unreviewed measurements,
- * fetched as its predictions are, so the credit says whose they are, that
- * they are smoothed, how they got here and that they may yet be corrected.
+ * them. The line is the strip's smoothing of unreviewed measurements, so the
+ * credit says that they are smoothed, how they got here, that they may yet be
+ * corrected, and whose they are. DFO's come straight from DFO to the reader's
+ * browser; Stillwell's come from Open Waters' own service, which asks that
+ * every line of its attribution be shown with them.
  */
-export function liveCredit(): string {
-  return "Live readings are smoothed from the Canadian Hydrographic Service's gauge measurements, fetched from DFO by your browser; they are preliminary."
+export function liveCredit(live: LiveBy = { by: 'dfo' }): string {
+  if (live.by === 'dfo') {
+    return "Live readings are smoothed from the Canadian Hydrographic Service's gauge measurements, fetched from DFO by your browser; they are preliminary."
+  }
+  // Left out only where the page's own notice is that line or opens with it: a name that merely appears in the notice is still owed its credit.
+  const lines = live.attribution.filter((line) => line && live.shown !== line && !live.shown?.startsWith(`${line}.`))
+  const service = "Live readings are smoothed from gauge measurements served by Open Waters' water levels service; they are preliminary."
+  return lines.length ? `${service} Gauge data: ${lines.join(' · ')}` : service
 }
 
 /**
