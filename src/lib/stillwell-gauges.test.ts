@@ -47,8 +47,18 @@ describe('pickGauges', () => {
     expect(Object.keys(pick(rows))).toEqual(['kartverket/OSL', 'noaa/1', 'noaa/2'])
     expect(JSON.stringify(pick([...rows].reverse()))).toBe(JSON.stringify(pick(rows)))
   })
+})
 
 describe('refreshed', () => {
+  it('refuses a new list in which one source has lost most of its gauges, however small a share of the whole', () => {
+    const norway = Object.fromEntries(Array.from({ length: 33 }, (_, i) => [`kartverket/N${i}`, { gauge: `kartverket/N${i}`, datum: 'CD' }]))
+    expect(refreshed({ ...list(237), ...norway }, list(237))).toMatch(/kartverket.*lost/)
+    const some = Object.fromEntries(Object.entries(norway).slice(0, 30))
+    expect(refreshed({ ...list(237), ...norway }, { ...list(237), ...some })).toBe('take')
+    // A source with only a few gauges can lose them all in an ordinary change.
+    expect(refreshed({ ...list(237), 'one/A': { gauge: 'one/A', datum: 'CD' } }, list(237))).toBe('take')
+  })
+
   const list = (n: number, from = 0) =>
     Object.fromEntries(Array.from({ length: n }, (_, i) => [`noaa/${from + i}`, { gauge: `coops/${from + i}`, datum: 'MLLW' }]))
 
@@ -67,5 +77,4 @@ describe('refreshed', () => {
   it('takes any list when it had none to compare with', () => {
     expect(refreshed({}, list(3))).toBe('take')
   })
-})
 })

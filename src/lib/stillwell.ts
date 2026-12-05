@@ -87,11 +87,12 @@ export async function fetchStillwellLevels(
     if (!res.ok) return 'failed'
     const body: unknown = await res.json()
     if (!body || typeof body !== 'object') return 'failed'
-    const { datum, frame, levels, attribution, status, station } = body as Record<string, unknown>
+    const { datum, frame, levels, attribution, status, station, updated } = body as Record<string, unknown>
     if (!Array.isArray(levels)) return 'failed'
-    // Stillwell serves its last good copy, marked stale, when it can't read its store. That copy can be for an
-    // older span, and taking it for an answer would let go of readings held since.
-    if (status === 'stale') return 'failed'
+    // Stale is a gauge running late, whose readings are good, or Stillwell's last good copy from when it can't
+    // read its store. That copy can be for an older span, and taking it would let go of readings held since.
+    // Only the copy carries an old time for when Stillwell last asked the source.
+    if (status === 'stale' && !(Date.parse(String(updated)) >= Date.now() - STILLWELL_LATE_MS)) return 'failed'
     // A station Stillwell still lists whose gauge has sent nothing for a day: asking again this visit would get the same.
     if (status === 'offline') return 'none'
     // The list that named this gauge can be a day old. If Stillwell has since linked the gauge to another tide

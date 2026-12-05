@@ -45,6 +45,9 @@ export const GAUGE_QUIET_DAYS = 7
 /** How much of the list a refresh may lose and still be taken for Stillwell's whole list, not part of it. */
 const MOST_LOST = 0.2
 
+/** A source with fewer gauges than this can lose most of them in an ordinary change. */
+const FEWEST_FOR_A_SOURCE = 5
+
 /** A station id as Stillwell and the database write one: a source, a slash, a name, and nothing a URL would read otherwise. */
 const ID = /^[a-z0-9][a-z0-9_-]*\/[A-Za-z0-9][A-Za-z0-9_.@-]*$/
 
@@ -86,8 +89,16 @@ export function pickGauges(rows: GaugeRow[], now: number): Record<string, Gauge>
 export function refreshed(had: Record<string, Gauge>, picked: Record<string, Gauge>): 'take' | string {
   const before = Object.keys(had)
   if (!before.length) return 'take'
-  const lost = before.filter((id) => !(id in picked)).length
-  return lost / before.length > MOST_LOST
-    ? `the new list has lost ${lost} of the ${before.length} gauges listed before, too many for an ordinary change`
-    : 'take'
+  const gone = before.filter((id) => !(id in picked))
+  if (gone.length / before.length > MOST_LOST) {
+    return `the new list has lost ${gone.length} of the ${before.length} gauges listed before, too many for an ordinary change`
+  }
+  // A whole source can drop out of the file and still be a small share of the list.
+  const source = (id: string) => had[id].gauge.split('/')[0]
+  for (const name of new Set(gone.map(source))) {
+    const all = before.filter((id) => source(id) === name).length
+    const lost = gone.filter((id) => source(id) === name).length
+    if (all >= FEWEST_FOR_A_SOURCE && lost / all > 0.5) return `${name} has lost ${lost} of the ${all} gauges it had listed`
+  }
+  return 'take'
 }

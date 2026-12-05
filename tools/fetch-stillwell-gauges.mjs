@@ -1,4 +1,4 @@
-// node tools/fetch-stillwell-gauges.mjs [--keep]: which gauge in Stillwell each tide station's page asks for
+// node tools/fetch-stillwell-gauges.mjs [--keep] [--accept]: which gauge in Stillwell each tide station's page asks for
 // live readings, written to src/data/stillwell-gauges.json. The nightly build runs it with --keep, which leaves
 // the committed list in place when a fresh one can't be had, so a build never fails or loses its list over it.
 import { readFileSync, renameSync, writeFileSync } from 'node:fs'
@@ -12,6 +12,8 @@ const CREDIT = 'Stillwell, Open Waters (https://openwaters.io), CC BY 4.0'
 const OUT = fileURLToPath(new URL('../src/data/stillwell-gauges.json', import.meta.url))
 const COLUMNS = ['id', 'tide_station', 'live', 'commercial_use', 'status', 'first', 'last', 'interval_s', 'frame', 'chart_datum', 'preferred']
 const keep = process.argv.includes('--keep')
+// For a loss that is real, such as a source withdrawn, which the comparison with the committed list would refuse.
+const accept = process.argv.includes('--accept')
 
 const text = (v) => (v == null ? null : v instanceof Date ? v.toISOString() : String(v))
 
@@ -28,8 +30,8 @@ try {
   )
   const count = Object.keys(gauges).length
   if (!count) throw new Error(`no gauges picked from ${rows.length} stations`)
-  const verdict = refreshed(JSON.parse(readFileSync(OUT, 'utf8')).gauges, gauges)
-  if (verdict !== 'take') throw new Error(verdict)
+  const verdict = accept ? 'take' : refreshed(JSON.parse(readFileSync(OUT, 'utf8')).gauges, gauges)
+  if (verdict !== 'take') throw new Error(`${verdict}; run with --accept if the loss is real`)
   // Written beside the list and moved over it, so a write cut short never leaves half a list for the build.
   writeFileSync(`${OUT}.new`, `${JSON.stringify({ source: SOURCE, credit: CREDIT, gauges }, null, 1)}\n`)
   renameSync(`${OUT}.new`, OUT)

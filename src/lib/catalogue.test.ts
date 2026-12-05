@@ -660,6 +660,8 @@ describe('the gauges tide stations ask for live readings', () => {
   const listed = gaugeList.gauges as Record<string, { gauge: string; datum: string }>
 
   it('names one only from the list, on the station\'s own chart datum', () => {
+    // The page asks nothing without one, so a catalogue that stopped naming any would pass every other check.
+    expect(withGauge.length).toBeGreaterThan(0)
     for (const s of withGauge) {
       expect(listed[s.id], s.id).toBeDefined()
       expect(listed[s.id].gauge, s.id).toBe(s.gauge)
@@ -674,7 +676,7 @@ describe('the gauges tide stations ask for live readings', () => {
   it('names none where the heights are not really above the chart datum they name', () => {
     // A record without the offset is drawn about mean sea level, so a gauge's levels beside it would sit a
     // constant distance off.
-    const [id, { gauge, datum }] = Object.entries(listed)[0]
+    const [id, { gauge, datum }] = Object.entries(listed).find(([, g]) => g.datum !== 'MSL')!
     const record = (datums: Record<string, number>) => ({ chart_datum: datum, datums })
     expect(gaugeFor(id, record({ MSL: 2, [datum]: 0 }), false)).toEqual({ gauge })
     expect(gaugeFor(id, record({ MSL: 2 }), false)).toEqual({})
