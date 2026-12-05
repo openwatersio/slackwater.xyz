@@ -2,7 +2,7 @@ import { COMPARE_PATHS } from './compare'
 import { ORGANIZATION_DESCRIPTION } from './json-ld'
 import { KING_TIDE_PATHS } from './king-tide-regions'
 import { EVENTS, eventPath } from './water-events'
-import { APP_STORE, APP_STORE_ID, MINIMUM_IOS, TCD } from './links'
+import { ANDROID_SOURCE, APP_STORE, APP_STORE_ID, GOOGLE_PLAY, MINIMUM_ANDROID, MINIMUM_IOS, TCD } from './links'
 
 const ORIGIN = 'https://slackwater.xyz'
 
@@ -22,7 +22,7 @@ export const MARKDOWN_TWINS: [string, string][] = [
 export const AGENT_VIEW = {
   name: 'Slackwater',
   description:
-    'Free, open-source tide and tidal current predictions for iPhone, iPad and Apple Watch. Tides worldwide; currents across the US and Canada. This website explains the app and publishes a page per station with computed predictions.',
+    'Free, open-source tide and tidal current predictions for iPhone, iPad, Apple Watch and Android. Tides worldwide and currents across the US and Canada. This website explains the app and publishes a page per station with computed predictions.',
   url: `${ORIGIN}/`,
   publisher: {
     name: 'Open Waters',
@@ -32,11 +32,13 @@ export const AGENT_VIEW = {
     email: 'slackwater@openwaters.io',
   },
   app: {
-    platforms: [`iOS ${MINIMUM_IOS} or later`, `iPadOS ${MINIMUM_IOS} or later`, `watchOS ${MINIMUM_IOS} or later`],
+    platforms: [`iOS ${MINIMUM_IOS} or later`, `iPadOS ${MINIMUM_IOS} or later`, `watchOS ${MINIMUM_IOS} or later`, `Android ${MINIMUM_ANDROID} or later`],
     install: APP_STORE,
+    googlePlay: GOOGLE_PLAY,
     appStoreId: APP_STORE_ID,
-    price: 'Free. Optional Premium is described at /pricing/.',
+    price: 'Free. Optional Premium for Apple devices is described at /pricing/.',
     source: 'https://github.com/openwatersio/slackwater-ios',
+    androidSource: ANDROID_SOURCE,
   },
   authentication: {
     required: false,

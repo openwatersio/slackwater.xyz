@@ -8,7 +8,7 @@ import { loadCatalogue } from '#/lib/catalogue'
 
 // The page is screenshots around one call to action, so those are the two
 // things that can silently break it: a shot renamed out from under an <img>,
-// or the CTA pointing somewhere other than the App Store listing.
+// or the install links pointing somewhere other than the stores.
 describe('landing page', () => {
   const Home = Route.options.component!
   const html = renderToStaticMarkup(<Home />)
@@ -43,11 +43,17 @@ describe('landing page', () => {
     expect(hero).not.toContain('loop=""')
   })
 
-  it('points the call to action at the App Store listing', () => {
+  it('offers the App Store and Google Play listings', () => {
     expect(APP_STORE).toBe('https://apps.apple.com/app/slackwater-tides-current/id6813654837')
     expect(html).toContain(`href="${APP_STORE}"`)
     expect(html).toContain('Download on the App Store')
-    expect(html.match(/Requires iOS 26 or later\./g)).toHaveLength(2)
+    const play = 'https://play.google.com/store/apps/details?id=io.openwaters.slackwater.android'
+    expect(html).toContain(`href="${play}"`)
+    expect(html).toContain('alt="Get it on Google Play"')
+    const badge = html.match(/<img[^>]+src="([^"]+)"[^>]+alt="Get it on Google Play"/)?.[1]
+    expect(badge).toBe('/google-play-badge.png')
+    expect(existsSync(`public${badge}`)).toBe(true)
+    expect(readFileSync('src/content/home.md', 'utf8')).toContain(`(${play})`)
     expect(html).not.toMatch(/TestFlight|public beta|opening soon/i)
   })
 
@@ -91,10 +97,12 @@ describe('landing page structured data', () => {
   const byType = (nodes: Array<Record<string, unknown>>, type: string) =>
     nodes.find((n) => n['@type'] === type)!
 
-  it('links the app to its App Store listing and source', async () => {
+  it('links the app to both listings and source repositories', async () => {
     const app = byType(await graph(), 'MobileApplication')
-    expect(app.installUrl).toBe(APP_STORE)
-    expect(app.sameAs).toEqual([APP_STORE, 'https://github.com/openwatersio/slackwater-ios'])
+    expect(app.installUrl).toEqual([APP_STORE, 'https://play.google.com/store/apps/details?id=io.openwaters.slackwater.android'])
+    expect(app.operatingSystem).toContain('Android 8.0 or later')
+    expect(app.sameAs).toContain('https://github.com/openwatersio/slackwater-android')
+    expect(app.sameAs).toContain('https://github.com/openwatersio/slackwater-ios')
   })
 
   it('names one publisher for the site and the app', async () => {
@@ -126,7 +134,7 @@ describe('landing page structured data', () => {
 describe('landing page social card', () => {
   it('says what the app is in one line, brand first', async () => {
     const head = await RootRoute.options.head?.({} as never)
-    const title = 'Slackwater — Free Offline Tide & Current App for iPhone'
+    const title = 'Slackwater — Free Offline Tide & Current App'
     expect(head?.meta).toContainEqual({ title })
     expect(head?.meta).toContainEqual({ property: 'og:title', content: title })
   })

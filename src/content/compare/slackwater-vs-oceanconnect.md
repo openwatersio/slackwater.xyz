@@ -79,8 +79,7 @@ hours ahead. Slackwater computes bundled predictions on the phone for any date. 
 ## What OceanConnect has that Slackwater does not
 
 The flow field between stations, wind, waves, sea and air temperature, nautical charts,
-buoys, weather stations and webcams, on the web and on Android as well as iPhone. Slackwater is a station app and does not draw a flow field or
-show weather.
+buoys, weather stations and webcams. OceanConnect also runs in a web browser. Slackwater shows tide and current predictions without marine weather.
 
 ## Who should pick which
 
@@ -97,6 +96,10 @@ water. Neither one is for navigation; OceanConnect says the same of itself.
 
 **[Download Slackwater on the App Store](https://apps.apple.com/app/slackwater-tides-current/id6813654837)** · Free, no account. Requires iOS 26 or later.
 
+Slackwater is also [available for Android™ on Google Play](https://play.google.com/store/apps/details?id=io.openwaters.slackwater.android). The Slackwater screenshots and feature comparison on this page cover iOS.
+
 See also: [the best tide and current apps for iPhone](/compare/best-tide-and-current-apps-iphone/)
 · [Slackwater vs Actual Currents](/compare/slackwater-vs-actual-currents/)
 · [Slackwater vs Dairiki.org](/compare/slackwater-vs-dairiki/)
+
+Android is a trademark of Google LLC.

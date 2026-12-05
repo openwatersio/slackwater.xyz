@@ -3,13 +3,12 @@ import { APP_STORE_ID } from '#/lib/links'
 import { SiteFooter } from '#/components/SiteFooter'
 import appCss from '../styles.css?url'
 
-// Brand first: other iOS tide apps share the name, and the bare query must
-// land here rather than on /support/.
-export const SITE_TITLE = 'Slackwater — Free Offline Tide & Current App for iPhone'
+// Keep the brand first so a search for Slackwater lands on the homepage.
+export const SITE_TITLE = 'Slackwater — Free Offline Tide & Current App'
 
 /** Shared by the meta description, og:description and the JSON-LD. */
 export const SITE_DESCRIPTION =
-  'Free, open-source iPhone app for tides worldwide and currents in the US and Canada. Bundled stations work offline; Canadian stations need setup first.'
+  'Free, open-source tide and current predictions for iPhone, iPad and Android. Bundled stations work offline. Canadian stations need setup first.'
 
 export const Route = createRootRoute({
   head: () => ({

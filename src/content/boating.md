@@ -1,8 +1,8 @@
 # Anchored, no bars
 
-Your phone roamed, the data stopped, and every tide app on it is a spinner. Slackwater is a free tide and current app for iPhone, iPad and Apple Watch that predicts on the phone itself, so the week of tides and currents ahead is already there in the anchorage, mid-crossing, or with the boat's electronics down.
+Your phone roamed, the data stopped, and every tide app on it is a spinner. Slackwater is a free tide and current app for iPhone, iPad, Apple Watch and Android™ that predicts on the phone itself, so the week of tides and currents ahead is already there in the anchorage, mid-crossing, or with the boat's electronics down.
 
-[Download on the App Store](https://apps.apple.com/app/slackwater-tides-current/id6813654837)
+[Download on the App Store](https://apps.apple.com/app/slackwater-tides-current/id6813654837) or [get it on Google Play](https://play.google.com/store/apps/details?id=io.openwaters.slackwater.android).
 
 ## Time the pass from the anchorage
 
@@ -26,7 +26,7 @@ One list holds both kinds: a harbour's height and a pass's speed and set, each w
 
 ## At the helm
 
-The Apple Watch app works without your phone: turn the Digital Crown to move through the day. A free home screen widget shows the next high, low or slack and today's curve. With Premium, lock-screen widgets and Watch complications put the next turn where you glance, and an alert can tell you when a slack window opens.
+The Apple Watch app works without your phone: turn the Digital Crown to move through the day. A free home screen widget shows the next high, low or slack and today's curve. With Premium on Apple devices, lock-screen widgets and Watch complications put the next turn where you glance, and an alert can tell you when a slack window opens.
 
 ![Friday Harbor on Apple Watch, turned with the Digital Crown to 3:49pm: 6.1 feet and rising toward a 6.9 foot high at 5:31pm.](/shots/watch/watch-tide.webp)
 
@@ -36,6 +36,8 @@ Predictions are not observations. Wind, pressure and river outflow change what t
 
 ## Free, with no account
 
-Every station and every date is free, with no account and no ads, and the app is [open source](https://github.com/openwatersio/slackwater-ios). Optional [Premium](/pricing/) adds alerts, station calendars, lock-screen widgets and Watch complications.
+Every station and every date is free, with no account and no ads, and the [iOS app](https://github.com/openwatersio/slackwater-ios) and [Android app](https://github.com/openwatersio/slackwater-android) are open source. On Apple devices, optional [Premium](/pricing/) adds alerts, station calendars, lock-screen widgets and Watch complications.
 
 The passes on the BC coast each have a guide: [Active Pass](/currents/active-pass/), [Dodd Narrows](/currents/dodd-narrows/), [Gillard Passage](/currents/gillard-passage/), [Sechelt Rapids](/currents/sechelt-rapids/) and [Seymour Narrows](/currents/seymour-narrows/).
+
+Android is a trademark of Google LLC.
