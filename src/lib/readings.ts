@@ -8,6 +8,7 @@
  * way, so a fix to one cannot leave the others describing the water
  * differently.
  */
+import type { IwlsPort } from './iwls'
 import type { CurrentEvent, CurrentTimelineEntry, Extreme, TimelineEntry } from '@slackwater/react'
 import { findEvents, findLulls, predictSeries, tideExtremes, type Sample, type StationEvent, type TideExtreme } from './predict'
 import { FEET_PER_METRE } from './format'
@@ -23,7 +24,7 @@ export type Readings = TideReadings | CurrentReadings
  * fifteen-minute samples, because DFO states both outright.
  */
 export type Published =
-  | { kind: 'tide'; samples: Sample[]; turns: TideExtreme[] }
+  | { kind: 'tide'; samples: Sample[]; turns: TideExtreme[]; port?: IwlsPort }
   | { kind: 'current'; samples: Sample[]; events: StationEvent[] }
 
 /** A high or low as the strip labels it. */
