@@ -5,6 +5,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { enqueueDfo } from './dfo-queue'
 import { LIVE_REFRESH_MS, LIVE_RETRIES, LIVE_RETRY_MS } from './live-plan'
 import type { Sample } from './predict'
+import { dfoLive, type LiveFetcher } from './live-source'
 import { useLiveReadings } from './use-live-readings'
 
 const H = 3_600_000
@@ -65,11 +66,11 @@ afterEach(async () => {
 describe('useLiveReadings', () => {
   it('asks nothing while it is not enabled, and nothing of a port with no gauge', async () => {
     const { urls, fetcher } = dfo()
-    await show({ port: PORT, covered: WIDE, enabled: false, fetcher })
+    await show({ source: dfoLive(PORT, fetcher), covered: WIDE, enabled: false })
     await pass(30 * M)
-    await show({ port: { id: 'x', live: false }, covered: WIDE, enabled: true, fetcher })
+    await show({ source: dfoLive({ id: 'x', live: false }, fetcher), covered: WIDE, enabled: true })
     await pass(30 * M)
-    await show({ port: undefined, covered: WIDE, enabled: true, fetcher })
+    await show({ source: undefined, covered: WIDE, enabled: true })
     await pass(30 * M)
     expect(urls).toEqual([])
     expect(seen).toBeUndefined()
@@ -77,7 +78,7 @@ describe('useLiveReadings', () => {
 
   it('hands back the newest hours before it asks for the older ones', async () => {
     const { urls, fetcher } = dfo()
-    await show({ port: PORT, covered: WIDE, enabled: true, fetcher })
+    await show({ source: dfoLive(PORT, fetcher), covered: WIDE, enabled: true })
     await pass(800)
     expect(urls).toHaveLength(1)
     expect(urls[0]).toContain('resolution=FIVE_MINUTES')
@@ -94,14 +95,14 @@ describe('useLiveReadings', () => {
 
   it('never has two requests in flight', async () => {
     const { fetcher, most } = dfo()
-    await show({ port: PORT, covered: WIDE, enabled: true, fetcher })
+    await show({ source: dfoLive(PORT, fetcher), covered: WIDE, enabled: true })
     await pass(25 * M)
     expect(most()).toBe(1)
   })
 
   it('asks for the newest hour again every ten minutes on a visible page', async () => {
     const { urls, fetcher } = dfo()
-    await show({ port: PORT, covered: WIDE, enabled: true, fetcher })
+    await show({ source: dfoLive(PORT, fetcher), covered: WIDE, enabled: true })
     await pass(9 * M)
     expect(urls).toHaveLength(2)
     await pass(2 * M)
@@ -113,7 +114,7 @@ describe('useLiveReadings', () => {
 
   it('asks nothing of a hidden page, and once when it is shown again', async () => {
     const { urls, fetcher } = dfo()
-    await show({ port: PORT, covered: WIDE, enabled: true, fetcher })
+    await show({ source: dfoLive(PORT, fetcher), covered: WIDE, enabled: true })
     await pass(M)
     visible('hidden')
     await pass(3 * H)
@@ -128,10 +129,10 @@ describe('useLiveReadings', () => {
   it('follows the predictions further back when more of them load', async () => {
     const { urls, fetcher } = dfo()
     const short = { from: new Date(NOW - 6 * H), to: WIDE.to }
-    await show({ port: PORT, covered: short, enabled: true, fetcher })
+    await show({ source: dfoLive(PORT, fetcher), covered: short, enabled: true })
     await pass(M)
     expect(urls).toHaveLength(1)
-    await show({ port: PORT, covered: { from: new Date(NOW - 30 * H), to: WIDE.to }, enabled: true, fetcher })
+    await show({ source: dfoLive(PORT, fetcher), covered: { from: new Date(NOW - 30 * H), to: WIDE.to }, enabled: true })
     await pass(M)
     expect(urls).toHaveLength(2)
     expect(seen![0].time.getTime()).toBe(NOW - 30 * H)
@@ -139,9 +140,9 @@ describe('useLiveReadings', () => {
 
   it('stops for good once it is disabled: no timer fires and readings in flight are dropped', async () => {
     const { urls, fetcher } = dfo()
-    await show({ port: PORT, covered: WIDE, enabled: true, fetcher })
+    await show({ source: dfoLive(PORT, fetcher), covered: WIDE, enabled: true })
     await pass(600)
-    await show({ port: PORT, covered: WIDE, enabled: false, fetcher })
+    await show({ source: dfoLive(PORT, fetcher), covered: WIDE, enabled: false })
     await pass(3 * H)
     expect(urls).toHaveLength(1)
     expect(seen).toBeUndefined()
@@ -153,7 +154,7 @@ describe('useLiveReadings', () => {
       urls.push(String(input))
       return { ok: true, json: async () => [] } as Response
     }
-    await show({ port: PORT, covered: WIDE, enabled: true, fetcher: silent })
+    await show({ source: dfoLive(PORT, silent), covered: WIDE, enabled: true })
     await pass(9 * M)
     expect(urls).toHaveLength(2)
     expect(seen).toBeUndefined()
@@ -164,10 +165,10 @@ describe('useLiveReadings', () => {
     // Another request on the page holds DFO's queue while the live one waits behind it.
     let release = () => {}
     void enqueueDfo(() => new Promise<void>((done) => { release = done }))
-    await show({ port: PORT, covered: WIDE, enabled: true, fetcher })
+    await show({ source: dfoLive(PORT, fetcher), covered: WIDE, enabled: true })
     await pass(M)
     expect(urls).toEqual([])
-    await show({ port: PORT, covered: WIDE, enabled: false, fetcher })
+    await show({ source: dfoLive(PORT, fetcher), covered: WIDE, enabled: false })
     release()
     await pass(M)
     expect(urls).toEqual([])
@@ -179,17 +180,17 @@ describe('useLiveReadings', () => {
       signal = init?.signal ?? undefined
       return new Promise((_resolve, reject) => signal!.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError'))))
     }
-    await show({ port: PORT, covered: WIDE, enabled: true, fetcher: hanging })
+    await show({ source: dfoLive(PORT, hanging), covered: WIDE, enabled: true })
     await pass(M / 4)
     expect(signal!.aborted).toBe(false)
-    await show({ port: PORT, covered: WIDE, enabled: false, fetcher: hanging })
+    await show({ source: dfoLive(PORT, hanging), covered: WIDE, enabled: false })
     expect(signal!.aborted).toBe(true)
   })
 
   it('gives up on a request that never answers, so the queue moves on', async () => {
     const hanging: typeof fetch = (_input, init) =>
       new Promise((_resolve, reject) => init!.signal!.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError'))))
-    await show({ port: PORT, covered: WIDE, enabled: true, fetcher: hanging })
+    await show({ source: dfoLive(PORT, hanging), covered: WIDE, enabled: true })
     await pass(M)
     let answered = false
     void enqueueDfo(async () => { answered = true })
@@ -205,7 +206,7 @@ describe('useLiveReadings', () => {
       if (fail) return { ok: false, status: 429, json: async () => ({}) } as Response
       return { ok: true, json: async () => [{ eventDate: new Date(Date.now() - M).toISOString(), qcFlagCode: '1', value: 2 }] } as Response
     }
-    await show({ port: PORT, covered: WIDE, enabled: true, fetcher: flaky })
+    await show({ source: dfoLive(PORT, flaky), covered: WIDE, enabled: true })
     await pass(30_000)
     expect(urls).toHaveLength(1)
     expect(seen).toBeUndefined()
@@ -230,7 +231,7 @@ describe('useLiveReadings', () => {
       }
       return { ok: true, json: async () => rows } as Response
     }
-    await show({ port: PORT, covered: WIDE, enabled: true, fetcher: revising })
+    await show({ source: dfoLive(PORT, revising), covered: WIDE, enabled: true })
     await pass(M)
     expect(seen!.some((p) => p.time.getTime() === NOW)).toBe(true)
     questioned = true
@@ -240,7 +241,7 @@ describe('useLiveReadings', () => {
 
   it('lets go of readings older than two days as the page stays open', async () => {
     const { fetcher } = dfo()
-    await show({ port: PORT, covered: WIDE, enabled: true, fetcher })
+    await show({ source: dfoLive(PORT, fetcher), covered: WIDE, enabled: true })
     await pass(M)
     expect(seen![0].time.getTime()).toBeLessThan(NOW - 47 * H)
     await pass(3 * H)
@@ -249,7 +250,7 @@ describe('useLiveReadings', () => {
 
   it('pauses before its first request, behind the page\'s prediction requests', async () => {
     const { urls, fetcher } = dfo()
-    await show({ port: PORT, covered: WIDE, enabled: true, fetcher })
+    await show({ source: dfoLive(PORT, fetcher), covered: WIDE, enabled: true })
     await pass(400)
     expect(urls).toEqual([])
     await pass(200)
@@ -262,7 +263,7 @@ describe('useLiveReadings', () => {
       urls.push(String(input))
       return { ok: false, status: 429, json: async () => ({}) } as Response
     }
-    await show({ port: PORT, covered: WIDE, enabled: true, fetcher: refusing })
+    await show({ source: dfoLive(PORT, refusing), covered: WIDE, enabled: true })
     await pass(1_000)
     expect(urls).toHaveLength(1)
     visible('hidden')
@@ -279,7 +280,7 @@ describe('useLiveReadings', () => {
       urls.push(String(input))
       return { ok: false, status: 500, json: async () => ({}) } as Response
     }
-    await show({ port: PORT, covered: WIDE, enabled: true, fetcher: refusing })
+    await show({ source: dfoLive(PORT, refusing), covered: WIDE, enabled: true })
     await pass(LIVE_RETRIES * LIVE_RETRY_MS + 5_000)
     expect(urls).toHaveLength(1 + LIVE_RETRIES)
     await pass(LIVE_REFRESH_MS - 10_000)
@@ -296,12 +297,38 @@ describe('useLiveReadings', () => {
       // The newest water answers; the older hours behind it never do.
       return { ok: url.includes('FIVE_MINUTES'), status: 500, json: async () => [] } as Response
     }
-    await show({ port: PORT, covered: WIDE, enabled: true, fetcher: half })
+    await show({ source: dfoLive(PORT, half), covered: WIDE, enabled: true })
     const older = () => urls.filter((u) => u.includes('FIFTEEN_MINUTES')).length
     await pass(9 * M)
     expect(older()).toBe(1 + LIVE_RETRIES)
     // A refresh succeeds in here; the older hours get one more try at the refresh pace, not four.
     await pass(15 * M)
     expect(older()).toBeLessThanOrEqual(3 + LIVE_RETRIES)
+  })
+
+  it('never asks again a source that says it has no gauge for the station', async () => {
+    let asked = 0
+    const none: LiveFetcher = { key: 'none', ask: async () => { asked++; return 'none' } }
+    await show({ source: none, covered: WIDE, enabled: true })
+    await pass(3 * H)
+    visible('hidden')
+    await act(async () => visible('visible'))
+    await pass(H)
+    expect(asked).toBe(1)
+    expect(seen).toBeUndefined()
+  })
+
+  it('starts over for a different source, and not for the same one named again', async () => {
+    const { urls, fetcher } = dfo()
+    await show({ source: dfoLive(PORT, fetcher), covered: WIDE, enabled: true })
+    await pass(M)
+    expect(urls).toHaveLength(2)
+    await show({ source: dfoLive({ ...PORT }, fetcher), covered: WIDE, enabled: true })
+    await pass(M)
+    expect(urls).toHaveLength(2)
+    await show({ source: dfoLive({ id: 'elsewhere', live: true }, fetcher), covered: WIDE, enabled: true })
+    await pass(M)
+    expect(urls).toHaveLength(4)
+    expect(urls[2]).toContain('FIVE_MINUTES')
   })
 })

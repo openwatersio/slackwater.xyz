@@ -7,7 +7,8 @@ import { StationTiles, useMomentStore, type MomentStore } from './StationTiles'
 import { DATUM_NOTE, datumLine, liveCredit, provenance, refinedCredit, refinedRowsNote, requiresBeta, seasonalNote, stationHeading, WEB_ONLY_TIDE_SLUGS } from '#/lib/copy'
 import { compass16, dayLabel, dayStart, height, hhmm } from '#/lib/format'
 import { enqueueDfo } from '#/lib/dfo-queue'
-import { fetchGateCurrent, fetchPortTides, type IwlsPort } from '#/lib/iwls'
+import { fetchGateCurrent, fetchPortTides } from '#/lib/iwls'
+import { dfoLive, type LiveFetcher } from '#/lib/live-source'
 import { useLiveReadings } from '#/lib/use-live-readings'
 import { APP_STORE, ORIGIN, REQUIREMENT, TESTFLIGHT_BETA } from '#/lib/links'
 import type { Crumb, NearbyRow } from '#/lib/catalogue-server'
@@ -119,7 +120,7 @@ export function StationPage({ station, now, selectedAt, live = false, settled = 
   // Cancelling any request to DFO is the reader's answer for the visit: nothing further is asked, live readings included.
   const [stopped, setStopped] = useState(false)
   const source = liveSource(station, now, { clock: live, stopped, curve, refined: layer.refined, anchor })
-  const asked = useLiveReadings({ port: source?.port, covered: source?.covered, enabled: Boolean(source) && !liveReadings })
+  const asked = useLiveReadings({ source: source?.source, covered: source?.covered, enabled: Boolean(source) && !liveReadings })
   const gauge = liveReadings ?? asked
   const follow = useUrlSync(station, setAbout, live ? now.getTime() : undefined)
   const curveReadings = useMemo(() => curve && publishedReadings(curve), [curve])
@@ -457,18 +458,18 @@ export function liveSource(
   station: Station,
   now: Date,
   { clock, stopped, curve, refined, anchor }: { clock: boolean; stopped: boolean; curve?: Curve; refined?: Refined; anchor: number },
-): { port: IwlsPort; covered: { from: Date; to: Date } } | undefined {
+): { source: LiveFetcher; covered: { from: Date; to: Date } } | undefined {
   if (!clock || stopped || station.kind !== 'tide') return undefined
   if (station.source === 'chs') {
     if (curve?.kind !== 'tide' || !curve.port?.live || !curve.samples.length) return undefined
-    return { port: curve.port, covered: { from: curve.samples[0].time, to: curve.samples[curve.samples.length - 1].time } }
+    return { source: dfoLive(curve.port), covered: { from: curve.samples[0].time, to: curve.samples[curve.samples.length - 1].time } }
   }
   if (station.source !== 'bundled' || refined?.kind !== 'tide' || !refined.port?.live) return undefined
   if (!seamFor(station, refined)?.inside(now)) return undefined
   // The strip's own window, which hangs from its anchor: the day it opened on, which may not reach now at all.
   const day = anchor
   const covered = { from: new Date(day - STRIP_BEFORE_HOURS * 3600_000), to: new Date(day + STRIP_AFTER_HOURS * 3600_000) }
-  return now < covered.from || now > covered.to ? undefined : { port: refined.port, covered }
+  return now < covered.from || now > covered.to ? undefined : { source: dfoLive(refined.port), covered }
 }
 
 /**

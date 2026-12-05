@@ -925,7 +925,7 @@ describe('liveSource: when the page may ask DFO for live readings', () => {
 
   it('asks for a merged port whose DFO day is on the strip at now, across the strip\'s window', () => {
     const source = liveSource(SEAM_PORT, now, { ...ok, refined: joined })!
-    expect(source.port).toEqual(PORT)
+    expect(source.source.key).toBe('dfo:dfo-station')
     expect(source.covered.from.getTime()).toBeLessThanOrEqual(now.getTime() - 48 * 3600_000)
     expect(source.covered.to.getTime()).toBeGreaterThan(now.getTime())
   })
@@ -970,10 +970,9 @@ describe('liveSource: when the page may ask DFO for live readings', () => {
   it('asks for a CHS-only port across the hours its strip holds, and never for a current', () => {
     const chs = { ...SEAM_PORT, source: 'chs' } as unknown as ChsStation
     const curve = { kind: 'tide' as const, samples: today.samples, turns: today.turns, port: PORT }
-    expect(liveSource(chs, now, { ...ok, curve })).toEqual({
-      port: PORT,
-      covered: { from: today.samples[0].time, to: today.samples[today.samples.length - 1].time },
-    })
+    const source = liveSource(chs, now, { ...ok, curve })!
+    expect(source.source.key).toBe('dfo:dfo-station')
+    expect(source.covered).toEqual({ from: today.samples[0].time, to: today.samples[today.samples.length - 1].time })
     const gate = { ...chs, kind: 'current' } as unknown as ChsStation
     expect(liveSource(gate, now, { ...ok, curve })).toBeUndefined()
   })

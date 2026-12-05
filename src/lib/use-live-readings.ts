@@ -1,15 +1,15 @@
 /**
- * A port's live gauge readings, fetched from DFO by the reader's own browser
- * while the page is open and visible.
+ * A station's live gauge readings, fetched by the reader's own browser while
+ * the page is open and visible.
  *
- * CLIENT CODE, like `iwls.ts`, which does the fetching. `live-plan.ts` decides
- * what to ask for; this carries it out one request at a time through the
- * page's DFO queue. Nothing here is prerendered, proxied or stored by us, and
- * a failed or empty answer is silent: the strip stays on its predictions.
+ * CLIENT CODE. `live-plan.ts` decides what to ask for and a `LiveFetcher`
+ * (`live-source.ts`) knows how to ask; this carries the plan out, one request
+ * at a time. Nothing here is prerendered, proxied or stored by us, and a
+ * failed or empty answer is silent: the strip stays on its predictions.
  */
 import { useEffect, useRef, useState } from 'react'
-import { enqueueDfo } from './dfo-queue'
-import { fetchPortLive, mergeLive, type IwlsPort } from './iwls'
+import { mergeLive } from './iwls'
+import type { LiveFetcher } from './live-source'
 import { LIVE_MAX_HOURS, LIVE_REFRESH_MS, LIVE_RETRIES, LIVE_RETRY_MS, nextLiveAsk, type LiveHave } from './live-plan'
 import type { Sample } from './predict'
 
@@ -21,26 +21,31 @@ const FIRST_MS = 500
 const TIMEOUT_MS = 20_000
 
 interface Options {
-  /** DFO's station for the port, once the page's predictions have resolved it. */
-  port?: IwlsPort
+  /** Where to ask, once the page knows; undefined while it doesn't, or when the station has no source. */
+  source?: LiveFetcher
   /** The span the strip has predictions for; readings are asked for inside it only. */
   covered?: { from: Date; to: Date }
-  /** False until the page may ask, and false for good once the reader has cancelled a DFO request. */
+  /** False until the page may ask, and false for good once the reader has cancelled a request. */
   enabled: boolean
-  fetcher?: typeof fetch
 }
 
 /** The readings so far, oldest first, or undefined while there are none. */
-export function useLiveReadings({ port, covered, enabled, fetcher = fetch }: Options): Sample[] | undefined {
+export function useLiveReadings({ source, covered, enabled }: Options): Sample[] | undefined {
   const [readings, setReadings] = useState<Sample[]>()
   const span = useRef(covered)
   span.current = covered
   const wake = useRef(() => {})
-  const on = enabled && Boolean(port?.live)
-  const id = port?.id
+  const on = enabled && Boolean(source)
+  const key = source?.key
+  const asking = useRef(source)
+  asking.current = source
 
   useEffect(() => {
-    if (!on || !port) return setReadings(undefined)
+    const from = asking.current
+    if (!on || !from) return setReadings(undefined)
+    // Readings held for another station or source are not this one's.
+    setReadings(undefined)
+    let ended = false
     const stop = new AbortController()
     let busy = false
     // Counted for each kind of request, so one that keeps failing isn't given fresh quick retries by the other's success.
@@ -49,7 +54,7 @@ export function useLiveReadings({ port, covered, enabled, fetcher = fetch }: Opt
     let all: Sample[] = []
     let timer: ReturnType<typeof setTimeout> | undefined
     // A hidden page asks nothing; showing it again wakes this through `visibilitychange`.
-    const idle = () => stop.signal.aborted || document.visibilityState !== 'visible'
+    const idle = () => ended || stop.signal.aborted || document.visibilityState !== 'visible'
     const check = (ms: number) => {
       clearTimeout(timer)
       timer = setTimeout(tick, ms)
@@ -62,8 +67,9 @@ export function useLiveReadings({ port, covered, enabled, fetcher = fetch }: Opt
     }
 
     /** One request, given up after `TIMEOUT_MS`. `null` when the page stopped or hid while it waited its turn. */
+    const inTurn = from.queue ?? (<T,>(run: () => Promise<T>) => run())
     const request = (ask: NonNullable<ReturnType<typeof nextLiveAsk>>) =>
-      enqueueDfo(async () => {
+      inTurn(async () => {
         // Judged again as the request is sent, not only when it was queued behind others.
         if (idle()) return null
         const limit = new AbortController()
@@ -71,7 +77,7 @@ export function useLiveReadings({ port, covered, enabled, fetcher = fetch }: Opt
         const abort = () => limit.abort()
         stop.signal.addEventListener('abort', abort, { once: true })
         try {
-          return await fetchPortLive(port, ask.from, ask.to, ask.resolution, fetcher, limit.signal)
+          return await from.ask(ask, limit.signal).catch(() => 'failed' as const)
         } finally {
           clearTimeout(give)
           stop.signal.removeEventListener('abort', abort)
@@ -95,7 +101,12 @@ export function useLiveReadings({ port, covered, enabled, fetcher = fetch }: Opt
       const got = await request(ask)
       busy = false
       if (stop.signal.aborted || got === null) return
-      if (!got) {
+      if (got === 'none') {
+        // No gauge here: nothing more to ask this visit, and nothing to show.
+        ended = true
+        return
+      }
+      if (got === 'failed') {
         // Unanswered hours stay unanswered, so the same ask goes out again.
         const failed = ++failures[ask.resolution]
         return pause(failed <= LIVE_RETRIES ? LIVE_RETRY_MS : LIVE_REFRESH_MS)
@@ -126,8 +137,8 @@ export function useLiveReadings({ port, covered, enabled, fetcher = fetch }: Opt
       document.removeEventListener('visibilitychange', wake.current)
       wake.current = () => {}
     }
-    // The port's id stands for the port: a new object naming the same station is not a reason to start over.
-  }, [on, id, fetcher])
+    // The key stands for the source: a new object naming the same station is not a reason to start over.
+  }, [on, key])
 
   // More predictions on the strip may leave room for older readings.
   const from = covered?.from.getTime()
