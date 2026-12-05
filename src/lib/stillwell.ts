@@ -37,6 +37,13 @@ export function stillwellGauge(station: Station): string | undefined {
   return station.gauge
 }
 
+/** A gauge to ask, the tide station whose page is asking, and the chart datum that page draws on. */
+export interface StillwellGauge {
+  gauge: string
+  tideStation: string
+  chartDatum: string
+}
+
 export interface StillwellLevels {
   /** Feet above the station's chart datum, oldest first. */
   readings: Sample[]
@@ -54,14 +61,13 @@ const KEPT = new Set(['good', 'preliminary'])
  * it offline, `failed`
  * for any other request that did not answer or whose readings came with no
  * credit to show beside them, and `mismatch` when the answer is not on
- * `chartDatum` from the gauge's own frame: Stillwell's API notes say a
+ * `chartDatum` from the gauge's own frame for `tideStation`: Stillwell's API notes say a
  * `source` frame can sit a few centimetres off the database's datum and an
  * unknown one can't be compared with predictions, and either would draw as a
  * constant gap that is not in the water.
  */
 export async function fetchStillwellLevels(
-  gauge: string,
-  chartDatum: string,
+  { gauge, tideStation, chartDatum }: StillwellGauge,
   from: Date,
   to: Date,
   fetcher: typeof fetch = fetch,
@@ -70,20 +76,28 @@ export async function fetchStillwellLevels(
   try {
     // Whole minutes, and no end for a span that runs to now: the API keys its cache by the span asked for,
     // so readers who ask the same question share one answer.
-    const start = new Date(Math.floor(from.getTime() / 60_000) * 60_000).toISOString()
-    // An end is rounded up, so nothing asked for is left out; rows past `to` are dropped below.
-    const end = to.getTime() >= Date.now() - 60_000 ? '' : `&end=${new Date(Math.ceil(to.getTime() / 60_000) * 60_000).toISOString()}`
-    const res = await fetcher(`${STILLWELL}/stations/${gauge}/levels?start=${start}${end}&units=feet`, { signal })
+    const first = Math.floor(from.getTime() / 60_000) * 60_000
+    const last = Math.ceil(to.getTime() / 60_000) * 60_000
+    const start = new Date(first).toISOString()
+    const end = to.getTime() >= Date.now() - 60_000 ? '' : `&end=${new Date(last).toISOString()}`
+    // The gauge's own readings, not the nearest to a six-minute grid: a gauge on another beat would lose some at the edges.
+    const res = await fetcher(`${STILLWELL}/stations/${gauge}/levels?start=${start}${end}&units=feet&step=raw`, { signal })
     // Unknown to Stillwell, or barred from being served: either way there is no gauge to show.
     if (res.status === 404 || res.status === 451) return 'none'
     if (!res.ok) return 'failed'
     const body: unknown = await res.json()
     if (!body || typeof body !== 'object') return 'failed'
-    const { datum, frame, levels, attribution, status } = body as Record<string, unknown>
+    const { datum, frame, levels, attribution, status, station } = body as Record<string, unknown>
     if (!Array.isArray(levels)) return 'failed'
+    // Stillwell serves its last good copy, marked stale, when it can't read its store. That copy can be for an
+    // older span, and taking it for an answer would let go of readings held since.
+    if (status === 'stale') return 'failed'
     // A station Stillwell still lists whose gauge has sent nothing for a day: asking again this visit would get the same.
     if (status === 'offline') return 'none'
-    if (datum !== chartDatum || frame !== 'gauge') return 'mismatch'
+    // The list that named this gauge can be a day old. If Stillwell has since linked the gauge to another tide
+    // station, its levels are aligned with that station's datum, not this page's.
+    const linked = (station as { tide_station?: unknown } | null | undefined)?.tide_station
+    if (linked !== tideStation || datum !== chartDatum || frame !== 'gauge') return 'mismatch'
     const readings: Sample[] = []
     for (const row of levels as ({ time?: unknown; level?: unknown; flag?: unknown } | null)[]) {
       if (!row || typeof row.time !== 'string' || typeof row.level !== 'number' || typeof row.flag !== 'string') continue
@@ -91,7 +105,8 @@ export async function fetchStillwellLevels(
       const time = new Date(row.time)
       // `Date` rolls a day that doesn't exist into the next month; the instant must read back as it was written.
       if (!Number.isFinite(time.getTime()) || time.toISOString().slice(0, 19) !== row.time.slice(0, 19)) continue
-      if (time < from || time > to) continue
+      // Within the whole minutes asked for, so a reading on the minute the span was rounded out to is kept.
+      if (time.getTime() < first || time.getTime() > last) continue
       readings.push({ time, level: row.level })
     }
     const lines = Array.isArray(attribution) ? attribution.filter((line): line is string => typeof line === 'string' && line !== '') : []

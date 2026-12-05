@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { dirname, relative, resolve } from 'node:path'
+import gaugeList from '#/data/stillwell-gauges.json' with { type: 'json' }
 
 const ASSETS = '.output/public/assets'
 
@@ -21,11 +22,12 @@ describe('client bundle', () => {
 
   it('ships no list of gauges', () => {
     if (!existsSync(ASSETS)) return expect.fail('run `npm run build` first')
-    // The catalogue names each station's gauge on the server; the list itself, which names where it
-    // came from, must not follow it into a client chunk.
+    // The catalogue names each station's gauge on the server, and a page is handed its own. Two of the
+    // list's gauges in one client chunk means the list followed the catalogue there.
+    const ids = [...new Set(Object.values(gaugeList.gauges).map((g) => g.gauge))]
     for (const f of js()) {
       const src = readFileSync(`${ASSETS}/${f}`, 'utf8')
-      expect(src.includes('stillwell.openwaters.io/stations.parquet'), `${f} contains the list of gauges`).toBe(false)
+      expect(ids.filter((id) => src.includes(id)).length, `${f} contains the list of gauges`).toBeLessThan(2)
     }
   })
 

@@ -475,8 +475,8 @@ function useStripAnchor(station: Station, now: Date, live: boolean, about?: Date
  * What the page may ask a gauge for, and whose gauge, or undefined when it
  * may not ask. Only once the clock is the reader's own.
  *
- * A NOAA station that is its own gauge asks Stillwell, across the strip's
- * window. A Canadian port asks DFO: only one DFO has named and has a gauge at,
+ * A station the catalogue named a gauge for asks Stillwell, across the
+ * strip's window. A Canadian port asks DFO: only one DFO has named and has a gauge at,
  * and never after the reader has cancelled a request to DFO. A reading is drawn against DFO's own prediction: on a CHS-only page
  * that is whatever hours the strip holds. On a merged port nothing is asked
  * unless today's CHS day is joined to the strip at now; readings from the days
@@ -506,7 +506,9 @@ export function liveSource(
   if (now < covered.from || now > covered.to) return undefined
   // Our own service, and no request the reader was shown a Cancel for, so `stopped` does not apply.
   const gauge = stillwellGauge(station)
-  if (gauge && station.chartDatum) return { source: stillwellLive(gauge, station.chartDatum, onAttribution), covered, by: 'stillwell' }
+  if (gauge && station.chartDatum) {
+    return { source: stillwellLive({ gauge, tideStation: station.id, chartDatum: station.chartDatum }, onAttribution), covered, by: 'stillwell' }
+  }
   if (stopped || refined?.kind !== 'tide' || !refined.port?.live) return undefined
   if (!seamFor(station, refined)?.inside(now)) return undefined
   return { source: dfoLive(refined.port), covered, by: 'dfo' }

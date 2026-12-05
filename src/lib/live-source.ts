@@ -9,7 +9,7 @@ import { enqueueDfo } from './dfo-queue'
 import { fetchPortLive, type IwlsPort } from './iwls'
 import type { LiveAsk } from './live-plan'
 import type { Sample } from './predict'
-import { fetchStillwellLevels, STILLWELL_LATE_MS } from './stillwell'
+import { fetchStillwellLevels, STILLWELL_LATE_MS, type StillwellGauge } from './stillwell'
 
 /**
  * What a source said: readings, possibly none; `failed`, worth asking again;
@@ -46,16 +46,15 @@ export function dfoLive(port: IwlsPort, fetcher: typeof fetch = fetch): LiveFetc
  * it. `onAttribution` hears the credit lines of each answer that is used.
  */
 export function stillwellLive(
-  gauge: string,
-  chartDatum: string,
+  gauge: StillwellGauge,
   onAttribution: (lines: string[]) => void,
   fetcher: typeof fetch = fetch,
 ): LiveFetcher {
   return {
-    key: `stillwell:${gauge}`,
+    key: `stillwell:${gauge.gauge}`,
     overlap: STILLWELL_LATE_MS,
     ask: async (ask, signal) => {
-      const got = await fetchStillwellLevels(gauge, chartDatum, ask.from, ask.to, fetcher, signal)
+      const got = await fetchStillwellLevels(gauge, ask.from, ask.to, fetcher, signal)
       if (got === 'failed') return 'failed'
       if (got === 'none' || got === 'mismatch') return 'none'
       onAttribution(got.attribution)

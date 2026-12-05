@@ -1,5 +1,6 @@
 {
  "source": "https://stillwell.openwaters.io/stations.parquet",
+ "credit": "Stillwell, Open Waters (https://openwaters.io), CC BY 4.0",
  "gauges": {
   "kartverket/AES": {
    "gauge": "kartverket/AES",
@@ -293,10 +294,6 @@
    "gauge": "coops/8536110",
    "datum": "MLLW"
   },
-  "noaa/8537121": {
-   "gauge": "coops/8537121",
-   "datum": "MLLW"
-  },
   "noaa/8539094": {
    "gauge": "coops/8539094",
    "datum": "MLLW"
@@ -319,10 +316,6 @@
   },
   "noaa/8551762": {
    "gauge": "coops/8551762",
-   "datum": "MLLW"
-  },
-  "noaa/8551910": {
-   "gauge": "coops/8551910",
    "datum": "MLLW"
   },
   "noaa/8555889": {
@@ -655,10 +648,6 @@
   },
   "noaa/8771341": {
    "gauge": "coops/8771341",
-   "datum": "MLLW"
-  },
-  "noaa/8771367": {
-   "gauge": "coops/8771367",
    "datum": "MLLW"
   },
   "noaa/8771450": {
@@ -1061,16 +1050,8 @@
    "gauge": "coops/9752695",
    "datum": "MLLW"
   },
-  "noaa/9753216": {
-   "gauge": "coops/9753216",
-   "datum": "MLLW"
-  },
   "noaa/9755371": {
    "gauge": "coops/9755371",
-   "datum": "MLLW"
-  },
-  "noaa/9759110": {
-   "gauge": "coops/9759110",
    "datum": "MLLW"
   },
   "noaa/9759394": {

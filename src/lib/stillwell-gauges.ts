@@ -17,6 +17,8 @@ export interface GaugeRow {
   status: string | null
   /** When the series' first value is, or null while it holds none. */
   first: string | null
+  /** When its newest value is. */
+  last: string | null
   interval_s: number | null
   frame: string | null
   chart_datum: string | null
@@ -37,20 +39,31 @@ export interface Gauge {
  */
 export const GAUGE_MAX_INTERVAL_S = 15 * 60
 
+/** How long a gauge may have sent nothing and still be listed. A quiet one would be asked on every visit for nothing. */
+export const GAUGE_QUIET_DAYS = 7
+
+/** How much of the list a refresh may lose and still be taken for Stillwell's whole list, not part of it. */
+const MOST_LOST = 0.2
+
+/** A station id as Stillwell and the database write one: a source, a slash, a name, and nothing a URL would read otherwise. */
+const ID = /^[a-z0-9][a-z0-9_-]*\/[A-Za-z0-9][A-Za-z0-9_.@-]*$/
+
 /**
  * One gauge for each tide station that has one the page can draw from: live,
- * active, holding values, free to use commercially, fast enough, and with
- * levels in the gauge's own frame. Stillwell's API notes say a `source` frame
+ * active, holding values up to the last few days before `now`, free to use
+ * commercially, fast enough, and with levels in the gauge's own frame. Stillwell's API notes say a `source` frame
  * can sit a few centimetres off the database's datum and an unknown one can't
  * be compared with predictions, and either would draw as a constant gap that
  * is not in the water.
  */
-export function pickGauges(rows: GaugeRow[]): Record<string, Gauge> {
+export function pickGauges(rows: GaugeRow[], now: number): Record<string, Gauge> {
+  const quiet = now - GAUGE_QUIET_DAYS * 86_400_000
   const usable = rows.filter(
     (r) =>
       r.live === true && r.commercial_use === true && r.status === 'active' && r.first !== null &&
-      r.tide_station && r.chart_datum && r.frame === 'gauge' &&
-      r.interval_s !== null && r.interval_s <= GAUGE_MAX_INTERVAL_S,
+      r.last !== null && Date.parse(r.last) >= quiet &&
+      ID.test(r.id) && r.tide_station !== null && ID.test(r.tide_station) && r.chart_datum && r.frame === 'gauge' &&
+      r.interval_s !== null && r.interval_s > 0 && r.interval_s <= GAUGE_MAX_INTERVAL_S,
   )
   // The series its gauge prefers, then the one that reports most often, then by id.
   usable.sort(
@@ -62,4 +75,19 @@ export function pickGauges(rows: GaugeRow[]): Record<string, Gauge> {
   const picked = new Map<string, Gauge>()
   for (const r of usable) if (!picked.has(r.tide_station!)) picked.set(r.tide_station!, { gauge: r.id, datum: r.chart_datum! })
   return Object.fromEntries([...picked].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)))
+}
+
+/**
+ * Whether a freshly picked list should replace the one in hand: `take`, or
+ * why not. A file that parsed but was not Stillwell's whole list still yields
+ * a list, only a much shorter one, and taking it would quietly switch off
+ * every gauge it left out.
+ */
+export function refreshed(had: Record<string, Gauge>, picked: Record<string, Gauge>): 'take' | string {
+  const before = Object.keys(had)
+  if (!before.length) return 'take'
+  const lost = before.filter((id) => !(id in picked)).length
+  return lost / before.length > MOST_LOST
+    ? `the new list has lost ${lost} of the ${before.length} gauges listed before, too many for an ordinary change`
+    : 'take'
 }
