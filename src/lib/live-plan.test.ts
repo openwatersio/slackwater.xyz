@@ -61,6 +61,17 @@ describe('nextLiveAsk', () => {
     expect(nextLiveAsk(NOW, WIDE, have)).toEqual({ from: ago(LIVE_MAX_HOURS * H), to: NOW, resolution: 'FIVE_MINUTES' })
   })
 
+  it('looks back over what it asked before, for a source whose readings arrive late', () => {
+    const overlap = H
+    // An ordinary refresh already reaches an hour back; with an hour's overlap it reaches back past its last answer.
+    const fresh = { from: ago(48 * H), to: ago(10 * M), fetchedAt: ago(10 * M) }
+    expect(nextLiveAsk(NOW, WIDE, fresh, overlap)!.from).toEqual(ago(H + 10 * M))
+    // After three hours away it asks from an hour before its last answer, not from the answer itself.
+    const away = { from: ago(40 * H), to: ago(3 * H), fetchedAt: ago(3 * H) }
+    expect(nextLiveAsk(NOW, WIDE, away, overlap)!.from).toEqual(ago(4 * H))
+    expect(nextLiveAsk(NOW, WIDE, away)!.from).toEqual(ago(3 * H))
+  })
+
   it('asks nothing when the strip does not hold now', () => {
     expect(nextLiveAsk(NOW, { from: ago(96 * H), to: ago(24 * H) })).toBeUndefined()
     expect(nextLiveAsk(NOW, { from: new Date(NOW.getTime() + H), to: new Date(NOW.getTime() + 24 * H) })).toBeUndefined()

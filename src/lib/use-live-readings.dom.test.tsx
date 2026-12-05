@@ -331,4 +331,20 @@ describe('useLiveReadings', () => {
     expect(urls).toHaveLength(4)
     expect(urls[2]).toContain('FIVE_MINUTES')
   })
+
+  it('lets go of the readings it holds when its source later says it has no gauge', async () => {
+    let answers = 0
+    const withdrawn: LiveFetcher = {
+      key: 'withdrawn',
+      ask: async (ask) => (answers++ < 2 ? [{ time: new Date(ask.to.getTime() - M), level: 2 }, { time: ask.to, level: 2 }] : 'none'),
+    }
+    await show({ source: withdrawn, covered: WIDE, enabled: true })
+    await pass(M)
+    expect(seen).toBeDefined()
+    await pass(11 * M)
+    expect(seen).toBeUndefined()
+    const asked = answers
+    await pass(H)
+    expect(answers).toBe(asked)
+  })
 })

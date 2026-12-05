@@ -20,6 +20,13 @@ export const STILLWELL = 'https://api.openwaters.io/water-levels'
 export const STILLWELL_REACH_MS = 45 * 60_000
 
 /**
+ * How late a reading can reach Stillwell and still be worth asking for again:
+ * its poller looks back over recent hours and fills in what a source sent
+ * late, so a refresh asks again for this long before its last answer.
+ */
+export const STILLWELL_LATE_MS = 60 * 60_000
+
+/**
  * The gauge Stillwell holds for a station, or undefined when the page should
  * not ask.
  *
@@ -49,8 +56,9 @@ const KEPT = new Set(['good', 'preliminary'])
 /**
  * A gauge's readings between two moments, in feet. Never throws.
  *
- * `none` when Stillwell does not know the gauge, `failed` for any other
- * request that did not answer, and `mismatch` when the answer is not on
+ * `none` when Stillwell does not know the gauge or may not serve it, `failed`
+ * for any other request that did not answer or whose readings came with no
+ * credit to show beside them, and `mismatch` when the answer is not on
  * `chartDatum` from the gauge's own frame: Stillwell's API notes say a
  * `source` frame can sit a few centimetres off the database's datum and an
  * unknown one can't be compared with predictions, and either would draw as a
@@ -65,11 +73,13 @@ export async function fetchStillwellLevels(
   signal?: AbortSignal,
 ): Promise<StillwellLevels | 'none' | 'failed' | 'mismatch'> {
   try {
-    const res = await fetcher(
-      `${STILLWELL}/stations/${gauge}/levels?start=${from.toISOString()}&end=${to.toISOString()}&units=feet`,
-      { signal },
-    )
-    if (res.status === 404) return 'none'
+    // Whole minutes, and no end for a span that runs to now: the API keys its cache by the span asked for,
+    // so readers who ask the same question share one answer.
+    const start = new Date(Math.floor(from.getTime() / 60_000) * 60_000).toISOString()
+    const end = to.getTime() >= Date.now() - 60_000 ? '' : `&end=${to.toISOString()}`
+    const res = await fetcher(`${STILLWELL}/stations/${gauge}/levels?start=${start}${end}&units=feet`, { signal })
+    // Unknown to Stillwell, or barred from being served: either way there is no gauge to show.
+    if (res.status === 404 || res.status === 451) return 'none'
     if (!res.ok) return 'failed'
     const body: unknown = await res.json()
     if (!body || typeof body !== 'object') return 'failed'
@@ -78,15 +88,18 @@ export async function fetchStillwellLevels(
     if (datum !== chartDatum || frame !== 'gauge') return 'mismatch'
     const readings: Sample[] = []
     for (const row of levels as ({ time?: unknown; level?: unknown; flag?: unknown } | null)[]) {
-      if (!row || typeof row.time !== 'string' || typeof row.level !== 'number' || !KEPT.has(String(row.flag))) continue
+      if (!row || typeof row.time !== 'string' || typeof row.level !== 'number' || typeof row.flag !== 'string') continue
+      if (!KEPT.has(row.flag) || !Number.isFinite(row.level)) continue
       const time = new Date(row.time)
-      if (!Number.isFinite(time.getTime()) || !Number.isFinite(row.level) || time < from || time > to) continue
+      // `Date` rolls a day that doesn't exist into the next month; the instant must read back as it was written.
+      if (!Number.isFinite(time.getTime()) || time.toISOString().slice(0, 19) !== row.time.slice(0, 19)) continue
+      if (time < from || time > to) continue
       readings.push({ time, level: row.level })
     }
-    return {
-      readings: readings.sort((a, b) => a.time.getTime() - b.time.getTime()),
-      attribution: Array.isArray(attribution) ? attribution.filter((line): line is string => typeof line === 'string') : [],
-    }
+    const lines = Array.isArray(attribution) ? attribution.filter((line): line is string => typeof line === 'string' && line !== '') : []
+    // Stillwell makes showing its attribution a condition of use, so readings with none can't be drawn.
+    if (readings.length && !lines.length) return 'failed'
+    return { readings: readings.sort((a, b) => a.time.getTime() - b.time.getTime()), attribution: lines }
   } catch {
     return 'failed'
   }

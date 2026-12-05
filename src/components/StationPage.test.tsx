@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { covers, liveSource, restingPlace, StationPage, stripAnchor } from './StationPage'
+import { covers, creditLines, liveSource, restingPlace, StationPage, stripAnchor } from './StationPage'
 import { loadCatalogue } from '#/lib/catalogue'
 import { dayStart } from '#/lib/format'
 import { fetchPortTides, gateEvents, signedSamples } from '#/lib/iwls'
@@ -1150,6 +1150,15 @@ describe('liveSource for a NOAA station', () => {
       // Past Stillwell's reach the page is back on its prediction.
       const stale = gauge.map((p) => ({ ...p, time: new Date(p.time.getTime() - 50 * 60_000) }))
       expect(slider(page({ liveReadings: stale, liveAttribution: lines })).text).not.toContain('live reading')
+    })
+
+    it('keeps every credit line it has been given, though a later answer brings fewer', () => {
+      expect(creditLines(['A', 'B'], ['B'])).toEqual(['A', 'B'])
+      expect(creditLines(['A'], [])).toEqual(['A'])
+      expect(creditLines(undefined, ['A', 'A', 'B'])).toEqual(['A', 'B'])
+      // The same lines again are the same list, so nothing redraws.
+      const had = ['A', 'B']
+      expect(creditLines(had, ['B', 'A'])).toBe(had)
     })
 
     it('says nothing of live readings without them', () => {

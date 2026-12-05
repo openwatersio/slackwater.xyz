@@ -46,6 +46,7 @@ export function useLiveReadings({ source, covered, enabled }: Options): Sample[]
     // Readings held for another station or source are not this one's.
     setReadings(undefined)
     let ended = false
+    const overlap = from.overlap
     const stop = new AbortController()
     let busy = false
     // Counted for each kind of request, so one that keeps failing isn't given fresh quick retries by the other's success.
@@ -90,7 +91,7 @@ export function useLiveReadings({ source, covered, enabled }: Options): Sample[]
       const wait = notBefore - Date.now()
       if (wait > 0) return check(wait)
       const now = new Date()
-      const ask = nextLiveAsk(now, span.current, have)
+      const ask = nextLiveAsk(now, span.current, have, overlap)
       if (!ask) {
         // Nothing to ask until the next refresh falls due; one already overdue has nothing to ask about.
         const due = have ? have.fetchedAt.getTime() + LIVE_REFRESH_MS - now.getTime() : 0
@@ -102,8 +103,10 @@ export function useLiveReadings({ source, covered, enabled }: Options): Sample[]
       busy = false
       if (stop.signal.aborted || got === null) return
       if (got === 'none') {
-        // No gauge here: nothing more to ask this visit, and nothing to show.
+        // No gauge here, or not any more: nothing more to ask this visit, and nothing of it left to show.
         ended = true
+        all = []
+        setReadings(undefined)
         return
       }
       if (got === 'failed') {

@@ -122,9 +122,9 @@ export function StationPage({ station, now, selectedAt, live = false, settled = 
   const anchor = useStripAnchor(station, now, live, about)
   // Cancelling any request to DFO is the reader's answer for the visit: nothing further is asked, live readings included.
   const [stopped, setStopped] = useState(false)
-  // Stillwell's credit lines arrive with its readings; the same lines again are not a reason to draw again.
+  // Stillwell's credit lines arrive with its readings, and every answer's are kept: the readings an earlier answer brought stay on the strip.
   const [credited, setCredited] = useState<string[]>()
-  const onAttribution = useCallback((lines: string[]) => setCredited((had) => (had?.join('\n') === lines.join('\n') ? had : lines)), [])
+  const onAttribution = useCallback((lines: string[]) => setCredited((had) => creditLines(had, lines)), [])
   const source = liveSource(station, now, { clock: live, stopped, curve, refined: layer.refined, anchor, onAttribution })
   // Whose readings these are follows the station, so it is known for readings handed in as well as ones asked for.
   const liveBy: LiveBy = stillwellGauge(station)
@@ -446,6 +446,16 @@ export function stripAnchor(anchor: number, now: number, today: number, followin
 
 /** Half the widest strip, in hours: see `stripAnchor`. */
 const STRIP_HALF_HOURS = 20
+
+/**
+ * The credit lines held so far with a new answer's added, each once and in the
+ * order they first came. The same list back when the answer brings nothing
+ * new, so nothing redraws.
+ */
+export function creditLines(had: string[] | undefined, lines: string[]): string[] {
+  const all = [...new Set([...(had ?? []), ...lines])]
+  return had && all.length === had.length ? had : all
+}
 
 /**
  * The station-local start of the day a computed strip's window hangs from: the

@@ -9,7 +9,7 @@ import { enqueueDfo } from './dfo-queue'
 import { fetchPortLive, type IwlsPort } from './iwls'
 import type { LiveAsk } from './live-plan'
 import type { Sample } from './predict'
-import { fetchStillwellLevels } from './stillwell'
+import { fetchStillwellLevels, STILLWELL_LATE_MS } from './stillwell'
 
 /**
  * What a source said: readings, possibly none; `failed`, worth asking again;
@@ -21,6 +21,8 @@ export interface LiveFetcher {
   /** Names the station and the source. A different key means different water, and the readings held are let go. */
   key: string
   ask(ask: LiveAsk, signal: AbortSignal): Promise<LiveAnswer>
+  /** How far a refresh looks back over hours already asked for, where readings reach the source late. */
+  overlap?: number
   /** Runs a request in turn with the page's other requests to the same service, where that service limits them. */
   queue?: <T>(request: () => Promise<T>) => Promise<T>
 }
@@ -51,6 +53,7 @@ export function stillwellLive(
 ): LiveFetcher {
   return {
     key: `stillwell:${gauge}`,
+    overlap: STILLWELL_LATE_MS,
     ask: async (ask, signal) => {
       const got = await fetchStillwellLevels(gauge, chartDatum, ask.from, ask.to, fetcher, signal)
       if (got === 'failed') return 'failed'

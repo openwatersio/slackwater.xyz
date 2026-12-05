@@ -66,6 +66,24 @@ describe('fetchStillwellLevels', () => {
     expect(STILLWELL).toBe('https://api.openwaters.io/water-levels')
   })
 
+  it('asks in whole minutes, and with no end for a span that runs to now, so readers share the API\'s cached answers', async () => {
+    const now = Date.now()
+    const { urls, fetcher } = replay()
+    await fetchStillwellLevels('coops/9447130', 'MLLW', new Date(now - 3_600_000 + 12_345), new Date(now - 500), fetcher)
+    const asked = new URL(urls[0])
+    expect(asked.searchParams.has('end')).toBe(false)
+    expect(new Date(asked.searchParams.get('start')!).getTime() % 60_000).toBe(0)
+    expect(new Date(asked.searchParams.get('start')!).getTime()).toBeLessThanOrEqual(now - 3_600_000 + 12_345)
+  })
+
+  it("matches NOAA's own figures for the same gauge and times", () => {
+    // Checked against api.tidesandcurrents.noaa.gov (water_level, MLLW, feet) on 2026-12-05: all 29 rows agree
+    // within 0.002 ft, the rounding between metres and feet. The first and last of NOAA's own values:
+    expect(Math.abs(fixture.levels[0].level - 10.071)).toBeLessThan(0.005)
+    expect(Math.abs(fixture.levels[fixture.levels.length - 1].level - 8.128)).toBeLessThan(0.005)
+    expect(fixture.datum).toBe('MLLW')
+  })
+
   it("hands back Stillwell's readings as they came, oldest first, with whose they are", async () => {
     const reversed = { ...fixture, levels: [...fixture.levels].reverse() }
     const got = await ask(replay(reversed).fetcher)
@@ -85,14 +103,25 @@ describe('fetchStillwellLevels', () => {
       at(0, 'good'), at(6, 'preliminary'), at(12, 'suspect'), at(18, 'interpolated'), at(24, 'bad'),
       at(30, 'good', null), at(36, 'good', 'high'), { time: 'when', level: 9, flag: 'good' }, null,
       at(-6, 'good'), at(60 * 24, 'good'),
+      // A flag that isn't a word, and a day that doesn't exist, which a lenient parse rolls into March.
+      { ...at(42, 'good'), flag: ['good'] }, { time: '2026-02-31T12:00:00Z', level: 9, flag: 'good' },
     ]
     const got = await ask(replay({ ...fixture, levels }).fetcher)
     if (typeof got === 'string') throw new Error(got)
     expect(got.readings.map((p) => (p.time.getTime() - FROM.getTime()) / 60_000)).toEqual([0, 6])
   })
 
-  it('says there is no gauge when Stillwell does not know the station', async () => {
+  it('says there is no gauge when Stillwell does not know the station, or may not serve it', async () => {
     expect(await ask(replay({ message: 'Unknown station coops/9447130' }, 404).fetcher)).toBe('none')
+    expect(await ask(replay({ message: 'terms bar commercial use' }, 451).fetcher)).toBe('none')
+  })
+
+  it('refuses readings that come with no credit, which may not be shown without one', async () => {
+    expect(await ask(replay({ ...fixture, attribution: [] }).fetcher)).toBe('failed')
+    expect(await ask(replay({ ...fixture, attribution: undefined }).fetcher)).toBe('failed')
+    // An answer with no readings in it owes no credit.
+    const empty = await ask(replay({ ...fixture, levels: [], attribution: [] }).fetcher)
+    expect(empty).toEqual({ readings: [], attribution: [] })
   })
 
   it('says the request failed for anything else that is not an answer', async () => {
@@ -135,6 +164,8 @@ describe('stillwellLive', () => {
     expect(lines).toEqual(fixture.attribution)
     expect(source.key).toBe('stillwell:coops/9447130')
     expect(source.queue).toBeUndefined()
+    // Readings reach Stillwell late, so a later ask looks back over what it asked before.
+    expect(source.overlap).toBeGreaterThanOrEqual(3_600_000)
   })
 
   it('treats a missing gauge and a mismatched answer alike: nothing to show, nothing more to ask', async () => {

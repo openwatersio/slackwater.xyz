@@ -124,7 +124,8 @@ export function liveCredit(live: LiveBy = { by: 'dfo' }): string {
   if (live.by === 'dfo') {
     return "Live readings are smoothed from the Canadian Hydrographic Service's gauge measurements, fetched from DFO by your browser; they are preliminary."
   }
-  const lines = live.attribution.filter((line) => line && !live.shown?.includes(line))
+  // Left out only where the page's own notice is that line or opens with it: a name that merely appears in the notice is still owed its credit.
+  const lines = live.attribution.filter((line) => line && live.shown !== line && !live.shown?.startsWith(`${line}.`))
   const service = "Live readings are smoothed from gauge measurements served by Open Waters' water levels service; they are preliminary."
   return lines.length ? `${service} Gauge data: ${lines.join(' · ')}` : service
 }

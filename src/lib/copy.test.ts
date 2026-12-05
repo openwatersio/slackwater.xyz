@@ -147,6 +147,8 @@ describe('refinedCredit', () => {
     expect(credit).toContain(lines[0])
     expect(credit).toContain(lines[1])
     expect(credit).not.toMatch(/DFO|Canadian/)
+    // Only a line the page already prints whole: a name that merely appears in it is still owed its credit.
+    expect(liveCredit({ by: 'stillwell', attribution: ['NOAA'], shown: 'Constants from NOAA CO-OPS.' })).toContain('Gauge data: NOAA')
     // A line the page already prints as the station's own notice is not printed twice.
     const shown = `${lines[1]}. Source: somebody. Licensed CC BY 4.0.`
     expect(liveCredit({ by: 'stillwell', attribution: lines, shown })).not.toContain('Slackwater database')
@@ -160,14 +162,17 @@ describe('refinedCredit', () => {
     const privacy = readFileSync('src/content/privacy.md', 'utf8')
     expect(privacy).toContain('api.openwaters.io')
     expect(privacy).toContain('https://openwaters.io/privacy')
-    const section = privacy.slice(privacy.indexOf('### Water levels on United States station pages'))
+    const section = privacy.slice(privacy.indexOf('### Water levels on NOAA station pages'))
     expect(section.length, 'the policy has the section').toBeLessThan(privacy.length)
     // Up to the policy's next section.
     const text = section.slice(0, section.indexOf('\n## '))
     expect(text).toContain('the last twelve hours, then back to two days')
     expect(text).toContain('about every ten minutes while the page stays open and visible')
-    // What that service keeps is its own policy's to say.
-    expect(text).not.toMatch(/\b\d+ days\b|seven days/)
+    // What that service keeps and counts is its own policy's to say.
+    expect(text).not.toMatch(/\b\d+ days\b|seven days|rate limit/)
+    // The rule is NOAA's stations, wherever they are, gauge or not.
+    expect(text).not.toMatch(/United States tide station that has/)
+    expect(privacy).not.toContain('Opening a United States tide station page that has a gauge')
   })
 
   it('names the live-reading numbers live-plan.ts sets, in the privacy policy', () => {
