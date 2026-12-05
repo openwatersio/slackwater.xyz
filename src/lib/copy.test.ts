@@ -136,6 +136,40 @@ describe('refinedCredit', () => {
     expect(liveCredit()).not.toMatch(/observ|measured level/i)
   })
 
+  it("credits Stillwell's readings to the service and to every source it names, once each", () => {
+    const lines = [
+      'NOAA National Ocean Service, CO-OPS',
+      'Slackwater database (https://github.com/openwatersio/slackwater-database)',
+    ]
+    const credit = liveCredit({ by: 'stillwell', attribution: lines })
+    expect(credit).toContain("smoothed from gauge measurements served by Open Waters' water levels service")
+    expect(credit).toContain('preliminary')
+    expect(credit).toContain(lines[0])
+    expect(credit).toContain(lines[1])
+    expect(credit).not.toMatch(/DFO|Canadian/)
+    // A line the page already prints as the station's own notice is not printed twice.
+    const shown = `${lines[1]}. Source: somebody. Licensed CC BY 4.0.`
+    expect(liveCredit({ by: 'stillwell', attribution: lines, shown })).not.toContain('Slackwater database')
+    expect(liveCredit({ by: 'stillwell', attribution: lines, shown })).toContain(lines[0])
+    // With no lines there is still the service to name.
+    expect(liveCredit({ by: 'stillwell', attribution: [] })).toMatch(/preliminary\.$/)
+    expect(liveCredit({ by: 'dfo' })).toBe(liveCredit())
+  })
+
+  it('describes the water levels requests to our own service in the privacy policy', () => {
+    const privacy = readFileSync('src/content/privacy.md', 'utf8')
+    expect(privacy).toContain('api.openwaters.io')
+    expect(privacy).toContain('https://openwaters.io/privacy')
+    const section = privacy.slice(privacy.indexOf('### Water levels on United States station pages'))
+    expect(section.length, 'the policy has the section').toBeLessThan(privacy.length)
+    // Up to the policy's next section.
+    const text = section.slice(0, section.indexOf('\n## '))
+    expect(text).toContain('the last twelve hours, then back to two days')
+    expect(text).toContain('about every ten minutes while the page stays open and visible')
+    // What that service keeps is its own policy's to say.
+    expect(text).not.toMatch(/\b\d+ days\b|seven days/)
+  })
+
   it('names the live-reading numbers live-plan.ts sets, in the privacy policy', () => {
     const words: Record<number, string> = { 5: 'five', 10: 'ten', 12: 'twelve', 15: 'fifteen', 24: 'twenty-four' }
     const days: Record<number, string> = { 24: 'a day', 48: 'two days', 72: 'three days' }

@@ -1074,3 +1074,74 @@ describe('StationPage with live readings in hand', () => {
     expect(html.slice(0, facts)).not.toContain(eased)
   })
 })
+
+describe('liveSource for a NOAA station', () => {
+  const seattle: BundledStation = {
+    id: 'noaa/9447130', kind: 'tide', slug: 'seattle', name: 'Seattle',
+    path: '/tides/us/wa/seattle/',
+    latitude: 47.6, longitude: -122.34, timezone: 'America/Los_Angeles',
+    source: 'bundled', chartDatum: 'MLLW',
+    constituents: [{ name: 'M2', amplitude: 3.487, phase: 10.8 }, { name: 'K1', amplitude: 2.625, phase: 300 }],
+  }
+  const now = new Date('2026-12-05T18:00:00Z')
+  const today = dayStart(now, seattle.timezone).getTime()
+  const ok = { clock: true, stopped: false, anchor: today }
+
+  it("asks Stillwell for NOAA's gauge across the strip's window, with no DFO day needed", () => {
+    const got = liveSource(seattle, now, ok)!
+    expect(got.source.key).toBe('stillwell:coops/9447130')
+    expect(got.by).toBe('stillwell')
+    expect(got.covered.from.getTime()).toBe(today - 96 * 3600_000)
+    expect(got.covered.to.getTime()).toBeGreaterThan(now.getTime())
+  })
+
+  it('asks nothing without the reader\'s clock, or on a strip anchored away from now', () => {
+    expect(liveSource(seattle, now, { ...ok, clock: false })).toBeUndefined()
+    expect(liveSource(seattle, now, { ...ok, anchor: today - 30 * 24 * 3600_000 })).toBeUndefined()
+  })
+
+  it('asks nothing of a subordinate station or a station from another publisher', () => {
+    const subordinate = { ...seattle, constituents: [], tideReduction: { referenceId: 'noaa/9447130' } as BundledStation['tideReduction'] }
+    expect(liveSource(subordinate, now, ok)).toBeUndefined()
+    expect(liveSource({ ...seattle, id: 'ticon/seattle-9447130-usa-noaa' }, now, ok)).toBeUndefined()
+  })
+
+  it('still asks DFO, and never Stillwell, at a merged Canadian port', () => {
+    const at = new Date('2026-09-03T12:00:00Z')
+    const anchor = dayStart(at, SEAM_PORT.timezone).getTime()
+    const refined: Refined = { ...dfoDay(SEAM_PORT, new Date(anchor), 24), port: { id: 'dfo-station', live: true } }
+    const got = liveSource(SEAM_PORT, at, { clock: true, stopped: false, anchor, refined })!
+    expect(got.source.key).toBe('dfo:dfo-station')
+    expect(got.by).toBe('dfo')
+    // Before DFO's day arrives it asks nobody.
+    expect(liveSource(SEAM_PORT, at, { clock: true, stopped: false, anchor })).toBeUndefined()
+  })
+
+  describe('with readings in hand', () => {
+    const lines = ['NOAA National Ocean Service, CO-OPS', 'Slackwater database (https://github.com/openwatersio/slackwater-database)']
+    const gauge = Array.from({ length: 37 }, (_, i) => ({ time: new Date(now.getTime() - (36 - i) * 300_000), level: 6 + i * 0.01 }))
+    const page = (props: Partial<Parameters<typeof StationPage>[0]> = {}) =>
+      renderToStaticMarkup(<StationPage station={seattle} now={now} live {...props} />).replaceAll('&#x27;', "'")
+
+    it('draws them on the computed strip, with the legend under it', () => {
+      const html = page({ liveReadings: gauge, liveAttribution: lines })
+      expect(strip(html)).toContain('data-live=""')
+      expect(html).toMatch(/Live readings<\/span>[\s\S]*Predictions<\/span>/)
+    })
+
+    it("credits the service and the gauge's source under Station facts", () => {
+      const html = page({ liveReadings: gauge, liveAttribution: lines })
+      const facts = html.indexOf('Station facts')
+      const credit = liveCredit({ by: 'stillwell', attribution: lines })
+      expect(html.indexOf(credit)).toBeGreaterThan(facts)
+      expect(credit).toContain('NOAA National Ocean Service, CO-OPS')
+    })
+
+    it('says nothing of live readings without them', () => {
+      const html = page()
+      expect(html).not.toContain('data-live=""')
+      expect(html).not.toContain('Live readings')
+      expect(html).not.toContain('water levels service')
+    })
+  })
+})

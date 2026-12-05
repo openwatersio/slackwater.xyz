@@ -9,6 +9,7 @@ import { enqueueDfo } from './dfo-queue'
 import { fetchPortLive, type IwlsPort } from './iwls'
 import type { LiveAsk } from './live-plan'
 import type { Sample } from './predict'
+import { fetchStillwellLevels } from './stillwell'
 
 /**
  * What a source said: readings, possibly none; `failed`, worth asking again;
@@ -32,6 +33,30 @@ export function dfoLive(port: IwlsPort, fetcher: typeof fetch = fetch): LiveFetc
     ask: async (ask, signal) => {
       if (!port.live) return 'none'
       return (await fetchPortLive(port, ask.from, ask.to, ask.resolution, fetcher, signal)) ?? 'failed'
+    },
+  }
+}
+
+/**
+ * A gauge in Stillwell, Open Waters' own water levels service. No queue: it is
+ * our service and the hook already asks one request at a time. An answer on
+ * the wrong datum is treated as no gauge, since asking again would not change
+ * it. `onAttribution` hears the credit lines of each answer that is used.
+ */
+export function stillwellLive(
+  gauge: string,
+  chartDatum: string,
+  onAttribution: (lines: string[]) => void,
+  fetcher: typeof fetch = fetch,
+): LiveFetcher {
+  return {
+    key: `stillwell:${gauge}`,
+    ask: async (ask, signal) => {
+      const got = await fetchStillwellLevels(gauge, chartDatum, ask.from, ask.to, fetcher, signal)
+      if (got === 'failed') return 'failed'
+      if (got === 'none' || got === 'mismatch') return 'none'
+      onAttribution(got.attribution)
+      return got.readings
     },
   }
 }

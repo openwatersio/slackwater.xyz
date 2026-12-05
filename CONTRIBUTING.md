@@ -72,6 +72,8 @@ Production station pages draw their day chart with the same `TideScrubber` and `
 
 ### Live readings
 
+A tide station's strip can also draw what its gauge measured, as the package's `live` readings. A Canadian port's come from DFO and a NOAA station's from Stillwell, Open Waters' own water levels service; `liveSource` in `StationPage.tsx` picks the source and `src/lib/live-source.ts` holds both. The DFO case first:
+
 A Canadian tide port's strip also draws what DFO's gauge measured, as the package's `live` readings: a white line behind now, in front of the prediction, which the headline and the dot read first. The legend under the strip names the reading dot's two colours, blue on live readings and white on predictions, and the readings' credit joins the CHS credit under Station facts. `src/lib/use-live-readings.ts` fetches them in the reader's browser, `src/lib/live-plan.ts` decides what to ask for, and `liveSource` in `StationPage.tsx` decides whether the page may ask at all.
 
 - Like CHS's predictions, readings go from the reader's browser straight to IWLS and are never prerendered, proxied or stored. The strip gets them only with the reader's clock, so served HTML has no live line, no legend and no credit for one.
@@ -81,6 +83,10 @@ A Canadian tide port's strip also draws what DFO's gauge measured, as the packag
 - Pressing Cancel on any DFO request stops live readings for the visit, including one already waiting in the queue. Only a CHS-only page's own button for loading the predictions again lifts that.
 - The package breaks the live line at any hole longer than its `LIVE_FRESH_MS`, so both resolutions `live-plan.ts` asks for must stay finer than that.
 - The strip follows a moving `now`, which `useLiveNow` advances each minute, so a reader resting at now hears each newer reading.
+- A NOAA tide station that predicts from its own constituents asks Stillwell for `coops/<its NOAA number>` (`stillwellGauge` in `src/lib/stillwell.ts`). A subordinate station doesn't: its gauge is another station's.
+- Stillwell's answer is used only on the station's own chart datum from the gauge's own frame. Anything else would draw as a constant gap that isn't in the water, so the page then shows no live readings, as it does for a station Stillwell has no gauge for.
+- Stillwell's requests go to our own API, skip the DFO queue and have no Cancel. Their readings are drawn against the computed curve across the whole strip.
+- Stillwell's credit under Station facts lists every attribution line the answer carries, which its API makes a condition of use, less any the page already prints.
 - DFO answers a headless browser with a 500. A browser check of these pages must fulfil `api-iwls.dfo-mpo.gc.ca` requests itself, from plain HTTP with a descriptive User-Agent, and no test may call DFO.
 
 ## Water events

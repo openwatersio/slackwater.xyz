@@ -4,11 +4,12 @@ import { NearbyMap } from './NearbyMap'
 import { FindWater } from './FindWater'
 import { STRIP_AFTER_HOURS, STRIP_BEFORE_HOURS, StationStrip, drawsLive } from './StationStrip'
 import { StationTiles, useMomentStore, type MomentStore } from './StationTiles'
-import { DATUM_NOTE, datumLine, liveCredit, provenance, refinedCredit, refinedRowsNote, requiresBeta, seasonalNote, stationHeading, WEB_ONLY_TIDE_SLUGS } from '#/lib/copy'
+import { DATUM_NOTE, datumLine, liveCredit, provenance, type LiveBy, refinedCredit, refinedRowsNote, requiresBeta, seasonalNote, stationHeading, WEB_ONLY_TIDE_SLUGS } from '#/lib/copy'
 import { compass16, dayLabel, dayStart, height, hhmm } from '#/lib/format'
 import { enqueueDfo } from '#/lib/dfo-queue'
 import { fetchGateCurrent, fetchPortTides } from '#/lib/iwls'
-import { dfoLive, type LiveFetcher } from '#/lib/live-source'
+import { dfoLive, stillwellLive, type LiveFetcher } from '#/lib/live-source'
+import { stillwellGauge } from '#/lib/stillwell'
 import { useLiveReadings } from '#/lib/use-live-readings'
 import { APP_STORE, ORIGIN, REQUIREMENT, TESTFLIGHT_BETA } from '#/lib/links'
 import type { Crumb, NearbyRow } from '#/lib/catalogue-server'
@@ -77,6 +78,8 @@ interface Props {
    * server render. Without it the page asks DFO itself once it may.
    */
   liveReadings?: Sample[]
+  /** The credit lines that came with `liveReadings`, where Stillwell served them. */
+  liveAttribution?: string[]
   /** Nearest stations of the same kind. Empty is fine — the section hides. */
   nearby?: NearbyRow[]
   /** The pages above this one, from the kind's index down to the station's place. */
@@ -107,7 +110,7 @@ interface Props {
  * Order is the argument: the strip first, the app, then everything a
  * reader or a crawler goes on to want.
  */
-export function StationPage({ station, now, selectedAt, live = false, settled = live, nearby = [], crumbs = [], guide, refined: initialRefined, fetched, liveReadings }: Props) {
+export function StationPage({ station, now, selectedAt, live = false, settled = live, nearby = [], crumbs = [], guide, refined: initialRefined, fetched, liveReadings, liveAttribution }: Props) {
   const [curve, setCurve] = useState<Curve | undefined>(fetched)
   const more = useChsWindows(station, curve, setCurve, Boolean(fetched))
   const layer = useRefinement(station, now, settled, initialRefined)
@@ -119,7 +122,14 @@ export function StationPage({ station, now, selectedAt, live = false, settled = 
   const anchor = useStripAnchor(station, now, live, about)
   // Cancelling any request to DFO is the reader's answer for the visit: nothing further is asked, live readings included.
   const [stopped, setStopped] = useState(false)
-  const source = liveSource(station, now, { clock: live, stopped, curve, refined: layer.refined, anchor })
+  // Stillwell's credit lines arrive with its readings; the same lines again are not a reason to draw again.
+  const [credited, setCredited] = useState<string[]>()
+  const onAttribution = useCallback((lines: string[]) => setCredited((had) => (had?.join('\n') === lines.join('\n') ? had : lines)), [])
+  const source = liveSource(station, now, { clock: live, stopped, curve, refined: layer.refined, anchor, onAttribution })
+  // Whose readings these are follows the station, so it is known for readings handed in as well as ones asked for.
+  const liveBy: LiveBy = stillwellGauge(station)
+    ? { by: 'stillwell', attribution: liveAttribution ?? credited ?? [], shown: station.source === 'bundled' ? station.attribution : undefined }
+    : { by: 'dfo' }
   const asked = useLiveReadings({ source: source?.source, covered: source?.covered, enabled: Boolean(source) && !liveReadings })
   const gauge = liveReadings ?? asked
   const follow = useUrlSync(station, setAbout, live ? now.getTime() : undefined)
@@ -147,7 +157,7 @@ export function StationPage({ station, now, selectedAt, live = false, settled = 
       follow.onNow(time)
     },
   }
-  const strip = useComputedStrip(station, { now, live, about, refined: layer.refined, gauge, anchor, clock: moment.now })
+  const strip = useComputedStrip(station, { now, live, about, refined: layer.refined, gauge, liveBy, anchor, clock: moment.now })
   const note = seasonalNote(station)
   const lead = note?.place === 'lead' ? note : undefined
   return (
@@ -218,7 +228,7 @@ export function StationPage({ station, now, selectedAt, live = false, settled = 
       {guide && <Guide guide={guide} />}
       <Cta station={station} />
       {station.source === 'bundled' && <WeekTable station={station} at={at} refined={layer.refined} />}
-      <Facts station={station} credit={strip ? strip.credit : drawsLive(gauge, moment.now) ? liveCredit() : undefined} />
+      <Facts station={station} credit={strip ? strip.credit : drawsLive(gauge, moment.now) ? liveCredit(liveBy) : undefined} />
       <Nearby station={station} rows={nearby} />
       {/* Paper loses the address bar, so the sheet carries the link back. The
           date waits for the reader's own clock: a served page would otherwise
@@ -341,14 +351,15 @@ type Moment = {
  */
 function useComputedStrip(
   station: Station,
-  { now, live, about, refined, gauge, anchor, clock }: {
+  { now, live, about, refined, gauge, liveBy, anchor, clock }: {
     now: Date
     live: boolean
     /** What the page is about — see `StationPage` — or undefined while it follows now. */
     about?: Date
     refined?: Refined
-    /** The gauge's live readings; drawn only while DFO's own day is on the strip. */
+    /** The gauge's live readings. DFO's are drawn only while DFO's own day is on the strip. */
     gauge?: Sample[]
+    liveBy: LiveBy
     /** The station-local day the strip's window hangs from: see `useStripAnchor`. */
     anchor: number
     /** The reader's clock as the strip has it, or undefined in a render that claims no present. */
@@ -380,9 +391,10 @@ function useComputedStrip(
         kept: view.kept.map((t) => ({ time: t.time, what: keptName(t.kind) })),
       })
     : undefined
-  // A reading is drawn against DFO's own prediction, so only while its day is joined to the strip.
-  const shown = readings !== computed ? gauge : undefined
-  const livePart = drawsLive(shown, clock) ? liveCredit() : undefined
+  // DFO's readings are drawn against DFO's own prediction, so only while its day is joined to the strip.
+  // Stillwell's are drawn against the computed curve, which is always there.
+  const shown = liveBy.by === 'stillwell' || readings !== computed ? gauge : undefined
+  const livePart = drawsLive(shown, clock) ? liveCredit(liveBy) : undefined
   return { readings, live: shown, credit: [credit, livePart].filter(Boolean).join(' ') || undefined }
 }
 
@@ -445,11 +457,12 @@ function useStripAnchor(station: Station, now: Date, live: boolean, about?: Date
 }
 
 /**
- * What the page may ask DFO's gauge for, or undefined when it may not ask.
+ * What the page may ask a gauge for, and whose gauge, or undefined when it
+ * may not ask. Only once the clock is the reader's own.
  *
- * Only for a tide port DFO has named and has a gauge at, only once the clock
- * is the reader's own, and never after the reader has cancelled a request to
- * DFO. A reading is drawn against DFO's own prediction: on a CHS-only page
+ * A NOAA station that is its own gauge asks Stillwell, across the strip's
+ * window. A Canadian port asks DFO: only one DFO has named and has a gauge at,
+ * and never after the reader has cancelled a request to DFO. A reading is drawn against DFO's own prediction: on a CHS-only page
  * that is whatever hours the strip holds. On a merged port nothing is asked
  * unless today's CHS day is joined to the strip at now; readings from the days
  * before it are then drawn beside the computed curve the strip shows there.
@@ -457,19 +470,31 @@ function useStripAnchor(station: Station, now: Date, live: boolean, about?: Date
 export function liveSource(
   station: Station,
   now: Date,
-  { clock, stopped, curve, refined, anchor }: { clock: boolean; stopped: boolean; curve?: Curve; refined?: Refined; anchor: number },
-): { source: LiveFetcher; covered: { from: Date; to: Date } } | undefined {
-  if (!clock || stopped || station.kind !== 'tide') return undefined
+  { clock, stopped, curve, refined, anchor, onAttribution = () => {} }: {
+    clock: boolean
+    stopped: boolean
+    curve?: Curve
+    refined?: Refined
+    anchor: number
+    /** Hears the credit lines that come with Stillwell's readings. */
+    onAttribution?: (lines: string[]) => void
+  },
+): { source: LiveFetcher; covered: { from: Date; to: Date }; by: LiveBy['by'] } | undefined {
+  if (!clock || station.kind !== 'tide') return undefined
   if (station.source === 'chs') {
-    if (curve?.kind !== 'tide' || !curve.port?.live || !curve.samples.length) return undefined
-    return { source: dfoLive(curve.port), covered: { from: curve.samples[0].time, to: curve.samples[curve.samples.length - 1].time } }
+    if (stopped || curve?.kind !== 'tide' || !curve.port?.live || !curve.samples.length) return undefined
+    return { source: dfoLive(curve.port), covered: { from: curve.samples[0].time, to: curve.samples[curve.samples.length - 1].time }, by: 'dfo' }
   }
-  if (station.source !== 'bundled' || refined?.kind !== 'tide' || !refined.port?.live) return undefined
-  if (!seamFor(station, refined)?.inside(now)) return undefined
+  if (station.source !== 'bundled') return undefined
   // The strip's own window, which hangs from its anchor: the day it opened on, which may not reach now at all.
-  const day = anchor
-  const covered = { from: new Date(day - STRIP_BEFORE_HOURS * 3600_000), to: new Date(day + STRIP_AFTER_HOURS * 3600_000) }
-  return now < covered.from || now > covered.to ? undefined : { source: dfoLive(refined.port), covered }
+  const covered = { from: new Date(anchor - STRIP_BEFORE_HOURS * 3600_000), to: new Date(anchor + STRIP_AFTER_HOURS * 3600_000) }
+  if (now < covered.from || now > covered.to) return undefined
+  // Our own service, and no request the reader was shown a Cancel for, so `stopped` does not apply.
+  const gauge = stillwellGauge(station)
+  if (gauge && station.chartDatum) return { source: stillwellLive(gauge, station.chartDatum, onAttribution), covered, by: 'stillwell' }
+  if (stopped || refined?.kind !== 'tide' || !refined.port?.live) return undefined
+  if (!seamFor(station, refined)?.inside(now)) return undefined
+  return { source: dfoLive(refined.port), covered, by: 'dfo' }
 }
 
 /**
