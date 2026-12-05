@@ -1,3 +1,4 @@
+import { STILLWELL_LATE_MS } from './stillwell'
 import { LIVE_FIRST_HOURS, LIVE_MAX_HOURS, LIVE_REFRESH_HOURS, LIVE_REFRESH_MS, LIVE_RETRIES, LIVE_RETRY_MS } from './live-plan'
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
@@ -168,6 +169,8 @@ describe('refinedCredit', () => {
     const text = section.slice(0, section.indexOf('\n## '))
     expect(text).toContain('the last twelve hours, then back to two days')
     expect(text).toContain('about every ten minutes while the page stays open and visible')
+    expect(STILLWELL_LATE_MS, 'the policy says "the hour before the last one"').toBe(3_600_000)
+    expect(text).toContain('also covers the hour before the last one')
     // What that service keeps and counts is its own policy's to say.
     expect(text).not.toMatch(/\b\d+ days\b|seven days|rate limit/)
     // The rule is NOAA's stations, wherever they are, gauge or not.

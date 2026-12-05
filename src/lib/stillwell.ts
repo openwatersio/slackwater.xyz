@@ -76,7 +76,8 @@ export async function fetchStillwellLevels(
     // Whole minutes, and no end for a span that runs to now: the API keys its cache by the span asked for,
     // so readers who ask the same question share one answer.
     const start = new Date(Math.floor(from.getTime() / 60_000) * 60_000).toISOString()
-    const end = to.getTime() >= Date.now() - 60_000 ? '' : `&end=${to.toISOString()}`
+    // An end is rounded up, so nothing asked for is left out; rows past `to` are dropped below.
+    const end = to.getTime() >= Date.now() - 60_000 ? '' : `&end=${new Date(Math.ceil(to.getTime() / 60_000) * 60_000).toISOString()}`
     const res = await fetcher(`${STILLWELL}/stations/${gauge}/levels?start=${start}${end}&units=feet`, { signal })
     // Unknown to Stillwell, or barred from being served: either way there is no gauge to show.
     if (res.status === 404 || res.status === 451) return 'none'

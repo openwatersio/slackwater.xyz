@@ -347,4 +347,22 @@ describe('useLiveReadings', () => {
     await pass(H)
     expect(answers).toBe(asked)
   })
+
+  it('looks back over what it asked before, by as much as its source says readings arrive late', async () => {
+    const asks: { from: number; to: number }[] = []
+    const late: LiveFetcher = {
+      key: 'late',
+      overlap: H,
+      ask: async (ask) => {
+        asks.push({ from: ask.from.getTime(), to: ask.to.getTime() })
+        return [{ time: new Date(ask.to.getTime() - M), level: 2 }, { time: ask.to, level: 2 }]
+      },
+    }
+    await show({ source: late, covered: WIDE, enabled: true })
+    await pass(11 * M)
+    // The first ask, the fill behind it, then a refresh: an hour back, and an hour more before its last answer.
+    expect(asks).toHaveLength(3)
+    expect(asks[2].to - asks[2].from).toBeGreaterThan(H + 9 * M)
+    expect(asks[2].from).toBeLessThanOrEqual(asks[0].to - H)
+  })
 })

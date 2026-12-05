@@ -76,6 +76,19 @@ describe('fetchStillwellLevels', () => {
     expect(new Date(asked.searchParams.get('start')!).getTime()).toBeLessThanOrEqual(now - 3_600_000 + 12_345)
   })
 
+  it('rounds an older span outward to whole minutes, and still keeps only what was asked for', async () => {
+    const from = new Date(FROM.getTime() + 17_482)
+    const to = new Date(FROM.getTime() + 30 * 60_000 + 17_482)
+    const { urls, fetcher } = replay()
+    const got = await fetchStillwellLevels('coops/9447130', 'MLLW', from, to, fetcher)
+    const asked = new URL(urls[0])
+    expect(asked.searchParams.get('start')).toBe(FROM.toISOString())
+    expect(asked.searchParams.get('end')).toBe(new Date(FROM.getTime() + 31 * 60_000).toISOString())
+    if (typeof got === 'string') throw new Error(got)
+    expect(got.readings.every((p) => p.time >= from && p.time <= to)).toBe(true)
+    expect(got.readings.length).toBeGreaterThan(0)
+  })
+
   it("matches NOAA's own figures for the same gauge and times", () => {
     // Checked against api.tidesandcurrents.noaa.gov (water_level, MLLW, feet) on 2026-12-05: all 29 rows agree
     // within 0.002 ft, the rounding between metres and feet. The first and last of NOAA's own values:
