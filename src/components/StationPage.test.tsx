@@ -453,7 +453,7 @@ describe('StationPage for a computed port with a CHS layer', () => {
       expect(page.filter(later)).toEqual(served.filter(later))
     })
 
-    it('credit only the hours DFO sent under the strip', async () => {
+    it('credit only the hours DFO sent, under Station facts', async () => {
       const refined = await fetchRefinement(victoria, now, fetcher)
       const cut = new Date('2026-09-01T13:00:00Z').getTime()
       const short = { ...refined, samples: refined.samples.filter((s) => s.time.getTime() <= cut) }
@@ -812,7 +812,7 @@ describe('the 7-day table at a midnight seam', () => {
     expect(page).not.toContain('either side')
   })
 
-  it('says under the strip that a computed high kept inside DFO’s day is computed', () => {
+  it('says in the credit that a computed high kept inside DFO’s day is computed', () => {
     const page = renderToStaticMarkup(
       <StationPage station={MIDNIGHT_PORT} now={DAY_OF.start} selectedAt={new Date('2026-09-03T12:00:00Z')} live refined={DAY_OF} />,
     )
@@ -1022,6 +1022,20 @@ describe('StationPage with live readings in hand', () => {
     expect(html).toContain(credit)
   })
 
+  it('colours the legend as the reading dot is coloured: blue for live readings, white for predictions', async () => {
+    const html = await page({ liveReadings: gauge })
+    expect(html).toMatch(/data-legend="live"[^>]*--sw-graph-line[^>]*><\/span><span>Live readings/)
+    expect(html).toMatch(/data-legend="predictions"[^>]*--sw-paper[^>]*><\/span><span>Predictions/)
+  })
+
+  it('credits the gauge under Station facts, not under the strip', async () => {
+    const html = await page({ liveReadings: gauge })
+    const facts = html.indexOf('Station facts')
+    expect(facts).toBeGreaterThan(-1)
+    expect(html.indexOf(credit)).toBeGreaterThan(facts)
+    expect(html.slice(0, facts)).not.toContain(credit)
+  })
+
   it('reads the gauge in the headline at now', async () => {
     const html = await page({ liveReadings: gauge })
     expect(slider(html).text).toContain(`${(predicted(at.getTime()) + 1.5).toFixed(1)} feet`)
@@ -1048,5 +1062,16 @@ describe('StationPage with live readings in hand', () => {
     const html = await page({ liveReadings: gauge, live: false, settled: false })
     expect(html).not.toContain('data-live=""')
     expect(html).not.toContain('Live readings')
+  })
+
+  it('puts a merged port\'s CHS credit under Station facts, beside the other credits', () => {
+    const now = new Date('2026-09-03T12:00:00Z')
+    const refined: Refined = dfoDay(SEAM_PORT, dayStart(now, SEAM_PORT.timezone), 24)
+    const html = renderToStaticMarkup(<StationPage station={SEAM_PORT} now={now} live refined={refined} />).replaceAll('&#x27;', "'")
+    const facts = html.indexOf('Station facts')
+    // The credit's own sentence about the eased curve; the 7-day table's note about its CHS rows stays with the table.
+    const eased = "The computed curve is eased onto CHS's"
+    expect(html.indexOf(eased), 'the CHS credit is on the page').toBeGreaterThan(facts)
+    expect(html.slice(0, facts)).not.toContain(eased)
   })
 })

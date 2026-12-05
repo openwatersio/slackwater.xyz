@@ -14,7 +14,7 @@ import type { Crumb, NearbyRow } from '#/lib/catalogue-server'
 import type { PassGuide } from '#/lib/passes'
 import { findEvents, tideExtremes, type Sample, type StationEvent, type TideExtreme } from '#/lib/predict'
 import {
-  computedReadings, joinInView, publishedReadings, seamFor, spliceReadings, tidyLayer, turnKind, type Published, type TurnKind,
+  computedReadings, joinInView, publishedReadings, seamFor, spliceReadings, tidyLayer, turnKind, type Published, type Readings, type TurnKind,
 } from '#/lib/readings'
 import { fetchRefinement, type Refined } from '#/lib/refine'
 import { mergeWindows } from '#/lib/chs-window'
@@ -146,6 +146,7 @@ export function StationPage({ station, now, selectedAt, live = false, settled = 
       follow.onNow(time)
     },
   }
+  const strip = useComputedStrip(station, { now, live, about, refined: layer.refined, gauge, anchor, clock: moment.now })
   const note = seasonalNote(station)
   const lead = note?.place === 'lead' ? note : undefined
   return (
@@ -182,7 +183,6 @@ export function StationPage({ station, now, selectedAt, live = false, settled = 
               {station.kind === 'tide'
                 ? datumLine(station)
                 : `Predictions ${provenance(station)}, fetched from DFO by your browser.`}
-              {drawsLive(gauge, moment.now) && <> {liveCredit()}</>}
             </p>
             {more.loading && <p role="status" className="mt-3 text-sm text-sw-steel">Downloading more predictions from the Canadian Hydrographic Service… <button type="button" onClick={() => { setStopped(true); more.cancel() }} className="underline">Cancel</button></p>}
             {more.error && <p role="status" className="mt-3 text-sm text-sw-steel">{more.error} <button type="button" onClick={more.retry} className="underline">Retry</button></p>}
@@ -193,7 +193,7 @@ export function StationPage({ station, now, selectedAt, live = false, settled = 
         )
       ) : (
         <div className="mt-8 print:hidden">
-          <ComputedStrip station={station} now={now} live={live} about={about} refined={layer.refined} gauge={gauge} anchor={anchor} moment={moment} reading={reading} initial={selectedAt?.getTime()} />
+          {strip && <ComputedStrip station={station} anchor={anchor} strip={strip} moment={moment} reading={reading} initial={selectedAt?.getTime()} />}
           {/* Only while the request is actually in flight, so the page we
               serve says nothing about a fetch that has not started. The words
               are the privacy policy's. A failure says nothing at all: the
@@ -217,7 +217,7 @@ export function StationPage({ station, now, selectedAt, live = false, settled = 
       {guide && <Guide guide={guide} />}
       <Cta station={station} />
       {station.source === 'bundled' && <WeekTable station={station} at={at} refined={layer.refined} />}
-      <Facts station={station} />
+      <Facts station={station} credit={strip ? strip.credit : drawsLive(gauge, moment.now) ? liveCredit() : undefined} />
       <Nearby station={station} rows={nearby} />
       {/* Paper loses the address bar, so the sheet carries the link back. The
           date waits for the reader's own clock: a served page would otherwise
@@ -336,37 +336,42 @@ type Moment = {
  *
  * Where the reader's browser has CHS's day for the station, that day is
  * spliced in over the window it covers, as `refineRows` splices the table,
- * and the line under the strip says whose numbers are whose.
+ * and the credit under Station facts says whose numbers are whose.
  */
-function ComputedStrip({ station, now, live, about, refined, gauge, anchor, moment, reading, initial }: {
-  station: BundledStation
-  now: Date
-  live: boolean
-  /** What the page is about — see `StationPage` — or undefined while it follows now. */
-  about?: Date
-  refined?: Refined
-  /** The gauge's live readings; drawn only while DFO's own day is on the strip. */
-  gauge?: Sample[]
-  /** The station-local day the strip's window hangs from: see `useStripAnchor`. */
-  anchor: number
-  moment: Moment
-  /** Where the strip reads, and where its server render opened, for the tiles. */
-  reading: MomentStore
-  initial?: number
-}) {
+function useComputedStrip(
+  station: Station,
+  { now, live, about, refined, gauge, anchor, clock }: {
+    now: Date
+    live: boolean
+    /** What the page is about — see `StationPage` — or undefined while it follows now. */
+    about?: Date
+    refined?: Refined
+    /** The gauge's live readings; drawn only while DFO's own day is on the strip. */
+    gauge?: Sample[]
+    /** The station-local day the strip's window hangs from: see `useStripAnchor`. */
+    anchor: number
+    /** The reader's clock as the strip has it, or undefined in a render that claims no present. */
+    clock?: number
+  },
+): { readings: Readings; live?: Sample[]; credit?: string } | undefined {
+  const bundled = station.source === 'bundled' ? station : undefined
   const tz = station.timezone
   const computed = useMemo(
-    () => computedReadings(station, new Date(anchor - STRIP_BEFORE_HOURS * 3600_000), STRIP_BEFORE_HOURS + STRIP_AFTER_HOURS),
-    [station, anchor],
+    () => bundled && computedReadings(bundled, new Date(anchor - STRIP_BEFORE_HOURS * 3600_000), STRIP_BEFORE_HOURS + STRIP_AFTER_HOURS),
+    [bundled, anchor],
   )
-  const readings = useMemo(() => (refined ? spliceReadings(station, computed, refined) : computed), [station, computed, refined])
-  const seam = useMemo(() => refined && seamFor(station, refined), [station, refined])
+  const readings = useMemo(
+    () => (bundled && computed && refined ? spliceReadings(bundled, computed, refined) : computed),
+    [bundled, computed, refined],
+  )
+  const seam = useMemo(() => bundled && refined && seamFor(bundled, refined), [bundled, refined])
+  if (!bundled || !computed || !readings) return undefined
   // The table's week, which the page's moment starts: see `WeekTable`.
   const week = days(about ?? now, tz, 7)
   // One rule: the credit speaks only of what the strip's window shows.
   const view = refined && seam && readings !== computed ? joinInView(seam, computed, readings) : undefined
   const credit = refined && seam && view
-    ? refinedCredit(station, {
+    ? refinedCredit(bundled, {
         ...view,
         today: live && !!view.dfo && dayStart(view.dfo.from, tz).getTime() === dayStart(now, tz).getTime(),
         rows: (refined.kind === 'tide' ? refined.turns : refined.events)
@@ -376,16 +381,24 @@ function ComputedStrip({ station, now, live, about, refined, gauge, anchor, mome
     : undefined
   // A reading is drawn against DFO's own prediction, so only while its day is joined to the strip.
   const shown = readings !== computed ? gauge : undefined
-  const livePart = drawsLive(shown, moment.now) ? liveCredit() : undefined
+  const livePart = drawsLive(shown, clock) ? liveCredit() : undefined
+  return { readings, live: shown, credit: [credit, livePart].filter(Boolean).join(' ') || undefined }
+}
+
+/** A computed station's strip and tiles, drawn from what `useComputedStrip` worked out. */
+function ComputedStrip({ station, anchor, strip, moment, reading, initial }: {
+  station: BundledStation
+  anchor: number
+  strip: { readings: Readings; live?: Sample[] }
+  moment: Moment
+  /** Where the strip reads, and where its server render opened, for the tiles. */
+  reading: MomentStore
+  initial?: number
+}) {
   return (
     <>
-      <StationStrip key={anchor} station={station} readings={readings} live={shown} {...moment} />
-      {/* The credit moves with the curve. Until CHS's day arrives the page
-          credits its constants under Station facts, as every computed page
-          does; once it is on the strip, this says whose numbers are whose,
-          for the hours and the day DFO actually covered. */}
-      {(credit || livePart) && <p className="mt-3 text-sm text-sw-steel">{[credit, livePart].filter(Boolean).join(' ')}</p>}
-      <StationTiles station={station} readings={readings} moment={reading} initial={initial} />
+      <StationStrip key={anchor} station={station} readings={strip.readings} live={strip.live} {...moment} />
+      <StationTiles station={station} readings={strip.readings} moment={reading} initial={initial} />
     </>
   )
 }
@@ -574,7 +587,11 @@ function WeekTable({ station, at, refined }: { station: BundledStation; at: Date
  * what, in whose time, from whom. A Canadian page names no datum here — see
  * `datumLine` — and no mechanism, see `ChsGate`.
  */
-function Facts({ station }: { station: Station }) {
+function Facts({ station, credit }: {
+  station: Station
+  /** Whose numbers the strip is drawing just now, beyond the station's own: CHS's day on it, and the gauge's live readings. */
+  credit?: string
+}) {
   const bundled = station.source === 'bundled'
   const datum = bundled && station.kind === 'tide' ? datumLine(station) : undefined
   // The band that does not lead the page says it here, beside the datum note,
@@ -618,6 +635,10 @@ function Facts({ station }: { station: Station }) {
       </dl>
       {datum && <p className="mt-3 text-sm text-sw-steel/70">{DATUM_NOTE}</p>}
       {aside && <p className="mt-3 text-sm text-sw-steel/70">{aside.text}</p>}
+      {/* Whose numbers are whose, beside the other credits. It follows the curve: until CHS's day or
+          the gauge's readings are on the strip there is nothing to say, and it says only what the
+          strip shows. Not printed, since a computed page prints its table, not its strip. */}
+      {credit && <p className="mt-3 text-sm text-sw-steel/70 print:hidden">{credit}</p>}
       {bundled && station.attribution && <p className="mt-3 break-words text-sm text-sw-steel/70">{station.attribution}</p>}
       <p className="mt-3 text-sm text-sw-steel print:hidden">
         <a href="/accuracy/" className="underline underline-offset-4 hover:text-sw-paper">How we check predictions</a>
