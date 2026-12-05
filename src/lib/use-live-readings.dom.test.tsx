@@ -239,6 +239,26 @@ describe('useLiveReadings', () => {
     expect(seen!.some((p) => p.time.getTime() === NOW)).toBe(false)
   })
 
+  it('lets go of nothing over an answer its source says is behind, which may be a copy from before the readings held', async () => {
+    let asks = 0
+    let top = 0
+    const lagging: LiveFetcher = {
+      key: 'lagging',
+      ask: async (ask) => {
+        if (asks++ >= 2) return { behind: [{ time: new Date(top - 20 * M), level: 3 }] }
+        top ||= ask.to.getTime()
+        return [{ time: new Date(ask.to.getTime() - 30 * M), level: 2 }, { time: ask.to, level: 2 }]
+      },
+    }
+    await show({ source: lagging, covered: WIDE, enabled: true })
+    await pass(M)
+    expect(seen!.some((p) => p.time.getTime() === top)).toBe(true)
+    await pass(11 * M)
+    expect(asks).toBeGreaterThan(2)
+    expect(seen!.some((p) => p.time.getTime() === top)).toBe(true)
+    expect(seen!.some((p) => p.level === 3)).toBe(true)
+  })
+
   it('lets go of readings older than two days as the page stays open', async () => {
     const { fetcher } = dfo()
     await show({ source: dfoLive(PORT, fetcher), covered: WIDE, enabled: true })

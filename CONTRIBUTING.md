@@ -100,6 +100,7 @@ For Stillwell's, at a station with a gauge it carries:
 - Stillwell's requests go to our own API, skip the DFO queue and have no Cancel. Their readings are drawn against the computed curve across the whole strip.
 - Stillwell's credit under Station facts lists every attribution line its answers have carried, which its API makes a condition of use, less any the page's own notice already is or opens with. Lines build up across answers, since readings from an earlier answer stay on the strip, and readings that arrive with no attribution are not drawn.
 - An answer of no gauge mid-visit, which includes a station Stillwell stops serving, clears the readings on the strip.
+- An answer Stillwell marks stale adds its readings to those held and replaces none. Stale is a gauge running late, or Stillwell's last good copy from when it can't read its store, and that copy can be from before readings the page already holds.
 
 ## Water events
 

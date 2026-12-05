@@ -49,6 +49,12 @@ export interface StillwellLevels {
   readings: Sample[]
   /** The credit lines Stillwell asks to be shown with the readings. */
   attribution: string[]
+  /**
+   * Stillwell called the answer stale: a gauge running late, or its last good
+   * copy from when it can't read its store, which can be from before readings
+   * already held. Good to add, not to replace what is held.
+   */
+  behind?: true
 }
 
 /** The flags of readings worth drawing; Stillwell's others are ones it doubts or filled in. */
@@ -87,12 +93,8 @@ export async function fetchStillwellLevels(
     if (!res.ok) return 'failed'
     const body: unknown = await res.json()
     if (!body || typeof body !== 'object') return 'failed'
-    const { datum, frame, levels, attribution, status, station, updated } = body as Record<string, unknown>
+    const { datum, frame, levels, attribution, status, station } = body as Record<string, unknown>
     if (!Array.isArray(levels)) return 'failed'
-    // Stale is a gauge running late, whose readings are good, or Stillwell's last good copy from when it can't
-    // read its store. That copy can be for an older span, and taking it would let go of readings held since.
-    // Only the copy carries an old time for when Stillwell last asked the source.
-    if (status === 'stale' && !(Date.parse(String(updated)) >= Date.now() - STILLWELL_LATE_MS)) return 'failed'
     // A station Stillwell still lists whose gauge has sent nothing for a day: asking again this visit would get the same.
     if (status === 'offline') return 'none'
     // The list that named this gauge can be a day old. If Stillwell has since linked the gauge to another tide
@@ -113,7 +115,8 @@ export async function fetchStillwellLevels(
     const lines = Array.isArray(attribution) ? attribution.filter((line): line is string => typeof line === 'string' && line !== '') : []
     // Stillwell makes showing its attribution a condition of use, so readings with none can't be drawn.
     if (readings.length && !lines.length) return 'failed'
-    return { readings: readings.sort((a, b) => a.time.getTime() - b.time.getTime()), attribution: lines }
+    readings.sort((a, b) => a.time.getTime() - b.time.getTime())
+    return status === 'stale' ? { readings, attribution: lines, behind: true } : { readings, attribution: lines }
   } catch {
     return 'failed'
   }

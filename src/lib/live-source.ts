@@ -12,10 +12,12 @@ import type { Sample } from './predict'
 import { fetchStillwellLevels, STILLWELL_LATE_MS, type StillwellGauge } from './stillwell'
 
 /**
- * What a source said: readings, possibly none; `failed`, worth asking again;
- * or `none`, that it has no gauge for this station and never will this visit.
+ * What a source said: readings, possibly none, that stand for the whole span
+ * asked; readings from a source that is `behind`, which add to what is held
+ * and replace nothing; `failed`, worth asking again; or `none`, that it has no
+ * gauge for this station and never will this visit.
  */
-export type LiveAnswer = Sample[] | 'failed' | 'none'
+export type LiveAnswer = Sample[] | { behind: Sample[] } | 'failed' | 'none'
 
 export interface LiveFetcher {
   /** Names the station and the source. A different key means different water, and the readings held are let go. */
@@ -58,7 +60,7 @@ export function stillwellLive(
       if (got === 'failed') return 'failed'
       if (got === 'none' || got === 'mismatch') return 'none'
       onAttribution(got.attribution)
-      return got.readings
+      return got.behind ? { behind: got.readings } : got.readings
     },
   }
 }

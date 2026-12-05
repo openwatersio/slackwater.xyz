@@ -132,16 +132,12 @@ describe('fetchStillwellLevels', () => {
     expect(await ask(replay({ ...fixture, status: 'offline', levels: [] }).fetcher)).toBe('none')
   })
 
-  it('draws a gauge that is only running late, which Stillwell also calls stale', async () => {
-    const late = { ...fixture, status: 'stale', updated: new Date(Date.now() - 5 * 60_000).toISOString() }
-    expect(await ask(replay(late).fetcher)).toMatchObject({ readings: expect.any(Array) })
-  })
-
-  it("treats an old copy served during an outage as no answer, so it can't erase readings held", async () => {
-    // Stillwell marks its last good copy stale too; only when it last asked the source tells the two apart.
-    const old = new Date(Date.now() - 3 * 3_600_000).toISOString()
-    expect(await ask(replay({ ...fixture, status: 'stale', updated: old }).fetcher)).toBe('failed')
-    expect(await ask(replay({ ...fixture, status: 'stale', updated: undefined }).fetcher)).toBe('failed')
+  it('marks a stale answer as behind: a gauge running late, or an old copy served during an outage', async () => {
+    // Stillwell uses one status for both, and the copy can be from before readings the page holds.
+    const got = await ask(replay({ ...fixture, status: 'stale' }).fetcher)
+    expect(got).toMatchObject({ behind: true })
+    expect(typeof got === 'object' && got.readings.length).toBe(fixture.levels.length)
+    expect(await ask(replay().fetcher)).not.toHaveProperty('behind')
   })
 
   it('keeps a reading on the minute the span was rounded out to', async () => {
@@ -217,6 +213,13 @@ describe('stillwellLive', () => {
     expect(await none.ask(span, signal)).toBe('none')
     expect(await off.ask(span, signal)).toBe('none')
     expect(lines).toEqual([])
+  })
+
+  it('passes on that an answer is behind, so the readings held are not let go for it', async () => {
+    const source = stillwellLive(SEATTLE, () => {}, replay({ ...fixture, status: 'stale' }).fetcher)
+    const got = await source.ask(span, signal)
+    expect(got).toHaveProperty('behind')
+    expect(typeof got === 'object' && 'behind' in got && got.behind.length).toBe(fixture.levels.length)
   })
 
   it('passes a failure on, to be asked again', async () => {

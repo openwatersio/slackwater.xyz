@@ -125,8 +125,9 @@ export function useLiveReadings({ source, covered, enabled }: Options): Sample[]
       // The answer stands for its whole span, so a reading DFO no longer returns there is let go,
       // and nothing older than the page ever asks for is kept.
       const oldest = now.getTime() - LIVE_MAX_HOURS * 3_600_000
-      const outside = all.filter((p) => p.time >= new Date(oldest) && (p.time < ask.from || p.time > ask.to))
-      all = mergeLive(outside, got)
+      const behind = !Array.isArray(got)
+      const kept = all.filter((p) => p.time >= new Date(oldest) && (behind || p.time < ask.from || p.time > ask.to))
+      all = mergeLive(kept, behind ? got.behind : got)
       setReadings(all.length ? all : undefined)
       pause(SPACING_MS)
     }
