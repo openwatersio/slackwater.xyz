@@ -653,19 +653,18 @@ describe('seasonalRatio', () => {
 })
 
 describe('the gauges tide stations ask for live readings', () => {
-  // Nothing here names a station: the list is Stillwell's, refreshed at each build, and a gauge Stillwell
-  // retires or adds must not fail one.
+  // Nothing here names a station or a source: the list is Stillwell's, refreshed by pull request, and a gauge
+  // or a source Stillwell retires or adds must not fail one.
   const stations = loadCatalogue().filter((s): s is BundledStation => s.source === 'bundled' && s.kind === 'tide')
   const withGauge = stations.filter((s) => s.gauge)
   const listed = gaugeList.gauges as Record<string, { gauge: string; datum: string }>
 
   it('names one only from the list, on the station\'s own chart datum', () => {
-    // The page asks nothing without one, so a catalogue that stopped naming any would pass every other check.
-    expect(withGauge.length).toBeGreaterThan(0)
-    // Nor one that lost a whole source's: each source in the list is named for some station.
-    const source = (gauge: string) => gauge.split('/')[0]
-    const named = new Set(withGauge.map((s) => source(s.gauge!)))
-    for (const g of Object.values(listed)) expect(named, g.gauge).toContain(source(g.gauge))
+    // The page asks nothing without one, so a catalogue that stopped naming them would pass every other check.
+    // Nearly every station the list could serve is named one; the few that aren't lack the datum's offset.
+    const could = stations.filter((s) => listed[s.id]?.datum === s.chartDatum && !s.tideReduction && !s.chs)
+    expect(could.length).toBeGreaterThan(0)
+    expect(withGauge.length / could.length).toBeGreaterThan(0.9)
     for (const s of withGauge) {
       expect(listed[s.id], s.id).toBeDefined()
       expect(listed[s.id].gauge, s.id).toBe(s.gauge)

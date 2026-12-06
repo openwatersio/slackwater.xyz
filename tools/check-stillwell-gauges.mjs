@@ -9,11 +9,12 @@ const { source, credit, gauges, ...rest } = JSON.parse(text)
 
 const wrong = []
 if (Object.keys(rest).length) wrong.push(`unexpected keys ${Object.keys(rest)}`)
-if (typeof source !== 'string' || typeof credit !== 'string') wrong.push('source and credit must be text')
+if (typeof source !== 'string' || !source || typeof credit !== 'string' || !credit) wrong.push('source and credit must be text')
 if (!gauges || typeof gauges !== 'object' || Array.isArray(gauges) || !Object.keys(gauges).length) wrong.push('no gauges')
 for (const [station, entry] of Object.entries(gauges ?? {})) {
   const keys = Object.keys(entry ?? {}).sort().join()
-  if (!ID.test(station) || keys !== 'datum,gauge' || !ID.test(entry.gauge) || !DATUM.test(entry.datum)) wrong.push(`bad entry ${station}`)
+  const text = typeof entry?.gauge === 'string' && typeof entry?.datum === 'string'
+  if (!text || !ID.test(station) || keys !== 'datum,gauge' || !ID.test(entry.gauge) || !DATUM.test(entry.datum)) wrong.push(`bad entry ${station}`)
 }
 // As the tool writes it, so nothing rides along in spacing or key order.
 if (text !== `${JSON.stringify({ source, credit, gauges }, null, 1)}\n`) wrong.push('not as the tool writes it')

@@ -49,12 +49,6 @@ export interface StillwellLevels {
   readings: Sample[]
   /** The credit lines Stillwell asks to be shown with the readings. */
   attribution: string[]
-  /**
-   * Stillwell called the answer stale: a gauge running late, or its last good
-   * copy from when it can't read its store, which can be from before readings
-   * already held. Good to add, not to replace what is held.
-   */
-  behind?: true
 }
 
 /** The flags of readings worth drawing; Stillwell's others are ones it doubts or filled in. */
@@ -100,7 +94,9 @@ export async function fetchStillwellLevels(
     // The list that named this gauge can be a day old. If Stillwell has since linked the gauge to another tide
     // station, its levels are aligned with that station's datum, not this page's.
     const linked = (station as { tide_station?: unknown } | null | undefined)?.tide_station
-    if (linked !== tideStation || datum !== chartDatum || frame !== 'gauge') return status === 'stale' ? 'failed' : 'mismatch'
+    // An answer that describes no station at all is not one to judge by: asked again, not taken for a move.
+    if (!station || typeof station !== 'object') return 'failed'
+    if (linked !== tideStation || datum !== chartDatum || frame !== 'gauge') return 'mismatch'
     const readings: Sample[] = []
     for (const row of levels as ({ time?: unknown; level?: unknown; flag?: unknown } | null)[]) {
       if (!row || typeof row.time !== 'string' || typeof row.level !== 'number' || typeof row.flag !== 'string') continue
@@ -115,8 +111,7 @@ export async function fetchStillwellLevels(
     const lines = Array.isArray(attribution) ? attribution.filter((line): line is string => typeof line === 'string' && line !== '') : []
     // Stillwell makes showing its attribution a condition of use, so readings with none can't be drawn.
     if (readings.length && !lines.length) return 'failed'
-    readings.sort((a, b) => a.time.getTime() - b.time.getTime())
-    return status === 'stale' ? { readings, attribution: lines, behind: true } : { readings, attribution: lines }
+    return { readings: readings.sort((a, b) => a.time.getTime() - b.time.getTime()), attribution: lines }
   } catch {
     return 'failed'
   }

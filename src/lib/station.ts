@@ -109,7 +109,7 @@ export interface BundledStation extends StationIdentity {
   /**
    * Tides only: the gauge in Stillwell whose live readings the page asks for,
    * such as `coops/9447130`. Present only where Stillwell has one the page can
-   * draw from, on this station's own chart datum (`stillwell-gauges.ts`).
+   * draw from, on this station's own chart datum (`gaugeFor` in `catalogue.ts`).
    */
   gauge?: string
   /** Tides only: present for a NOAA subordinate, whose `constituents` are then empty. */

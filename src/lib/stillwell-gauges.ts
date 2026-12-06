@@ -53,7 +53,7 @@ const ID = /^[a-z0-9][a-z0-9_-]*\/[A-Za-z0-9][A-Za-z0-9_.@-]*$/
 
 /**
  * One gauge for each tide station that has one the page can draw from: live,
- * active, holding values up to the last few days before `now`, free to use
+ * active, holding values within `GAUGE_QUIET_DAYS` of `now`, free to use
  * commercially, fast enough, and with levels in the gauge's own frame. Stillwell's API notes say a `source` frame
  * can sit a few centimetres off the database's datum and an unknown one can't
  * be compared with predictions, and either would draw as a constant gap that

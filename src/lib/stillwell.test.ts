@@ -132,19 +132,9 @@ describe('fetchStillwellLevels', () => {
     expect(await ask(replay({ ...fixture, status: 'offline', levels: [] }).fetcher)).toBe('none')
   })
 
-  it('marks a stale answer as behind: a gauge running late, or an old copy served during an outage', async () => {
-    // Stillwell uses one status for both, and the copy can be from before readings the page holds.
+  it('draws a gauge that is only running late, which Stillwell calls stale', async () => {
     const got = await ask(replay({ ...fixture, status: 'stale' }).fetcher)
-    expect(got).toMatchObject({ behind: true })
     expect(typeof got === 'object' && got.readings.length).toBe(fixture.levels.length)
-    expect(await ask(replay().fetcher)).not.toHaveProperty('behind')
-  })
-
-  it('asks again, and does not give up on the gauge, when an old copy names another tide station or datum', async () => {
-    // The copy can be from before the gauge was linked as the list has it; the fresh answer may well match.
-    const moved = { ...fixture, status: 'stale', station: { ...fixture.station, tide_station: 'noaa/9444090' } }
-    expect(await ask(replay(moved).fetcher)).toBe('failed')
-    expect(await ask(replay({ ...fixture, status: 'stale', datum: 'STND' }).fetcher)).toBe('failed')
   })
 
   it('keeps a reading on the minute the span was rounded out to', async () => {
@@ -176,7 +166,9 @@ describe('fetchStillwellLevels', () => {
   it("refuses an answer for a gauge Stillwell now links to another tide station, whose prediction this isn't", async () => {
     const moved = { ...fixture, station: { ...fixture.station, tide_station: 'noaa/9444090' } }
     expect(await ask(replay(moved).fetcher)).toBe('mismatch')
-    expect(await ask(replay({ ...fixture, station: undefined }).fetcher)).toBe('mismatch')
+    // Unlinked is a move too; an answer that describes no station is only a bad answer.
+    expect(await ask(replay({ ...fixture, station: { ...fixture.station, tide_station: null } }).fetcher)).toBe('mismatch')
+    expect(await ask(replay({ ...fixture, station: undefined }).fetcher)).toBe('failed')
   })
 
   it('refuses an answer on another datum or frame, which would draw as a constant false gap', async () => {
@@ -220,13 +212,6 @@ describe('stillwellLive', () => {
     expect(await none.ask(span, signal)).toBe('none')
     expect(await off.ask(span, signal)).toBe('none')
     expect(lines).toEqual([])
-  })
-
-  it('passes on that an answer is behind, so the readings held are not let go for it', async () => {
-    const source = stillwellLive(SEATTLE, () => {}, replay({ ...fixture, status: 'stale' }).fetcher)
-    const got = await source.ask(span, signal)
-    expect(got).toHaveProperty('behind')
-    expect(typeof got === 'object' && 'behind' in got && got.behind.length).toBe(fixture.levels.length)
   })
 
   it('passes a failure on, to be asked again', async () => {
