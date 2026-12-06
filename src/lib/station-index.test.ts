@@ -34,7 +34,7 @@ describe('buildStationIndex', () => {
     const seattle = index.stations.find((s) => s.path === '/tides/us/wa/seattle/')
     expect(seattle).toMatchObject({ id: 'noaa/9447130', predictions: true })
     const adams = index.stations.find((s) => s.path === '/tides/ca/bc/adams-harbour/')
-    expect(adams).toMatchObject({ id: 'chs-adams-harbour', predictions: false })
+    expect(adams).toMatchObject({ id: expect.stringMatching(/^(chs-adams-harbour|chs\/08865)$/), predictions: false })
     // A route the database merged with a CHS record keeps its provider's ID and predictions.
     expect(index.stations.find((s) => s.path === '/tides/ca/bc/mill-bay/')).toMatchObject({ id: 'noaa/8218617', predictions: true })
     expect(new Set(index.stations.map((s) => `${s.kind}:${s.id}`)).size).toBe(index.stations.length)

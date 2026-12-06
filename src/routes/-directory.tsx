@@ -81,7 +81,7 @@ export function directoryHead(kind: Kind, page: Page | undefined) {
       // Replaces the root's alt, which describes the app screenshot, not this card.
       { property: 'og:image:alt', content: ogImageAlt(s) },
       // An empty override suppresses the inherited App Store banner on Beta-only pages.
-      { name: 'apple-itunes-app', content: requiresBeta(s.id) || (s.kind === 'tide' && WEB_ONLY_TIDE_SLUGS.includes(s.slug)) ? '' : `app-id=${APP_STORE_ID}, app-argument=${opens}` },
+      { name: 'apple-itunes-app', content: requiresBeta(s.legacyId ?? s.id) || (s.kind === 'tide' && WEB_ONLY_TIDE_SLUGS.includes(s.slug)) ? '' : `app-id=${APP_STORE_ID}, app-argument=${opens}` },
     ],
     // Structured data lives on the canonical page only: an instant page
     // canonicalises there, so a second copy would describe the same place twice.

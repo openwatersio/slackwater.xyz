@@ -284,7 +284,7 @@ export function placeLine(station: Station): string | undefined {
  */
 export function pageDescription(station: Station): string {
   if (station.source === 'chs') {
-    const app = requiresBeta(station.id) ? 'Slackwater beta on TestFlight' : 'Slackwater app'
+    const app = requiresBeta(station.legacyId ?? station.id) ? 'Slackwater beta on TestFlight' : 'Slackwater app'
     const say = (name: string) =>
       `Station information for ${name}. Predictions based on Canadian Hydrographic Service data are in the ${app}.`
     return firstFitting(DESCRIPTION_LIMIT, [

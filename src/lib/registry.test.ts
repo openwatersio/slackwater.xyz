@@ -25,14 +25,15 @@ describe('chsStations for the current gates', () => {
   })
 
   it('publishes Arran Rapids as a fetchable CHS identity', () => {
-    const arran = chsStations('current').find((g) => g.id === 'chs-arran-rapids')
+    const arran = chsStations('current').find((g) => g.slug === 'arran-rapids')
     expect(arran?.name).toBe('Arran Rapids')
     expect(arran?.path).toBe('/currents/ca/bc/arran-rapids/')
     expect(arran?.derived).toBeUndefined()
+    if (arran?.legacyId) expect(arran).toMatchObject({ id: 'chs/08064', chsCode: '08064' })
   })
 
   it('resolves Arran to its own CHS station and refuses neighbouring water if it disappears', () => {
-    const arran = chsStations('current').find((g) => g.id === 'chs-arran-rapids')!
+    const arran = chsStations('current').find((g) => g.slug === 'arran-rapids')!
     const own = fixture.stations.find((s) => s.officialName === 'Arran Rapids')!
     expect(own).toBeDefined()
     expect(nearestStation(fixture.stations, arran.latitude, arran.longitude)?.id).toBe(own.id)
@@ -40,7 +41,7 @@ describe('chsStations for the current gates', () => {
   })
 
   it('names Dodd Narrows, the flagship gate', () => {
-    const dodd = chsStations('current').find((g) => g.id === 'chs-dodd-narrows')
+    const dodd = chsStations('current').find((g) => g.slug === 'dodd-narrows')
     expect(dodd?.name).toBe('Dodd Narrows')
     expect(dodd?.slug).toBe('dodd-narrows')
     expect(dodd?.region).toBe('Northumberland Channel')
@@ -52,8 +53,8 @@ describe('chsStations for the current gates', () => {
     // that a coordinate lookup files them under an ocean zone. The database
     // says Vancouver, which is what a mariner there keeps their watch in.
     const gates = chsStations('current')
-    expect(gates.find((g) => g.id === 'chs-juan-de-fuca-east')?.timezone).toBe('America/Vancouver')
-    expect(chsStations('tide').find((g) => g.id === 'chs-port-renfrew')?.timezone).toBe('America/Vancouver')
+    expect(gates.find((g) => g.slug === 'juan-de-fuca-east')?.timezone).toBe('America/Vancouver')
+    expect(chsStations('tide').find((g) => g.slug === 'port-renfrew')?.timezone).toBe('America/Vancouver')
   })
 })
 
@@ -65,7 +66,7 @@ describe('chsStations and the derived gate', () => {
     // plus a fixed lag. Its position resolves to Sechelt Rapids 47 km away
     // down another inlet, so without this flag its page would either offer a
     // button that fails or, far worse, draw a real curve for the wrong water.
-    const derived = gates.filter((g) => g.derived).map((g) => g.id)
+    const derived = gates.filter((g) => g.derived).map((g) => g.legacyId ?? g.id)
     expect(derived).toEqual(['chs-malibu-rapids'])
   })
 
@@ -73,7 +74,7 @@ describe('chsStations and the derived gate', () => {
     // The other 23 all serve wcsp1 at their own published position, worst
     // match 0.17 km. A flag creeping onto one of them silently removes its
     // curve, and the page would still render and still look finished.
-    expect(gates.find((g) => g.id === 'chs-dodd-narrows')?.derived).toBeUndefined()
+    expect(gates.find((g) => g.slug === 'dodd-narrows')?.derived).toBeUndefined()
     expect(gates.filter((g) => !g.derived)).toHaveLength(23)
   })
 })

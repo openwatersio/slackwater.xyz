@@ -863,7 +863,7 @@ function ChsGate({
       <p className="text-sw-foam">
         Predictions for {station.name} are based on Canadian Hydrographic Service data,
         fetched under DFO&rsquo;s own terms.{' '}
-        {requiresBeta(station.id)
+        {requiresBeta(station.legacyId ?? station.id)
           ? `${station.name} is available in the Slackwater beta on TestFlight.`
           : 'Slackwater covers this water in the app.'}
       </p>
@@ -911,8 +911,7 @@ function ChsGate({
  *
  * One request per page view, for the reader's own day. Every other day on the
  * strip stays computed rather than asking DFO again: IWLS documents
- * caps of 3 requests a second and 30 a minute, and each fetch starts with an
- * 82 KB station list.
+ * caps of 3 requests a second and 30 a minute.
  */
 function useRefinement(station: Station, now: Date, settled: boolean, initial?: Refined) {
   const [refined, setRefined] = useState(initial)
@@ -1024,7 +1023,7 @@ function Nearby({ station, rows }: { station: Station; rows: NearbyRow[] }) {
 /** Every station share needs a link home, including web-only gauges. */
 function Cta({ station }: { station: Station }) {
   const webOnly = station.kind === 'tide' && WEB_ONLY_TIDE_SLUGS.includes(station.slug)
-  const beta = requiresBeta(station.id)
+  const beta = requiresBeta(station.legacyId ?? station.id)
   // A computed page that carries a CHS identity pitches as a CHS page does:
   // nothing published says how the app answers for a Canadian station (#44),
   // so neither page says "offline".

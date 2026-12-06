@@ -309,7 +309,7 @@ describe('search snippets', () => {
 
   it('keeps every description whole in a search result', () => {
     const over = all
-      .map((s) => PASS_GUIDES.get(s.id)?.description ?? pageDescription(s))
+      .map((s) => PASS_GUIDES.get(s.legacyId ?? s.id)?.description ?? pageDescription(s))
       .filter((d) => d.length > DESCRIPTION_LIMIT)
     expect(over).toEqual([])
   })

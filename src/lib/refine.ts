@@ -52,7 +52,9 @@ export async function fetchRefinement(
 ): Promise<Refined> {
   if (!station.chs) throw new Error(`refine: ${station.id} carries no CHS identity`)
   const { start, hours } = refinementDay(station, now)
+  const { latitude, longitude } = station
+  const target = { latitude, longitude, chsCode: station.chs.chsCode }
   return station.kind === 'tide'
-    ? { kind: 'tide', start, hours, ...(await fetchPortTides(station, start, hours, fetcher)) }
-    : { kind: 'current', start, hours, ...(await fetchGateCurrent(station, start, hours, fetcher)) }
+    ? { kind: 'tide', start, hours, ...(await fetchPortTides(target, start, hours, fetcher)) }
+    : { kind: 'current', start, hours, ...(await fetchGateCurrent(target, start, hours, fetcher)) }
 }

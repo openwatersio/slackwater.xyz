@@ -297,7 +297,7 @@ export const resolvePath = createServerFn({ method: 'GET' })
   .handler(({ data: { kind, path } }): Resolved | undefined => {
     const station = index().byPath.get(path)
     if (station?.kind === kind) {
-      const guide = PASS_GUIDES.get(station.id)
+      const guide = PASS_GUIDES.get(station.legacyId ?? station.id)
       return { page: 'station', station, nearby: nearbyRows(station), crumbs: crumbs(kind, path), ...(guide ? { guide } : {}) }
     }
     const place = placeIndex(kind, path)
