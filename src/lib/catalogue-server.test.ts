@@ -33,8 +33,10 @@ describe('resolvePath', () => {
     expect(station.station.country).toBe('Saint Pierre and Miquelon')
   })
 
-  it('keeps the listing marks for stations whose pages ask Stillwell for live readings', async () => {
-    const gauged = loadCatalogue().filter((s) => stillwellGauge(s))
+  it('marks exactly the listed stations whose pages ask Stillwell for live readings', async () => {
+    const catalogue = loadCatalogue()
+    const byPath = new Map(catalogue.map((s) => [s.path, s]))
+    const gauged = catalogue.filter((s) => stillwellGauge(s))
     const paths = new Set(gauged.map((s) => s.path))
     // Every page that lists one, so no place is named here and none is skipped.
     const parents = new Set(gauged.map((s) => s.path.replace(/[^/]+\/$/, '')))
@@ -42,9 +44,12 @@ describe('resolvePath', () => {
     for (const path of parents) {
       const hit = await resolvePath({ data: { kind: 'tide', path } })
       if (hit?.page !== 'place') throw new Error(`expected a place page at ${path}, got ${hit?.page}`)
-      for (const r of hit.index.rows.filter((row) => paths.has(row.path))) {
-        expect(r.live, r.path).toBe(true)
-        seen.add(r.path)
+      for (const r of hit.index.rows) {
+        const station = byPath.get(r.path)
+        // A row with a CHS layer can be marked by DFO's check instead.
+        if (!station || station.source !== 'bundled' || station.chs) continue
+        expect(r.live === true, r.path).toBe(paths.has(r.path))
+        if (r.live) seen.add(r.path)
       }
     }
     expect(seen.size).toBe(paths.size)
