@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { dirname, relative, resolve } from 'node:path'
-import gaugeList from '#/data/stillwell-gauges.json' with { type: 'json' }
+import { loadCatalogue } from './catalogue'
 
 const ASSETS = '.output/public/assets'
 
@@ -20,14 +20,15 @@ describe('client bundle', () => {
     }
   })
 
-  it('ships no list of gauges', () => {
+  it('ships no catalogue of gauges', () => {
     if (!existsSync(ASSETS)) return expect.fail('run `npm run build` first')
-    // The catalogue names each station's gauge on the server, and a page is handed its own. Two of the
-    // list's gauges in one client chunk means the list followed the catalogue there.
-    const ids = [...new Set(Object.values(gaugeList.gauges).map((g) => g.gauge))]
+    // The catalogue names each station's gauge on the server, and a page is handed its own. Two of its
+    // gauges in one client chunk means the catalogue's gauges followed it there.
+    const ids = [...new Set(loadCatalogue().flatMap((s) => (s.source === 'bundled' && s.gauge ? [s.gauge] : [])))]
+    expect(ids.length).toBeGreaterThan(1)
     for (const f of js()) {
       const src = readFileSync(`${ASSETS}/${f}`, 'utf8')
-      expect(ids.filter((id) => src.includes(id)).length, `${f} contains the list of gauges`).toBeLessThan(2)
+      expect(ids.filter((id) => src.includes(id)).length, `${f} contains a catalogue of gauges`).toBeLessThan(2)
     }
   })
 
