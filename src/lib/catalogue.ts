@@ -7,6 +7,7 @@ import { FEET_PER_METRE } from './format'
 import { kindRoot } from './places'
 import { chsStations, chsTwins, curatedBySlug } from './registry'
 import type { BundledStation, Constituent, CurrentReduction, Kind, PredictionOptions, Station, TideReduction } from './station'
+import gaugeList from '#/data/stillwell-gauges.json' with { type: 'json' }
 
 const db = await loadStations()
 
@@ -279,6 +280,26 @@ function currentReduction(
   return reduction
 }
 
+const GAUGES: Record<string, { gauge: string; datum: string }> = gaugeList.gauges
+
+/**
+ * The gauge Stillwell has for a tide station, where the page can ask it.
+ *
+ * Only on the station's own chart datum, and only where the record gives the
+ * offset that puts its heights on that datum: without it `datumShift` is 0 and
+ * the page draws about mean sea level, so levels on chart datum beside it
+ * would sit a constant distance off, as levels on another datum would. Not for
+ * a subordinate station, whose heights are another station's with offsets,
+ * nor for a merged Canadian port, which asks DFO.
+ */
+export function gaugeFor(id: string, r: Record<string, unknown>, elsewhere: boolean): { gauge?: string } {
+  const listed = GAUGES[id]
+  const chartDatum = String(r.chart_datum ?? '')
+  const datums = r.datums as Record<string, number> | undefined
+  const onDatum = Boolean(chartDatum) && datums?.MSL != null && datums[chartDatum] != null
+  return !elsewhere && listed && onDatum && listed.datum === chartDatum ? { gauge: listed.gauge } : {}
+}
+
 /**
  * A NOAA tide subordinate's correction against its reference.
  *
@@ -380,6 +401,7 @@ export function loadCatalogue(): Station[] {
             ? {
                 constituents: subordinate ? [] : constituents.map((c) => ({ ...c, amplitude: c.amplitude * FEET_PER_METRE })),
                 chartDatum: String(r.chart_datum ?? ''),
+                ...gaugeFor(id, r, Boolean(subordinate || twin)),
                 publisher: String((r.source as { name?: string } | undefined)?.name ?? ''),
                 attribution: String(r.attribution ?? ''),
                 offset: datumShift(r),

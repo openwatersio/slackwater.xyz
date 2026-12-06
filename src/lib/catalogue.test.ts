@@ -1,8 +1,9 @@
+import gaugeList from '#/data/stillwell-gauges.json' with { type: 'json' }
 import { describe, expect, it } from 'vitest'
 import { createHash } from 'node:crypto'
 import { loadStations } from '@slackwater/database'
 import { dependencies } from '../../package.json'
-import { loadCatalogue, loadMoved, loadWithheld, predictionOptions, seasonalRatio } from './catalogue'
+import { gaugeFor, loadCatalogue, loadMoved, loadWithheld, predictionOptions, seasonalRatio } from './catalogue'
 import { FEET_PER_METRE } from './format'
 import { predictSeries, tideExtremes } from './predict'
 import { nearby } from './nearby'
@@ -648,5 +649,43 @@ describe('seasonalRatio', () => {
 
   it('refuses a label with no seasonal term, which is a broken release', () => {
     expect(() => seasonalRatio(labelled([term('M2', 1)]))).toThrow(/no seasonal term/)
+  })
+})
+
+describe('the gauges tide stations ask for live readings', () => {
+  // Nothing here names a station or a source: the list is Stillwell's, refreshed by pull request, and a gauge
+  // or a source Stillwell retires or adds must not fail one.
+  const stations = loadCatalogue().filter((s): s is BundledStation => s.source === 'bundled' && s.kind === 'tide')
+  const withGauge = stations.filter((s) => s.gauge)
+  const listed = gaugeList.gauges as Record<string, { gauge: string; datum: string }>
+
+  it('names one only from the list, on the station\'s own chart datum', () => {
+    // The page asks nothing without one, so a catalogue that stopped naming them would pass every other check.
+    // Nearly every station the list could serve is named one; the few that aren't lack the datum's offset.
+    const could = stations.filter((s) => listed[s.id]?.datum === s.chartDatum && !s.tideReduction && !s.chs)
+    expect(could.length).toBeGreaterThan(0)
+    expect(withGauge.length / could.length).toBeGreaterThan(0.9)
+    for (const s of withGauge) {
+      expect(listed[s.id], s.id).toBeDefined()
+      expect(listed[s.id].gauge, s.id).toBe(s.gauge)
+      expect(listed[s.id].datum, s.id).toBe(s.chartDatum)
+    }
+  })
+
+  it('names none for a subordinate station or a merged Canadian port', () => {
+    expect(withGauge.filter((s) => s.tideReduction || s.chs).map((s) => s.id)).toEqual([])
+  })
+
+  it('names none where the heights are not really above the chart datum they name', () => {
+    // A record without the offset is drawn about mean sea level, so a gauge's levels beside it would sit a
+    // constant distance off.
+    const [id, { gauge, datum }] = Object.entries(listed).find(([, g]) => g.datum !== 'MSL')!
+    const record = (datums: Record<string, number>) => ({ chart_datum: datum, datums })
+    expect(gaugeFor(id, record({ MSL: 2, [datum]: 0 }), false)).toEqual({ gauge })
+    expect(gaugeFor(id, record({ MSL: 2 }), false)).toEqual({})
+    expect(gaugeFor(id, record({ [datum]: 0 }), false)).toEqual({})
+    expect(gaugeFor(id, { chart_datum: 'ELSEWHERE', datums: { MSL: 2, ELSEWHERE: 0 } }, false)).toEqual({})
+    expect(gaugeFor(id, record({ MSL: 2, [datum]: 0 }), true)).toEqual({})
+    expect(gaugeFor('nobody/knows', record({ MSL: 2, [datum]: 0 }), false)).toEqual({})
   })
 })

@@ -163,7 +163,7 @@ describe('refinedCredit', () => {
     const privacy = readFileSync('src/content/privacy.md', 'utf8')
     expect(privacy).toContain('api.openwaters.io')
     expect(privacy).toContain('https://openwaters.io/privacy')
-    const section = privacy.slice(privacy.indexOf('### Water levels on NOAA station pages'))
+    const section = privacy.slice(privacy.indexOf('### Water levels on station pages with a gauge'))
     expect(section.length, 'the policy has the section').toBeLessThan(privacy.length)
     // Up to the policy's next section.
     const text = section.slice(0, section.indexOf('\n## '))
@@ -173,7 +173,7 @@ describe('refinedCredit', () => {
     expect(text).toContain('also covers the hour before the last one')
     // What that service keeps and counts is its own policy's to say.
     expect(text).not.toMatch(/\b\d+ days\b|seven days|rate limit/)
-    // The rule is NOAA's stations, wherever they are, gauge or not.
+    // The rule is a station with a gauge the service carries, wherever it is.
     expect(text).not.toMatch(/United States tide station that has/)
     expect(privacy).not.toContain('Opening a United States tide station page that has a gauge')
   })

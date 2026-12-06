@@ -30,7 +30,7 @@ npm run deploy  # build, then wrangler deploy with nitro's generated config
 | `src/components/` | Presentational React. No data fetching. |
 | `src/content/` | Markdown rendered as pages: support, privacy, accuracy, the comparisons and OpenCPN. `passes/` holds the CHS pass guides, one per station id. |
 | `src/styles.css` | Colour tokens. Components reference these, never a literal hex. |
-| `src/data/` | Bundled harmonic constituents for Deception Pass, the fixture `currents.test.ts` checks `predict.ts` against, and NOAA's saved high-tide predictions for the king tide pages. |
+| `src/data/` | Bundled harmonic constituents for Deception Pass, the fixture `currents.test.ts` checks `predict.ts` against, NOAA's saved high-tide predictions for the king tide pages, and `stillwell-gauges.json`, the gauge each tide station's page asks Stillwell for. |
 | `wrangler.jsonc` | Worker *source* config. Not the deployable one — see the gotchas. |
 
 ## Shared station preview
@@ -72,7 +72,7 @@ Production station pages draw their day chart with the same `TideScrubber` and `
 
 ### Live readings
 
-A tide station's strip can also draw what its gauge measured, as the package's `live` readings. A Canadian port's come from DFO and a NOAA station's from Stillwell, Open Waters' own water levels service; `liveSource` in `StationPage.tsx` picks the source and `src/lib/live-source.ts` holds both.
+A tide station's strip can also draw what its gauge measured, as the package's `live` readings. A Canadian port's come from DFO, and those of a station with a gauge Stillwell carries come from Stillwell, Open Waters' own water levels service; `liveSource` in `StationPage.tsx` picks the source and `src/lib/live-source.ts` holds both.
 
 The readings draw as a white line behind now, in front of the prediction, which the headline and the dot read first. The legend under the strip names the reading dot's two colours, blue on live readings and white on predictions, and the readings' credit sits under Station facts, joining the CHS credit at a Canadian port. `src/lib/use-live-readings.ts` fetches them in the reader's browser, `src/lib/live-plan.ts` decides what to ask for, and `liveSource` in `StationPage.tsx` decides whether the page may ask at all.
 
@@ -90,10 +90,11 @@ For DFO's, at a Canadian port:
 - Pressing Cancel on any DFO request stops live readings for the visit, including one already waiting in the queue. Only a CHS-only page's own button for loading the predictions again lifts that.
 - DFO answers a headless browser with a 500. A browser check of these pages must fulfil `api-iwls.dfo-mpo.gc.ca` requests itself, from plain HTTP with a descriptive User-Agent, and no test may call DFO.
 
-For Stillwell's, at a NOAA station:
+For Stillwell's, at a station with a gauge it carries:
 
-- A NOAA tide station that predicts from its own constituents asks Stillwell for `coops/<its NOAA number>` (`stillwellGauge` in `src/lib/stillwell.ts`). A subordinate station doesn't: its gauge is another station's.
-- Stillwell's answer is used only on the station's own chart datum from the gauge's own frame. Anything else would draw as a constant gap that isn't in the water, so the page then shows no live readings, as it does for a station Stillwell has no gauge for.
+- A station asks Stillwell only if the catalogue named a gauge for it (`gauge` on the station, read by `stillwellGauge`). `tools/fetch-stillwell-gauges.mjs` writes the list, `src/data/stillwell-gauges.json`, from Stillwell's published station file by the rule in `src/lib/stillwell-gauges.ts`: live, active, holding values within the last month (its archive trails what its API serves), usable commercially, reporting fast enough for the strip, with levels in the gauge's own frame. The tool refuses a fresh list that has lost a large share of the gauges in the committed one, or most of one source's, and fails, leaving the committed list as it was. When the loss is real, run it with `--accept` and commit the list. The catalogue names a gauge only on the station's own chart datum and only where the record carries that datum's offset, and none for a subordinate station or a merged Canadian port. A page with no gauge makes no request.
+- Every build uses the committed list. The Gauges workflow (`.github/workflows/gauges.yml`) runs the tool each night and, when the list comes out different, proposes it as a pull request on the `gauges/refresh` branch, after `tools/check-stillwell-gauges.mjs` has confirmed the file is a list of gauges and nothing else. A pull request opened by a workflow starts no checks, so close and reopen it to run them before merging. A later run replaces the proposal when the list has changed again, and closes it when the list is back to the committed one. A failed Gauges run means Stillwell couldn't be read or the list lost too much to be trusted. The list stays on the server: `bundle-size.test.ts` would fail if it reached the client.
+- Stillwell's answer is used only when it names this tide station as the gauge's, on the station's own chart datum from the gauge's own frame. Anything else would draw as a constant gap that isn't in the water, so the page then shows no live readings, as it does for a station Stillwell has no gauge for.
 - Stillwell's readings are often older than the strip's own reach when they arrive, so the strip is given `STILLWELL_REACH_MS` as their `liveReach`. Until it runs out, the headline at now is the prediction plus the newest gap measured. DFO's readings get no longer reach.
 - Readings reach Stillwell late, so each refresh looks back `STILLWELL_LATE_MS` over what it asked before (a source's `overlap` in `live-source.ts`). `copy.test.ts` fails if the privacy policy says another length of time.
 - Stillwell's requests go to our own API, skip the DFO queue and have no Cancel. Their readings are drawn against the computed curve across the whole strip.

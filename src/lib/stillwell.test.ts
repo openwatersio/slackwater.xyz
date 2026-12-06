@@ -10,9 +10,10 @@ const seattle: BundledStation = {
   id: 'noaa/9447130', kind: 'tide', slug: 'seattle', name: 'Seattle',
   path: '/tides/us/wa/seattle/',
   latitude: 47.6, longitude: -122.34, timezone: 'America/Los_Angeles',
-  source: 'bundled', chartDatum: 'MLLW',
+  source: 'bundled', chartDatum: 'MLLW', gauge: 'coops/9447130',
   constituents: [{ name: 'M2', amplitude: 3.487, phase: 10.8 }],
 }
+const SEATTLE = { gauge: 'coops/9447130', tideStation: 'noaa/9447130', chartDatum: 'MLLW' }
 const FROM = new Date(fixture.asked.start)
 const TO = new Date(fixture.asked.end)
 
@@ -26,21 +27,17 @@ function replay(body: unknown = fixture, status = 200) {
 }
 
 describe('stillwellGauge', () => {
-  it("names NOAA's own gauge for a NOAA station that predicts from its own constituents", () => {
+  it('is the gauge the catalogue named for the station', () => {
     expect(stillwellGauge(seattle)).toBe('coops/9447130')
+    expect(stillwellGauge({ ...seattle, id: 'kartverket/OSL', chartDatum: 'CD', gauge: 'kartverket/OSL' })).toBe('kartverket/OSL')
   })
 
-  it('names none for a station whose gauge is another station\'s, or that has no gauge of this kind', () => {
+  it('names none for a station the catalogue named none for, or that could not check an answer', () => {
     const not: Station[] = [
-      // A subordinate: its heights are offsets from a reference station's.
-      { ...seattle, constituents: [], tideReduction: { referenceId: 'noaa/9447130' } as BundledStation['tideReduction'] },
+      { ...seattle, gauge: undefined },
       { ...seattle, kind: 'current' },
-      { ...seattle, id: 'ticon/seattle-9447130-usa-noaa' },
-      // A merged Canadian port asks DFO.
-      { ...seattle, chs: { id: 'chs-somewhere' } },
       // With no chart datum named, there is nothing to check Stillwell's answer against.
       { ...seattle, chartDatum: undefined },
-      { ...seattle, id: 'noaa/' },
     ]
     for (const station of not) expect(stillwellGauge(station), station.id).toBeUndefined()
   })
@@ -55,13 +52,13 @@ describe('STILLWELL_REACH_MS', () => {
 
 describe('fetchStillwellLevels', () => {
   const ask = (fetcher: typeof fetch, signal?: AbortSignal) =>
-    fetchStillwellLevels('coops/9447130', 'MLLW', FROM, TO, fetcher, signal)
+    fetchStillwellLevels({ gauge: 'coops/9447130', tideStation: 'noaa/9447130', chartDatum: 'MLLW' }, FROM, TO, fetcher, signal)
 
   it('asks once, for the gauge over the hours given, in feet', async () => {
     const { urls, fetcher } = replay()
     await ask(fetcher)
     expect(urls).toEqual([
-      `${STILLWELL}/stations/coops/9447130/levels?start=${FROM.toISOString()}&end=${TO.toISOString()}&units=feet`,
+      `${STILLWELL}/stations/coops/9447130/levels?start=${FROM.toISOString()}&end=${TO.toISOString()}&units=feet&step=raw`,
     ])
     expect(STILLWELL).toBe('https://api.openwaters.io/water-levels')
   })
@@ -69,7 +66,7 @@ describe('fetchStillwellLevels', () => {
   it('asks in whole minutes, and with no end for a span that runs to now, so readers share the API\'s cached answers', async () => {
     const now = Date.now()
     const { urls, fetcher } = replay()
-    await fetchStillwellLevels('coops/9447130', 'MLLW', new Date(now - 3_600_000 + 12_345), new Date(now - 500), fetcher)
+    await fetchStillwellLevels(SEATTLE, new Date(now - 3_600_000 + 12_345), new Date(now - 500), fetcher)
     const asked = new URL(urls[0])
     expect(asked.searchParams.has('end')).toBe(false)
     expect(new Date(asked.searchParams.get('start')!).getTime() % 60_000).toBe(0)
@@ -80,12 +77,13 @@ describe('fetchStillwellLevels', () => {
     const from = new Date(FROM.getTime() + 17_482)
     const to = new Date(FROM.getTime() + 30 * 60_000 + 17_482)
     const { urls, fetcher } = replay()
-    const got = await fetchStillwellLevels('coops/9447130', 'MLLW', from, to, fetcher)
+    const got = await fetchStillwellLevels(SEATTLE, from, to, fetcher)
     const asked = new URL(urls[0])
     expect(asked.searchParams.get('start')).toBe(FROM.toISOString())
     expect(asked.searchParams.get('end')).toBe(new Date(FROM.getTime() + 31 * 60_000).toISOString())
     if (typeof got === 'string') throw new Error(got)
-    expect(got.readings.every((p) => p.time >= from && p.time <= to)).toBe(true)
+    const minute = (t: number, up: boolean) => (up ? Math.ceil : Math.floor)(t / 60_000) * 60_000
+    expect(got.readings.every((p) => p.time.getTime() >= minute(from.getTime(), false) && p.time.getTime() <= minute(to.getTime(), true))).toBe(true)
     expect(got.readings.length).toBeGreaterThan(0)
   })
 
@@ -132,9 +130,19 @@ describe('fetchStillwellLevels', () => {
   it('says there is no gauge when Stillwell reports the station offline, so the page stops asking', async () => {
     // A gauge removed years ago is still a station Stillwell knows: it answers, with nothing and a status.
     expect(await ask(replay({ ...fixture, status: 'offline', levels: [] }).fetcher)).toBe('none')
-    // A gauge that is only behind is still asked.
-    const stale = await ask(replay({ ...fixture, status: 'stale' }).fetcher)
-    expect(typeof stale).toBe('object')
+  })
+
+  it('draws a gauge that is only running late, which Stillwell calls stale', async () => {
+    const got = await ask(replay({ ...fixture, status: 'stale' }).fetcher)
+    expect(typeof got === 'object' && got.readings.length).toBe(fixture.levels.length)
+  })
+
+  it('keeps a reading on the minute the span was rounded out to', async () => {
+    const from = new Date(FROM.getTime() + 20_000)
+    const got = await fetchStillwellLevels(SEATTLE, from, TO, replay().fetcher)
+    if (typeof got === 'string') throw new Error(got)
+    // The fixture's first reading is on the whole minute the request was rounded down to.
+    expect(got.readings[0].time.getTime()).toBe(FROM.getTime())
   })
 
   it('refuses readings that come with no credit, which may not be shown without one', async () => {
@@ -153,6 +161,14 @@ describe('fetchStillwellLevels', () => {
       throw new TypeError('Failed to fetch')
     }
     expect(await ask(broken)).toBe('failed')
+  })
+
+  it("refuses an answer for a gauge Stillwell now links to another tide station, whose prediction this isn't", async () => {
+    const moved = { ...fixture, station: { ...fixture.station, tide_station: 'noaa/9444090' } }
+    expect(await ask(replay(moved).fetcher)).toBe('mismatch')
+    // Unlinked is a move too; an answer that describes no station is only a bad answer.
+    expect(await ask(replay({ ...fixture, station: { ...fixture.station, tide_station: null } }).fetcher)).toBe('mismatch')
+    expect(await ask(replay({ ...fixture, station: undefined }).fetcher)).toBe('failed')
   })
 
   it('refuses an answer on another datum or frame, which would draw as a constant false gap', async () => {
@@ -179,7 +195,7 @@ describe('stillwellLive', () => {
 
   it('answers with the readings and reports whose they are', async () => {
     let lines: string[] | undefined
-    const source = stillwellLive('coops/9447130', 'MLLW', (l) => { lines = l }, replay().fetcher)
+    const source = stillwellLive(SEATTLE, (l) => { lines = l }, replay().fetcher)
     const got = await source.ask(span, signal)
     expect(Array.isArray(got) && got.length).toBe(fixture.levels.length)
     expect(lines).toEqual(fixture.attribution)
@@ -191,15 +207,15 @@ describe('stillwellLive', () => {
 
   it('treats a missing gauge and a mismatched answer alike: nothing to show, nothing more to ask', async () => {
     const lines: string[][] = []
-    const none = stillwellLive('coops/9447130', 'MLLW', (l) => lines.push(l), replay({}, 404).fetcher)
-    const off = stillwellLive('coops/9447130', 'MLLW', (l) => lines.push(l), replay({ ...fixture, datum: 'STND' }).fetcher)
+    const none = stillwellLive(SEATTLE, (l) => lines.push(l), replay({}, 404).fetcher)
+    const off = stillwellLive(SEATTLE, (l) => lines.push(l), replay({ ...fixture, datum: 'STND' }).fetcher)
     expect(await none.ask(span, signal)).toBe('none')
     expect(await off.ask(span, signal)).toBe('none')
     expect(lines).toEqual([])
   })
 
   it('passes a failure on, to be asked again', async () => {
-    const source = stillwellLive('coops/9447130', 'MLLW', () => {}, replay({}, 500).fetcher)
+    const source = stillwellLive(SEATTLE, () => {}, replay({}, 500).fetcher)
     expect(await source.ask(span, signal)).toBe('failed')
   })
 })
