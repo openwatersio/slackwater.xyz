@@ -90,7 +90,7 @@ For DFO's, at a Canadian port:
 - Pressing Cancel on any DFO request stops live readings for the visit, including one already waiting in the queue. Only a CHS-only page's own button for loading the predictions again lifts that.
 - DFO answers a headless browser with a 500. A browser check of these pages must fulfil `api-iwls.dfo-mpo.gc.ca` requests itself, from plain HTTP with a descriptive User-Agent, and no test may call DFO.
 
-A browse page marks each tide station whose page asks Stillwell, by the same `stillwellGauge`, with a dot and one line saying what the dot means. A Canadian port is never marked: whether DFO has a gauge for it is only known in the reader's browser.
+A browse page marks a tide station with a Stillwell gauge or a positive CHS availability check. The latter comes from the dated database snapshot and requires a public CHS station code. The mark means the gauge can supply readings when reporting. The station page checks the provider's response before drawing live readings.
 
 For Stillwell's, at a station with a gauge it carries:
 

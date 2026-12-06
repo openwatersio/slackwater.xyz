@@ -56,7 +56,7 @@ export interface StationRow {
   path: string
   name: string
   region?: string
-  /** The station's page asks a gauge for live readings. Only on a browse page's rows, and only when true, to keep them small. */
+  /** Live gauge expected when reporting. Only included on a browse row when true. */
   live?: true
 }
 
@@ -67,8 +67,13 @@ const toRow = (s: Pick<Station, 'slug' | 'path' | 'name' | 'region'>): StationRo
   ...(s.region ? { region: s.region } : {}),
 })
 
-/** A browse page's row: by the rule the station's own page asks by, so the two can't disagree. */
-const marked = (row: StationRow, s: Station): StationRow => (stillwellGauge(s) ? { ...row, live: true } : row)
+/** A tide listing can use the catalogue's gauge metadata before the browser asks the provider. */
+function marked(row: StationRow, station: Station): StationRow {
+  if (station.kind !== 'tide' || (station.source === 'chs' && station.derived)) return row
+  const chs = station.source === 'chs' ? station : station.chs
+  const chsAvailable = chs?.chsCode && chs.chsLive?.available === true
+  return stillwellGauge(station) || chsAvailable ? { ...row, live: true } : row
+}
 
 /**
  * The same row, headed by jurisdiction where the water does not name itself.
