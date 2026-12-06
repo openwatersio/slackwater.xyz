@@ -23,6 +23,9 @@ interface Record {
   region_code?: string
   source?: { name?: string }
   current?: { derived?: unknown }
+  legacy_id?: string
+  chs_station_code?: string
+  chs_live?: ChsStation['chsLive']
 }
 
 const db = await loadStations()
@@ -30,13 +33,11 @@ const db = await loadStations()
 /** The `source.name` the database gives every curated CHS record. */
 const CHS_SOURCE = 'Canadian Hydrographic Service'
 
-/**
- * A curated record is one the database owns rather than mirrors from a
- * provider, and the id shape says which: a provider row is `noaa/…` or
- * `ticon/…`, a curated one is a bare key (`chs-victoria`, `noaa-boundary-pass`).
- * The same rule `isBuildable` in catalogue.ts reads the other way round.
- */
-const curatedRecords = (db.all as unknown as Record[]).filter((s) => !s.id.includes('/'))
+// CHS identity records are classified by source. Bare ids also include the
+// curated NOAA side of Boundary Pass on older and current database releases.
+const curatedRecords = (db.all as unknown as Record[]).filter(
+  (s) => s.source?.name === CHS_SOURCE || !s.id.includes('/'),
+)
 
 export interface Curated {
   name: string
@@ -117,6 +118,9 @@ function chsStation(s: Record): ChsStation | undefined {
   const state = code.startsWith('CA-') ? code.slice(3) : undefined
   return {
     id: s.id, kind, slug, path, source: 'chs',
+    ...(s.legacy_id ? { legacyId: s.legacy_id } : {}),
+    ...(s.chs_station_code ? { chsCode: s.chs_station_code } : {}),
+    ...(s.chs_live ? { chsLive: s.chs_live } : {}),
     name: s.name,
     ...(region ? { region } : {}),
     // Every CHS station is Canadian by definition of the provider.

@@ -41,6 +41,7 @@ export const TOLERANCE_KM = 3
 /** The fields of an IWLS `/stations` record this module reads. */
 export interface IwlsStation {
   id: string
+  code?: string
   latitude: number
   longitude: number
   officialName: string
@@ -52,7 +53,7 @@ export interface IwlsStation {
 
 /**
  * DFO's own station for a port and whether it has a gauge. Held in memory for
- * one page view and never shipped: the page still resolves by position.
+ * one page view. Its opaque IWLS identifier is resolved from the public code.
  */
 export interface IwlsPort {
   id: string
@@ -62,12 +63,8 @@ export interface IwlsPort {
 /**
  * The provider's station for a curated position, or nothing.
  *
- * Resolution by position is the posture, not an optimisation: the IWLS station
- * id is provider-minted, so it is never bundled and is looked up fresh from
- * `/stations` each time. Past the tolerance this returns undefined rather than
- * the nearest candidate — a station 47 km away has a real curve for real
- * water, and drawing it under this page's name is the worst failure available
- * here.
+ * For database releases without public codes, match within the tolerance.
+ * A distant result could draw another station's predictions under this name.
  */
 export function nearestStation(
   stations: IwlsStation[],
@@ -84,6 +81,21 @@ export function nearestStation(
     }
   }
   return bestKm <= TOLERANCE_KM ? best : undefined
+}
+
+type ChsTarget = { latitude: number; longitude: number; chsCode?: string }
+
+async function resolveStation(
+  station: ChsTarget,
+  series: 'wlp' | 'wcsp1',
+  get: (url: string) => Promise<IwlsStation[]>,
+): Promise<IwlsStation | undefined> {
+  if (station.chsCode !== undefined) {
+    const stations = await get(`${BASE}/stations?code=${encodeURIComponent(station.chsCode)}`)
+    return stations.find((s) => s.code === station.chsCode && s.timeSeries?.some((row) => row.code === series))
+  }
+  const stations = await get(`${BASE}/stations?time-series-code=${series}`)
+  return nearestStation(stations, station.latitude, station.longitude)
 }
 
 /** One point of a time series: `{ eventDate, value }` is IWLS's shape everywhere. */
@@ -193,16 +205,14 @@ const BASE = 'https://api-iwls.dfo-mpo.gc.ca/api/v1'
  * exactly on the first of them for no gain a reader would notice — the whole
  * exchange is about 57 KB.
  *
- * `/stations` is filtered to the stations serving `wcsp1`, which is 31 KB and
- * thirty records rather than the 832 KB of the unfiltered list. The filter is
- * a series code — the same one the data request has to name anyway — and not a
- * provider-minted station identifier, so nothing about the omission changes.
+ * The public station code selects the IWLS record for this gate, while the
+ * series check keeps a current lookup separate from tide predictions.
  *
  * `fetcher` is injected so the test can replay a recorded day; production
  * passes nothing and gets the browser's own `fetch`.
  */
 export async function fetchGateCurrent(
-  station: { latitude: number; longitude: number },
+  station: ChsTarget,
   start: Date,
   hours: number,
   fetcher: typeof fetch = fetch,
@@ -213,8 +223,7 @@ export async function fetchGateCurrent(
     return res.json()
   }
 
-  const stations: IwlsStation[] = await get(`${BASE}/stations?time-series-code=wcsp1`)
-  const match = nearestStation(stations, station.latitude, station.longitude)
+  const match = await resolveStation(station, 'wcsp1', get)
   if (!match) {
     throw new Error(
       'There is no Canadian Hydrographic Service current station at this gate, ' +
@@ -258,16 +267,8 @@ const readable = (p: IwlsPoint) =>
 /**
  * One port's day of tide heights, fetched from DFO by the reader's own browser.
  *
- * Three requests, not the gates' four: there is no flood axis to look up, so
- * `/metadata` is never asked for. `/stations` is filtered to the stations
- * serving `wlp` — 1,149 of them, 82 KB gzipped, against the gates' 3.8 KB.
- * That is the price of resolving by position instead of shipping a
- * provider-minted station id, and it is the posture rather than an oversight.
- * IWLS answers `cache-control: no-store`, so it is paid per page view; there
- * is no narrower query — `code` is the only other filter IWLS honours and it
- * takes the station number we deliberately do not carry. An unrecognised
- * parameter is IGNORED rather than rejected, so a `bbox` or `name` that looks
- * like it worked silently returns all 1,575 stations.
+ * The public station code selects the IWLS record for this port. The
+ * browser uses the returned IWLS identifier for heights and turning points.
  *
  * FEET, not metres. DFO publishes heights in metres on chart datum; the site
  * speaks feet, and the conversion happens here, at the boundary where provider
@@ -283,7 +284,7 @@ const readable = (p: IwlsPoint) =>
  * — never send `resolution` with an event series.
  */
 export async function fetchPortTides(
-  station: { latitude: number; longitude: number },
+  station: ChsTarget,
   start: Date,
   hours: number,
   fetcher: typeof fetch = fetch,
@@ -294,8 +295,7 @@ export async function fetchPortTides(
     return res.json()
   }
 
-  const stations: IwlsStation[] = await get(`${BASE}/stations?time-series-code=wlp`)
-  const match = nearestStation(stations, station.latitude, station.longitude)
+  const match = await resolveStation(station, 'wlp', get)
   if (!match) {
     throw new Error(
       'There is no Canadian Hydrographic Service tide station at this port, ' +

@@ -56,7 +56,7 @@ export function createLocalDataSource(
       pending.catch(() => records.delete(key))
     }
     const item = await pending
-    if (item.kind !== kind || item.station.id !== id || item.metadata.license.commercial_use !== true)
+    if (item.kind !== kind || (item.station.id !== id && item.station.legacyId !== id) || item.metadata.license.commercial_use !== true)
       throw new Error('Station is not available in the commercial catalogue.')
     return item
   }

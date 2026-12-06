@@ -265,6 +265,20 @@ describe('fetchPortTides', () => {
     return { urls, fetcher }
   }
 
+  it('requests the public station code and uses the matching IWLS record', async () => {
+    const { urls, fetcher } = replay(VICTORIA)
+    const { port } = await fetchPortTides({ latitude: 0, longitude: 0, chsCode: '07120' }, START, 24, fetcher)
+    expect(new URL(urls[0]).searchParams).toEqual(new URLSearchParams({ code: '07120' }))
+    expect(port.id).toBe(VICTORIA.id)
+  })
+
+  it('refuses to substitute a nearby port when the public station code is absent', async () => {
+    const { urls, fetcher } = replay(VICTORIA)
+    await expect(fetchPortTides({ ...VICTORIA_POSITION, chsCode: '00000' }, START, 24, fetcher))
+      .rejects.toThrow('There is no Canadian Hydrographic Service tide station at this port')
+    expect(urls).toHaveLength(1)
+  })
+
   it("quotes DFO's published high and low in FEET, not the metres it sent", async () => {
     // The whole point. DFO publishes Victoria's high for this day as 2.544 m
     // and its low as 1.065 m. Rendered as "2.5" and "1.1" beside a "ft" label

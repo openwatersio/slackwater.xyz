@@ -34,5 +34,5 @@ const index = (() => {
 })()
 
 export function stationRoute(kind: Kind, id: string): Route | undefined {
-  return index().get(`${kind}/${id}`)
+  return index().get(`${kind}/${db.byId(id)?.id ?? id}`)
 }

@@ -12,21 +12,6 @@ import gaugeList from '#/data/stillwell-gauges.json' with { type: 'json' }
 const db = await loadStations()
 
 /**
- * A station is buildable when a provider row ships its constituents, which the
- * id shape tells us: `noaa/…` and `ticon/…` are provider rows, while a bare
- * key (`chs-victoria`, `noaa-boundary-pass`) is identity the database curates
- * and carries no constituents for.
- *
- * Filtering on the id shape rather than a `chs-` prefix is what makes this one
- * rule instead of a rule plus an exception: `noaa-boundary-pass` is curated
- * despite its name, and a prefix test silently lets it through to a throw.
- * Curated Canadian stations reach the corpus through `chsStations` instead.
- */
-export function isBuildable(id: string): boolean {
-  return id.includes('/')
-}
-
-/**
  * Every station id the database's quality pass accepts.
  *
  * `db.accepted` is the database's own accepted list — `db.all.filter(qualityFilter)` —
@@ -60,6 +45,7 @@ if (!ACCEPTED.size) throw new Error('catalogue: the station database ships no qu
  * no constituents and no reduction, so they have nothing to predict from.
  */
 function publishable(r: Record<string, unknown>): boolean {
+  if ((r.source as { name?: string } | undefined)?.name === 'Canadian Hydrographic Service') return false
   const license = r.license as { commercial_use?: boolean } | undefined
   if (!license) throw new Error(`catalogue: no licence on ${String(r.id)}`)
   const harmonic = ((r.harmonic_constituents ?? []) as unknown[]).length > 0
@@ -280,6 +266,9 @@ function currentReduction(
   return reduction
 }
 
+// A released database with live metadata owns its gauge list, including absent links.
+const DATABASE_LIVE_METADATA = db.all.some((s) => 'chs_station_code' in s || 'stillwell_gauge' in s)
+
 const GAUGES: Record<string, { gauge: string; datum: string }> = gaugeList.gauges
 
 /**
@@ -293,11 +282,14 @@ const GAUGES: Record<string, { gauge: string; datum: string }> = gaugeList.gauge
  * nor for a merged Canadian port, which asks DFO.
  */
 export function gaugeFor(id: string, r: Record<string, unknown>, elsewhere: boolean): { gauge?: string } {
-  const listed = GAUGES[id]
+  const listed = DATABASE_LIVE_METADATA ? undefined : GAUGES[id]
   const chartDatum = String(r.chart_datum ?? '')
   const datums = r.datums as Record<string, number> | undefined
   const onDatum = Boolean(chartDatum) && datums?.MSL != null && datums[chartDatum] != null
-  return !elsewhere && listed && onDatum && listed.datum === chartDatum ? { gauge: listed.gauge } : {}
+  const gauge = typeof r.stillwell_gauge === 'string'
+    ? r.stillwell_gauge
+    : listed?.datum === chartDatum ? listed.gauge : undefined
+  return !elsewhere && onDatum && gauge ? { gauge } : {}
 }
 
 /**
@@ -360,7 +352,6 @@ export function loadCatalogue(): Station[] {
     // rather than by agreement between two tables.
     for (const { slug, path, stationIds } of db.stationRoutes(kind)) {
       for (const id of stationIds) {
-        if (!isBuildable(id)) continue
         const r = record(id)
         // A routed id with no record is a broken database, not a station to
         // skip: the route index and the records disagree about what exists.
@@ -396,7 +387,9 @@ export function loadCatalogue(): Station[] {
           ...(r.continent ? { continent: String(r.continent) } : {}),
           ...(twin?.state ?? state ? { state: twin?.state ?? state } : {}),
           // A derived gate has no CHS station to ask, so it carries no layer.
-          ...(twin && !twin.derived ? { chs: { id: twin.id } } : {}),
+          ...(twin && !twin.derived
+            ? { chs: { id: twin.id, ...(twin.chsCode ? { chsCode: twin.chsCode } : {}), ...(twin.chsLive ? { chsLive: twin.chsLive } : {}) } }
+            : {}),
           ...(kind === 'tide'
             ? {
                 constituents: subordinate ? [] : constituents.map((c) => ({ ...c, amplitude: c.amplitude * FEET_PER_METRE })),
@@ -464,7 +457,7 @@ export function loadWithheld(): Map<string, string> {
       // verdict: the CHS identity publishes on its own when the row is rejected.
       if (chs.has(slug)) continue
       const rows = stationIds.filter((id) => {
-        const r = isBuildable(id) ? record(id) : undefined
+        const r = record(id)
         return r && publishable(r)
       })
       // A route with nothing publishable on it never had a page to withhold —
