@@ -139,46 +139,37 @@ export function turnKind(turn: { high: boolean } | { kind: string }): TurnKind {
 }
 
 /*
- * The seam constants below come from one measurement, replayed on 28
- * November 2026 using DFO's `wlp` (at FIFTEEN_MINUTES) and `wlp-hilo`.
- * `fetchPortTides` and `fetchRefinement` replayed 2,970 port-days from
- * 20 November to 4 December 2026, one spring-neap cycle. DFO had no paired
- * prediction series for Port Saint-François. The replay measured
- * the step between DFO's curve and the computed curve at both ends of DFO's
- * hours, the time from each DFO turn to the nearest computed turn of its
- * kind, and the fast-water marks the ease would make.
+ * The latest seam replay ran on 6 December 2026 against DFO's
+ * 15-minute and high/low predictions for 7 to 21 December. It covered
+ * 2,985 port-days, with no paired series for Port Saint-François.
+ * It measured the height step at both ends of DFO's hours, the time
+ * between same-kind turns, and fast-water marks introduced by easing.
  *
- * It is one late-November sample. The rivers' freshet (the Fraser, the St
- * Lawrence) and the perigean springs of other months were not in it,
- * and either could widen the steps or the timing. `node
- * tools/measure-chs-seam.mjs` repeats it for any window, and
- * `catalogue.test.ts` fails when the merged ports it was made on change.
+ * The December sample covers one spring-neap cycle. Spring river flow
+ * and perigean springs at other times could change the results.
+ * `node tools/measure-chs-seam.mjs` repeats the replay for any window.
+ * `catalogue.test.ts` flags changes to the prediction inputs.
  */
 
 /**
  * How near a CHS turn a computed turn of the same kind must be to count as
  * the same high, low, slack or maximum.
  *
- * In the measurement, the computed twin of a DFO turn lies a median 4.5
- * minutes from it, within 34 minutes for 95% of turns and 71 minutes for
- * 99%; the few beyond two hours are turns one model has and the other
- * doesn't. Two DFO turns of one kind are never closer than about 2.6 hours,
- * so 75 minutes takes in 99% of twins and stays under half the gap between
- * two real turns. Measured on tide ports, the only kind merged so far; a
- * merged gate's slacks, which a weak reversal can put closer together, would
- * need their own measurement (`catalogue.test.ts` fails if one is merged).
+ * The measured differences were 5 minutes at the median, 39 minutes
+ * at the 95th percentile, and 84 minutes at the 99th. The nearest
+ * same-kind CHS turns were 177 minutes apart, so 75 minutes stays below
+ * half that gap. This was measured for tide ports. A merged current
+ * station would need a separate measurement for closer slacks.
  */
 export const SEAM_TWIN_MS = 75 * 60_000
 
 /**
  * How far either side of CHS's day the computed curve is eased onto it.
  *
- * In the measurement the two curves differ at an edge by a median 0.3 ft,
- * 1.6 ft at the 95th percentile and 2.6 ft at the 99th, by datum and by
- * model; a bare step would draw the whole difference across one sample. The
- * ease spreads it under `SEAM_FAST_MPH` (see `easeFor`), and twelve hours
- * gives the curve time to absorb the step. Ten of 2,970 port-days ran too
- * fast to absorb the step over that window.
+ * The two curves differed by 0.3 ft at the median edge, 1.8 ft at
+ * the 95th percentile, and 3.0 ft at the 99th. The twelve-hour ramp
+ * had too little room under the fast-water threshold on 99 of 2,985
+ * measured port-days. Those days kept their computed curve.
  */
 export const SEAM_RAMP_MS = 12 * 3600_000
 
@@ -186,14 +177,9 @@ export const SEAM_RAMP_MS = 12 * 3600_000
  * The rate, in metres an hour, at which the strip marks fast water: the
  * package's `FAST_RATE`.
  *
- * The ease must never make a mark of its own. A plain cosine ease added its
- * slope wherever it fell, and in the measurement that pushed computed water
- * running at 0.53–0.60 m an hour past this line on about 1% of port-days, at
- * up to 0.76 m an hour, mostly in the St Lawrence and the Strait of Georgia.
- * So the ease
- * spends only nine tenths of the room the computed curve leaves under this
- * rate at each moment, and none where it already runs faster: computed water
- * under it stays under it, and fast water stays as fast as computed.
+ * The strip marks fast water from differences across neighboring
+ * samples, so the ease reserves room across the full rate window.
+ * The December replay found no fast-water marks made by the ease.
  */
 export const SEAM_FAST_MPH = 0.6
 
@@ -210,22 +196,27 @@ export const SEAM_FAST_MPH = 0.6
 function easeFor(station: BundledStation, edge: Date, side: 'before' | 'after', step: number): ((t: number) => number) | undefined {
   if (step === 0) return () => 0
   const from = side === 'before' ? new Date(edge.getTime() - SEAM_RAMP_MS) : edge
-  const grid = predictSeries(station, from, SEAM_RAMP_MS / 3600_000, 600)
+  const intervalSeconds = 300
+  // A displayed central rate spans two 10-minute samples. Pad both ends
+  // because its window can overlap the ramp even past the first or last point.
+  const rateWindow = 4
+  const padding = rateWindow * intervalSeconds * 1000
+  const padded = predictSeries(station, new Date(+from - padding), (SEAM_RAMP_MS + 2 * padding) / 3600_000, intervalSeconds)
+  const grid = padded.slice(rateWindow, -rateWindow)
   if (grid.length < 3) return undefined
-  const hours = (a: Sample, b: Sample) => (b.time.getTime() - a.time.getTime()) / 3600_000
-  // Room under the line at each sample, in metres an hour, from the curve's own rate.
-  const room = grid.map((_, i) => {
-    const a = grid[Math.max(0, i - 1)]
-    const b = grid[Math.min(grid.length - 1, i + 1)]
-    const rate = Math.abs((b.level - a.level) / FEET_PER_METRE / hours(a, b))
-    return 0.9 * Math.max(0, SEAM_FAST_MPH - rate)
+  const intervalHours = intervalSeconds / 3600
+  const rates = padded.slice(1).map((b, i) => Math.abs(b.level - padded[i].level) / FEET_PER_METRE / intervalHours)
+  // The steepest computed segment in any rate window that touches this
+  // interval bounds the extra slope the ease can spend here.
+  const room = grid.slice(1).map((_, i) => {
+    const steepest = Math.max(...rates.slice(i, i + 2 * rateWindow + 1))
+    return 0.9 * Math.max(0, SEAM_FAST_MPH - steepest) * intervalHours
   })
-  // Running room in metres, from the far end of the ramp toward the edge.
   const order = side === 'before' ? grid.map((_, i) => i) : grid.map((_, i) => grid.length - 1 - i)
   const total: number[] = new Array(grid.length).fill(0)
   for (let k = 1; k < order.length; k++) {
     const [i, j] = [order[k - 1], order[k]]
-    total[j] = total[i] + ((room[i] + room[j]) / 2) * Math.abs(hours(grid[i], grid[j]))
+    total[j] = total[i] + room[Math.min(i, j)]
   }
   const whole = total[side === 'before' ? grid.length - 1 : 0]
   if (whole < Math.abs(step) / FEET_PER_METRE) return undefined
@@ -243,11 +234,10 @@ function easeFor(station: BundledStation, edge: Date, side: 'before' | 'after', 
 /**
  * The largest step at an edge at which CHS's day is joined at all, in feet.
  *
- * Mill Bay was the only port that stepped by more than 3.4 ft. It exceeded
- * the 3.5 ft limit on nine days, with a maximum step of 8.1 ft. A day over
- * the limit keeps its computed curve and table, because easing a large step
- * would draw water neither source predicts. A port can join on later days
- * whose edges meet the limit.
+ * Four ports exceeded 3.5 ft on 16 days in the replay. Mill Bay had
+ * the largest step at 7.1 ft. A day over the limit keeps its computed
+ * curve and table, because easing a large step would draw water neither
+ * source predicts. A port can join on other days whose edges meet the limit.
  */
 export const SEAM_STEP_LIMIT_FT = 3.5
 

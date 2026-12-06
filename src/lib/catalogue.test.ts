@@ -18,8 +18,8 @@ describe('loadCatalogue', () => {
   const all = loadCatalogue()
 
   it('yields every predictable station the database routes and the quality pass accepts, plus the CHS gates and ports', () => {
-    expect(all.length).toBe(9510)
-    expect(all.filter((s) => s.kind === 'tide').length).toBe(6930)
+    expect(all.length).toBe(9511)
+    expect(all.filter((s) => s.kind === 'tide').length).toBe(6931)
     expect(all.filter((s) => s.kind === 'current').length).toBe(2580)
   })
 
@@ -212,7 +212,7 @@ describe('loadCatalogue', () => {
     // better than no curve, so the page is the provider's, and CHS's own
     // prediction is the refined layer the reader's browser fetches on top.
     const ports = all.filter((s) => s.kind === 'tide' && s.source === 'bundled' && s.chs)
-    expect(ports).toHaveLength(199)
+    expect(ports).toHaveLength(200)
     const slugs = new Set(ports.map((s) => s.slug))
     for (const slug of [
       'campbell-river', 'fulford-harbour', 'owen-bay', 'point-atkinson', 'port-alberni',
@@ -241,7 +241,7 @@ describe('loadCatalogue', () => {
     // no publishable provider row on its route gets a page that names it and
     // fetches CHS's day in the reader's browser.
     const ports = all.filter((s) => s.kind === 'tide' && s.source === 'chs')
-    expect(ports).toHaveLength(858)
+    expect(ports).toHaveLength(859)
     expect(ports.some((s) => s.slug === 'prince-rupert-grain')).toBe(true)
     // The bare registry record carries identity for the NOAA row on its route.
     expect(all.some((s) => s.id === 'noaa-boundary-pass')).toBe(false)
@@ -578,7 +578,7 @@ describe('chart datum', () => {
         'update the SEAM_* constants and their comments in src/lib/readings.ts, the ease wording in ' +
         "src/lib/copy.ts's refinedCredit, the seam sentence in src/content/privacy.md, and the Station strips " +
         'section of CONTRIBUTING.md. Then update this fingerprint.',
-    ).toBe('aabfc9dcf8c57156')
+    ).toBe('6e84cbb2853e2618')
   })
 
   it('puts Seattle low water above the datum a chart would quote', () => {

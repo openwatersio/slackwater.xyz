@@ -11,9 +11,9 @@
  * kind, the days not joined and why, the fast-water marks the ease makes,
  * and every port and day it skipped. It fails, after writing the summary,
  * when the run is partial: a port with no recorded answer, or a recorded day
- * the replay can't read.
+ * the replay can't read, or when easing creates a fast-water mark.
  */
-import { describe, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -33,7 +33,9 @@ async function merged() {
 
 describe.skipIf(!DIR)('the CHS seam measurement', () => {
   it.runIf(MODE === 'ports')('lists the merged tide ports', async () => {
-    const ports = (await merged()).map((s) => ({ id: s.id, path: s.path, latitude: s.latitude, longitude: s.longitude }))
+    const ports = (await merged()).map((s) => ({
+      id: s.id, path: s.path, latitude: s.latitude, longitude: s.longitude, chsCode: s.chs?.chsCode,
+    }))
     writeFileSync(join(DIR!, 'ports.json'), JSON.stringify(ports))
   })
 
@@ -60,7 +62,7 @@ describe.skipIf(!DIR)('the CHS seam measurement', () => {
     const easeMarks: { port: string; day: string; rate: number; ours: number }[] = []
     const refused: { port: string; day: string; why: 'step' | 'no room to ease' | 'no samples inside' }[] = []
     const skipped = {
-      /** No DFO station within the site's 3 km: the site shows these ports computed. */
+      /** No matching DFO station. The site shows these ports computed. */
       unmatched: [] as string[],
       /** Matched, but the tool recorded nothing: a partial run. */
       notRecorded: [] as string[],
@@ -72,7 +74,10 @@ describe.skipIf(!DIR)('the CHS seam measurement', () => {
     let unpairedTurns = 0
     let portDays = 0
     for (const station of await merged()) {
-      const match = nearestStation(stations, station.latitude, station.longitude)
+      const code = station.chs?.chsCode
+      const match = code
+        ? stations.find((s) => s.code === code && s.timeSeries?.some((row) => row.code === 'wlp'))
+        : nearestStation(stations, station.latitude, station.longitude)
       if (!match) {
         skipped.unmatched.push(station.path)
         continue
@@ -90,7 +95,10 @@ describe.skipIf(!DIR)('the CHS seam measurement', () => {
       // Serves the recorded series cut to each request's window, as IWLS would.
       const fetcher: typeof fetch = async (input) => {
         const url = new URL(String(input))
-        if (url.pathname.endsWith('/stations')) return { ok: true, json: async () => stations } as Response
+        if (url.pathname.endsWith('/stations')) {
+          const requested = url.searchParams.get('code')
+          return { ok: true, json: async () => requested ? stations.filter((s) => s.code === requested) : stations } as Response
+        }
         const series = recorded[url.searchParams.get('time-series-code')!] as { eventDate: string }[]
         const from = Date.parse(url.searchParams.get('from')!)
         const to = Date.parse(url.searchParams.get('to')!)
@@ -179,5 +187,6 @@ describe.skipIf(!DIR)('the CHS seam measurement', () => {
           'recorded days the replay could not read. See summary.json; record again before trusting the numbers.',
       )
     }
+    expect(summary.easeMadeFastWater.worst).toEqual([])
   })
 })
