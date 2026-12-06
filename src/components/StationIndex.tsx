@@ -112,6 +112,11 @@ export function StationIndex({
         </div>
       )}
       {places.length > 0 && <Places places={places} />}
+      {rows.some((r) => r.live) && (
+        <p data-live-key className="mt-10 -mb-6 text-sm text-sw-steel">
+          <span aria-hidden="true" className="sw-live" /> Live readings from a tide gauge
+        </p>
+      )}
       {/* Water labels a list rather than heading a section: Washington's
           page names 93 waters, and 93 headings say nothing about the
           page's structure. */}
@@ -182,6 +187,8 @@ function List({ rows }: { rows: StationRow[] }) {
           <a href={r.path} className="text-sw-paper/90 hover:text-sw-leaf">
             {r.name}
           </a>
+          {/* One short element a row: a state's page lists hundreds, against a size budget. */}
+          {r.live && <span data-live role="img" aria-label="live readings" className="sw-live" />}
         </li>
       ))}
     </ul>

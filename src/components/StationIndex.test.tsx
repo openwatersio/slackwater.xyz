@@ -18,6 +18,26 @@ const toRow = (s: { slug: string; name: string; path: string; region?: string; a
 const rowsFor = (kind: Kind) => loadCatalogue().filter((s) => s.kind === kind).map(toRow)
 
 describe('StationIndex', () => {
+  it('marks the stations that draw live readings, and says once what the mark means', () => {
+    const rows: StationRow[] = [
+      { slug: 'oslo', name: 'Oslo', path: '/tides/no/oslo/', live: true },
+      { slug: 'moss', name: 'Moss', path: '/tides/no/moss/' },
+    ]
+    const html = renderToStaticMarkup(<StationIndex kind="tide" rows={rows} />)
+    expect(html.match(/data-live(?!-)/g)).toHaveLength(1)
+    // The mark sits with Oslo's link and is named for a reader who can't see it.
+    const oslo = html.slice(html.indexOf('/tides/no/oslo/'), html.indexOf('/tides/no/moss/'))
+    expect(oslo).toContain('data-live')
+    expect(oslo).toContain('live readings')
+    expect(html.match(/data-live-key/g)).toHaveLength(1)
+  })
+
+  it('says nothing about live readings on a page with none', () => {
+    const html = renderToStaticMarkup(<StationIndex kind="current" rows={[{ slug: 'x', name: 'X', path: '/currents/x/' }]} />)
+    expect(html).not.toContain('data-live')
+    expect(html).not.toMatch(/live readings/i)
+  })
+
   it('leads both station indexes with upcoming events before the directory', () => {
     for (const kind of ['tide', 'current'] as const) {
       const html = renderToStaticMarkup(<StationIndex kind={kind} rows={[{ slug: 'test', name: 'Test station', path: '/test/' }]} />)

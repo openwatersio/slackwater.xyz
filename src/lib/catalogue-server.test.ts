@@ -13,8 +13,19 @@ vi.mock('@tanstack/react-start', () => {
 })
 
 const { resolvePath } = await import('./catalogue-server')
+const { loadCatalogue } = await import('./catalogue')
 
 describe('resolvePath', () => {
+  it('marks in a listing exactly the stations whose pages ask a gauge for live readings', async () => {
+    const gauged = loadCatalogue().filter((s) => s.source === 'bundled' && s.kind === 'tide' && s.gauge)
+    const paths = new Set(gauged.map((s) => s.path))
+    // The page of whichever station comes first, so no place is named here.
+    const hit = await resolvePath({ data: { kind: 'tide', path: gauged[0].path.replace(/[^/]+\/$/, '') } })
+    if (hit?.page !== 'place') throw new Error(`expected a place page, got ${hit?.page}`)
+    expect(hit.index.rows.some((r) => r.live)).toBe(true)
+    for (const r of hit.index.rows) expect(Boolean(r.live), r.path).toBe(paths.has(r.path))
+  })
+
   it('answers the first station page of a cold isolate without ranking every station against every other', async () => {
     // The first station page a Worker isolate serves pays for everything the
     // catalogue builds lazily, all inside that one request. An all-pairs

@@ -55,13 +55,16 @@ export interface StationRow {
   path: string
   name: string
   region?: string
+  /** The station's page draws live gauge readings. Only set when true, to keep a page of rows small. */
+  live?: true
 }
 
-const toRow = (s: Pick<Station, 'slug' | 'path' | 'name' | 'region'>): StationRow => ({
+const toRow = (s: Pick<Station, 'slug' | 'path' | 'name' | 'region'> & { gauge?: string }): StationRow => ({
   slug: s.slug,
   path: s.path,
   name: s.name,
   ...(s.region ? { region: s.region } : {}),
+  ...(s.gauge ? { live: true as const } : {}),
 })
 
 /**
@@ -72,7 +75,7 @@ const toRow = (s: Pick<Station, 'slug' | 'path' | 'name' | 'region'>): StationRo
  * on a country page. A page already titled for one jurisdiction does not —
  * see the subdivision branch below.
  */
-const toAreaRow = (s: Pick<Station, 'slug' | 'path' | 'name' | 'region' | 'area'>): StationRow =>
+const toAreaRow = (s: Pick<Station, 'slug' | 'path' | 'name' | 'region' | 'area'> & { gauge?: string }): StationRow =>
   toRow({ ...s, region: s.region ?? s.area })
 
 const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name)
