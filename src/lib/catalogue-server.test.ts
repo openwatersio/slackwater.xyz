@@ -17,6 +17,22 @@ const { loadCatalogue } = await import('./catalogue')
 const { stillwellGauge } = await import('./stillwell')
 
 describe('resolvePath', () => {
+  it('lists Canada and Saint Pierre and Miquelon as separate places', async () => {
+    const directory = await resolvePath({ data: { kind: 'tide', path: '/tides/' } })
+    if (directory?.page !== 'place') throw new Error('expected the tide directory')
+    const canada = directory.index.places.filter((place) => place.name === 'Canada')
+    expect(canada.map((place) => place.href)).toEqual(['/tides/ca/'])
+    expect(directory.index.places.find((place) => place.href === '/tides/pm/')?.name).toBe('Saint Pierre and Miquelon')
+
+    const territory = await resolvePath({ data: { kind: 'tide', path: '/tides/pm/' } })
+    if (territory?.page !== 'place') throw new Error('expected the Saint Pierre and Miquelon directory')
+    expect(territory.index.title).toBe('Saint Pierre and Miquelon')
+
+    const station = await resolvePath({ data: { kind: 'tide', path: '/tides/pm/saint-pierre-et-miquelon/' } })
+    if (station?.page !== 'station') throw new Error('expected the Saint Pierre and Miquelon station')
+    expect(station.station.country).toBe('Saint Pierre and Miquelon')
+  })
+
   it('marks in the listings exactly the stations whose pages ask a gauge for live readings', async () => {
     const gauged = loadCatalogue().filter((s) => stillwellGauge(s))
     const paths = new Set(gauged.map((s) => s.path))

@@ -16,6 +16,7 @@ interface Record {
   name: string
   context?: string
   context_derived?: boolean
+  country?: string
   continent?: string
   latitude: number
   longitude: number
@@ -123,8 +124,7 @@ function chsStation(s: Record): ChsStation | undefined {
     ...(s.chs_live ? { chsLive: s.chs_live } : {}),
     name: s.name,
     ...(region ? { region } : {}),
-    // Every CHS station is Canadian by definition of the provider.
-    country: 'Canada',
+    country: s.country ?? 'Canada',
     ...(s.continent ? { continent: s.continent } : {}),
     ...(state ? { state } : {}),
     // Carried through so the page knows not to offer a curve it cannot
