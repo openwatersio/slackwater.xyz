@@ -13,8 +13,35 @@ vi.mock('@tanstack/react-start', () => {
 })
 
 const { resolvePath } = await import('./catalogue-server')
+const { loadCatalogue } = await import('./catalogue')
+const { stillwellGauge } = await import('./stillwell')
 
 describe('resolvePath', () => {
+  it('marks in the listings exactly the stations whose pages ask a gauge for live readings', async () => {
+    const gauged = loadCatalogue().filter((s) => stillwellGauge(s))
+    const paths = new Set(gauged.map((s) => s.path))
+    // Every page that lists one, so no place is named here and none is skipped.
+    const parents = new Set(gauged.map((s) => s.path.replace(/[^/]+\/$/, '')))
+    const seen = new Set<string>()
+    for (const path of parents) {
+      const hit = await resolvePath({ data: { kind: 'tide', path } })
+      if (hit?.page !== 'place') throw new Error(`expected a place page at ${path}, got ${hit?.page}`)
+      for (const r of hit.index.rows) {
+        expect(Boolean(r.live), r.path).toBe(paths.has(r.path))
+        if (r.live) seen.add(r.path)
+      }
+    }
+    expect(seen.size).toBe(paths.size)
+    expect(seen.size).toBeGreaterThan(0)
+  })
+
+  it('leaves the mark off the nearby rows of a station page, which never show it', async () => {
+    const gauged = loadCatalogue().find((s) => stillwellGauge(s))!
+    const hit = await resolvePath({ data: { kind: 'tide', path: gauged.path } })
+    if (hit?.page !== 'station') throw new Error(`expected a station page, got ${hit?.page}`)
+    expect(JSON.stringify(hit.nearby)).not.toContain('"live"')
+  })
+
   it('answers the first station page of a cold isolate without ranking every station against every other', async () => {
     // The first station page a Worker isolate serves pays for everything the
     // catalogue builds lazily, all inside that one request. An all-pairs

@@ -9,6 +9,7 @@ import type { Kind, Station } from './station'
 import { slackGuide, type SlackGuide } from './slack-guide'
 import { SERVER_NOW } from './use-live-now'
 import type { StationsSearchParams } from '@slackwater/react'
+import { stillwellGauge } from './stillwell'
 
 /**
  * The only way a route may reach the catalogue.
@@ -55,6 +56,8 @@ export interface StationRow {
   path: string
   name: string
   region?: string
+  /** The station's page asks a gauge for live readings. Only on a browse page's rows, and only when true, to keep them small. */
+  live?: true
 }
 
 const toRow = (s: Pick<Station, 'slug' | 'path' | 'name' | 'region'>): StationRow => ({
@@ -63,6 +66,9 @@ const toRow = (s: Pick<Station, 'slug' | 'path' | 'name' | 'region'>): StationRo
   name: s.name,
   ...(s.region ? { region: s.region } : {}),
 })
+
+/** A browse page's row: by the rule the station's own page asks by, so the two can't disagree. */
+const marked = (row: StationRow, s: Station): StationRow => (stillwellGauge(s) ? { ...row, live: true } : row)
 
 /**
  * The same row, headed by jurisdiction where the water does not name itself.
@@ -222,7 +228,7 @@ function placeIndex(kind: Kind, path: string): PlaceIndex | undefined {
     // carry the neighbouring one, which on a page titled "BC, Canada" reads as a
     // contradiction rather than a heading. `area` is dropped there for that
     // reason; `region` is the water and stays.
-    rows: below.stations.map(subdivision ? toRow : toAreaRow).sort(byName),
+    rows: below.stations.map((s) => marked((subdivision ? toRow : toAreaRow)(s), s)).sort(byName),
     count: root ? stationsOfKind(kind).length : place!.count,
   }
 }

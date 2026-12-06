@@ -90,6 +90,8 @@ For DFO's, at a Canadian port:
 - Pressing Cancel on any DFO request stops live readings for the visit, including one already waiting in the queue. Only a CHS-only page's own button for loading the predictions again lifts that.
 - DFO answers a headless browser with a 500. A browser check of these pages must fulfil `api-iwls.dfo-mpo.gc.ca` requests itself, from plain HTTP with a descriptive User-Agent, and no test may call DFO.
 
+A browse page marks each tide station whose page asks Stillwell, by the same `stillwellGauge`, with a dot and one line saying what the dot means. A Canadian port is never marked: whether DFO has a gauge for it is only known in the reader's browser.
+
 For Stillwell's, at a station with a gauge it carries:
 
 - A station asks Stillwell only if the catalogue named a gauge for it (`gauge` on the station, read by `stillwellGauge`). `tools/fetch-stillwell-gauges.mjs` writes the list, `src/data/stillwell-gauges.json`, from Stillwell's published station file by the rule in `src/lib/stillwell-gauges.ts`: live, active, holding values within the last month (its archive trails what its API serves), usable commercially, reporting fast enough for the strip, with levels in the gauge's own frame. The tool refuses a fresh list that has lost a large share of the gauges in the committed one, or most of one source's, and fails, leaving the committed list as it was. When the loss is real, run it with `--accept` and commit the list. The catalogue names a gauge only on the station's own chart datum and only where the record carries that datum's offset, and none for a subordinate station or a merged Canadian port. A page with no gauge makes no request.
