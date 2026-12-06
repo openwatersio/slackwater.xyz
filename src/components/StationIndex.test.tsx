@@ -25,10 +25,11 @@ describe('StationIndex', () => {
     ]
     const html = renderToStaticMarkup(<StationIndex kind="tide" rows={rows} />)
     expect(html.match(/data-live(?!-)/g)).toHaveLength(1)
-    // The mark sits with Oslo's link and is named for a reader who can't see it.
-    const oslo = html.slice(html.indexOf('/tides/no/oslo/'), html.indexOf('/tides/no/moss/'))
+    // The mark is inside Oslo's link, named for a reader who can't see it.
+    const oslo = /<a href="\/tides\/no\/oslo\/"[^>]*>(.*?)<\/a>/.exec(html)![1]
     expect(oslo).toContain('data-live')
     expect(oslo).toContain('live readings')
+    expect(/<a href="\/tides\/no\/moss\/"[^>]*>(.*?)<\/a>/.exec(html)![1]).toBe('Moss')
     expect(html.match(/data-live-key/g)).toHaveLength(1)
   })
 

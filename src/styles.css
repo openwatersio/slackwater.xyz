@@ -103,12 +103,11 @@ html {
 /* A station that draws live gauge readings, in a listing: the colour its strip's reading dot takes on them. */
 .sw-live {
   display: inline-block;
-  width: 0.5rem;
-  height: 0.5rem;
   margin-left: 0.375rem;
+  /* Drawn as a border, which forced colours and a print with no backgrounds both keep. */
+  border: 0.25rem solid var(--sw-graph-line, #38bdf8);
   border-radius: 9999px;
   vertical-align: middle;
-  background: var(--sw-graph-line, #38bdf8);
 }
 p > .sw-live {
   margin: 0 0.25rem 0 0;
