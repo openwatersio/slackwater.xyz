@@ -28,7 +28,7 @@ describe('client bundle', () => {
     expect(ids.length).toBeGreaterThan(1)
     for (const f of js()) {
       const src = readFileSync(`${ASSETS}/${f}`, 'utf8')
-      expect(ids.filter((id) => src.includes(id)).length, `${f} contains the list of gauges`).toBeLessThan(2)
+      expect(ids.filter((id) => src.includes(id)).length, `${f} contains a catalogue of gauges`).toBeLessThan(2)
     }
   })
 

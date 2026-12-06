@@ -38,8 +38,8 @@ describe('resolvePath', () => {
     const byPath = new Map(catalogue.map((s) => [s.path, s]))
     const gauged = catalogue.filter((s) => stillwellGauge(s))
     const paths = new Set(gauged.map((s) => s.path))
-    // Every page that lists one, so no place is named here and none is skipped.
-    const parents = new Set(gauged.map((s) => s.path.replace(/[^/]+\/$/, '')))
+    // Every page that lists a tide station, so a mark on a page with no gauge is caught too.
+    const parents = new Set(catalogue.filter((s) => s.kind === 'tide').map((s) => s.path.replace(/[^/]+\/$/, '')))
     const seen = new Set<string>()
     for (const path of parents) {
       const hit = await resolvePath({ data: { kind: 'tide', path } })

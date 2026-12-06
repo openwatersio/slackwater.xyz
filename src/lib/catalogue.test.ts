@@ -651,26 +651,22 @@ describe('seasonalRatio', () => {
 })
 
 describe('the gauges tide stations ask for live readings', () => {
-  // Nothing here names a station or a source: the database links gauges as Stillwell adds and retires them,
-  // and a release that moves one must not fail a test.
+  // Nothing here names a station or a source: each database release links the gauges Stillwell has then, and a
+  // release that moves one must not fail a test.
   const stations = loadCatalogue().filter((s): s is BundledStation => s.source === 'bundled' && s.kind === 'tide')
   const withGauge = stations.filter((s) => s.gauge)
   const listed = Object.fromEntries(db.all.flatMap((record) => {
-    const { id, chart_datum: datum, stillwell_gauge: gauge } = record as typeof record & { stillwell_gauge?: string }
-    return gauge && datum ? [[id, { gauge, datum }] as const] : []
+    const { id, chart_datum: datum, datums, stillwell_gauge: gauge } = record as typeof record & { stillwell_gauge?: string; datums?: Record<string, number> }
+    const offset = Boolean(datum) && datums?.MSL != null && datums[datum!] != null
+    return gauge && datum ? [[id, { gauge, datum, offset }] as const] : []
   }))
 
   it('names one only from the station\'s record, on its own chart datum', () => {
-    // The page asks nothing without one, so a catalogue that stopped naming them would pass every other check.
-    // Nearly every station the database links is named one; the few that aren't lack the datum's offset.
-    const could = stations.filter((s) => listed[s.id]?.datum === s.chartDatum && !s.tideReduction && !s.chs)
+    // The page asks nothing without one, so a catalogue that dropped any would pass every other check: every
+    // station the database links, whose record gives the datum's offset, is named exactly that gauge.
+    const could = stations.filter((s) => listed[s.id]?.offset && !s.tideReduction && !s.chs)
     expect(could.length).toBeGreaterThan(0)
-    expect(withGauge.length / could.length).toBeGreaterThan(0.9)
-    for (const s of withGauge) {
-      expect(listed[s.id], s.id).toBeDefined()
-      expect(listed[s.id].gauge, s.id).toBe(s.gauge)
-      expect(listed[s.id].datum, s.id).toBe(s.chartDatum)
-    }
+    expect(withGauge.map((s) => [s.id, s.gauge])).toEqual(could.map((s) => [s.id, listed[s.id].gauge]))
   })
 
   it('names none for a subordinate station or a merged Canadian port', () => {
@@ -688,5 +684,9 @@ describe('the gauges tide stations ask for live readings', () => {
     expect(gaugeFor({ chart_datum: '', datums: { MSL: 2 }, stillwell_gauge: gauge }, false)).toEqual({})
     expect(gaugeFor(record({ MSL: 2, [datum]: 0 }), true)).toEqual({})
     expect(gaugeFor({ chart_datum: datum, datums: { MSL: 2, [datum]: 0 } }, false)).toEqual({})
+    // The id goes into the request's path as it is, so one that would read as anything else names no gauge.
+    for (const odd of ['coops/1?units=metres#', 'coops/../sources', 'coops', 'coops/1/levels']) {
+      expect(gaugeFor({ ...record({ MSL: 2, [datum]: 0 }), stillwell_gauge: odd }, false), odd).toEqual({})
+    }
   })
 })

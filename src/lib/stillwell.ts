@@ -91,7 +91,7 @@ export async function fetchStillwellLevels(
     if (!Array.isArray(levels)) return 'failed'
     // A station Stillwell still lists whose gauge has sent nothing for a day: asking again this visit would get the same.
     if (status === 'offline') return 'none'
-    // The list that named this gauge can be a day old. If Stillwell has since linked the gauge to another tide
+    // The database release that named this gauge can be weeks old. If Stillwell has since linked the gauge to another tide
     // station, its levels are aligned with that station's datum, not this page's.
     const linked = (station as { tide_station?: unknown } | null | undefined)?.tide_station
     // An answer that describes no station at all is not one to judge by: asked again, not taken for a move.

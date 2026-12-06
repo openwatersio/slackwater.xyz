@@ -265,6 +265,9 @@ function currentReduction(
   return reduction
 }
 
+/** A gauge id as Stillwell writes one: a source, a slash, a name, and nothing a URL would read otherwise. */
+const GAUGE_ID = /^[a-z0-9][a-z0-9_-]*\/[A-Za-z0-9][A-Za-z0-9_.@-]*$/
+
 /**
  * The gauge Stillwell has for a tide station, where the page can ask it.
  *
@@ -279,7 +282,7 @@ export function gaugeFor(r: Record<string, unknown>, elsewhere: boolean): { gaug
   const chartDatum = String(r.chart_datum ?? '')
   const datums = r.datums as Record<string, number> | undefined
   const onDatum = Boolean(chartDatum) && datums?.MSL != null && datums[chartDatum] != null
-  const gauge = typeof r.stillwell_gauge === 'string' ? r.stillwell_gauge : undefined
+  const gauge = typeof r.stillwell_gauge === 'string' && GAUGE_ID.test(r.stillwell_gauge) ? r.stillwell_gauge : undefined
   return !elsewhere && onDatum && gauge ? { gauge } : {}
 }
 
