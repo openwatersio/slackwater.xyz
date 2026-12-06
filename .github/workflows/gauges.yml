@@ -1,0 +1,103 @@
+# Keep the committed list of Stillwell gauges current.
+#
+# Station pages ask Stillwell for live readings only where
+# src/data/stillwell-gauges.json names a gauge, and every build uses the
+# committed list. Stillwell links and checks more gauges over time, so each
+# night this fetches its station file and, when the list comes out different,
+# proposes the new one as a pull request. Committed and deployed are then the
+# same list, which is what the tool's comparison with the list before relies on.
+#
+# A failed run is the alarm: Stillwell unreachable, a file the tool can't read,
+# or a list that lost too many gauges to be an ordinary change. For a loss that
+# is real, run the tool by hand with --accept and commit the result.
+#
+# Pull requests opened with GITHUB_TOKEN start no workflows, so the required
+# checks don't run on the proposal until someone closes and reopens it.
+#
+# Two jobs, as in Deploy, so the token that can push never shares a runner with
+# the site's dependencies: `refresh` runs npm ci and the tool with a read-only
+# token and hands the list on; `propose` checks it with a script that imports
+# nothing, and only then commits it.
+name: Gauges
+
+on:
+  schedule:
+    - cron: '40 7 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: gauges
+
+permissions:
+  contents: read
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    outputs:
+      changed: ${{ steps.diff.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version-file: mise.toml
+          cache: npm
+
+      - run: npm ci
+
+      - run: node tools/fetch-stillwell-gauges.mjs
+
+      - id: diff
+        run: git diff --quiet -- src/data/stillwell-gauges.json || echo "changed=true" >> "$GITHUB_OUTPUT"
+
+      - if: steps.diff.outputs.changed == 'true'
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: gauges
+          path: src/data/stillwell-gauges.json
+          retention-days: 1
+          if-no-files-found: error
+
+  propose:
+    needs: refresh
+    if: needs.refresh.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version-file: mise.toml
+
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          name: gauges
+          path: src/data
+
+      # The list came from a job that ran every dependency. Nothing but a list of gauges is committed.
+      - run: node tools/check-stillwell-gauges.mjs src/data/stillwell-gauges.json
+
+      - name: Propose the list
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git checkout -B gauges/refresh
+          git add src/data/stillwell-gauges.json
+          git commit -m 'Refresh the list of Stillwell gauges'
+          git push --force "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" gauges/refresh
+          if [ -z "$(gh pr list --repo "$REPO" --head gauges/refresh --state open --json number --jq '.[].number')" ]; then
+            gh pr create --repo "$REPO" --head gauges/refresh --base main \
+              --title 'Refresh the list of Stillwell gauges' \
+              --body 'The nightly refresh found a different list of gauges in Stillwell. The diff shows which tide stations gain or lose live readings. Close and reopen this pull request to run its checks.'
+          fi
