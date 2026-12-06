@@ -30,7 +30,7 @@ npm run deploy  # build, then wrangler deploy with nitro's generated config
 | `src/components/` | Presentational React. No data fetching. |
 | `src/content/` | Markdown rendered as pages: support, privacy, accuracy, the comparisons and OpenCPN. `passes/` holds the CHS pass guides, one per station id. |
 | `src/styles.css` | Colour tokens. Components reference these, never a literal hex. |
-| `src/data/` | Bundled harmonic constituents for Deception Pass, the fixture `currents.test.ts` checks `predict.ts` against, and NOAA's saved high-tide predictions for the king tide pages. |
+| `src/data/` | Bundled harmonic constituents for Deception Pass, the fixture `currents.test.ts` checks `predict.ts` against, NOAA's saved high-tide predictions for the king tide pages, and `stillwell-gauges.json`, the gauge each tide station's page asks Stillwell for. |
 | `wrangler.jsonc` | Worker *source* config. Not the deployable one — see the gotchas. |
 
 ## Shared station preview
@@ -100,7 +100,7 @@ For Stillwell's, at a station with a gauge it carries:
 - Stillwell's requests go to our own API, skip the DFO queue and have no Cancel. Their readings are drawn against the computed curve across the whole strip.
 - Stillwell's credit under Station facts lists every attribution line its answers have carried, which its API makes a condition of use, less any the page's own notice already is or opens with. Lines build up across answers, since readings from an earlier answer stay on the strip, and readings that arrive with no attribution are not drawn.
 - An answer of no gauge mid-visit, which includes a station Stillwell stops serving, clears the readings on the strip.
-- An answer Stillwell marks stale adds its readings to those held and replaces none. Stale is a gauge running late, or Stillwell's last good copy from when it can't read its store, and that copy can be from before readings the page already holds.
+- An answer Stillwell marks stale adds its readings to those held, replaces none, and leaves its hours to be asked again at the refresh pace. Stale is a gauge running late, or Stillwell's last good copy from when it can't read its store, and that copy can be from before readings the page already holds.
 
 ## Water events
 

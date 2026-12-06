@@ -662,6 +662,10 @@ describe('the gauges tide stations ask for live readings', () => {
   it('names one only from the list, on the station\'s own chart datum', () => {
     // The page asks nothing without one, so a catalogue that stopped naming any would pass every other check.
     expect(withGauge.length).toBeGreaterThan(0)
+    // Nor one that lost a whole source's: each source in the list is named for some station.
+    const source = (gauge: string) => gauge.split('/')[0]
+    const named = new Set(withGauge.map((s) => source(s.gauge!)))
+    for (const g of Object.values(listed)) expect(named, g.gauge).toContain(source(g.gauge))
     for (const s of withGauge) {
       expect(listed[s.id], s.id).toBeDefined()
       expect(listed[s.id].gauge, s.id).toBe(s.gauge)

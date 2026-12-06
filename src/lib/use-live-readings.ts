@@ -114,6 +114,15 @@ export function useLiveReadings({ source, covered, enabled }: Options): Sample[]
         const failed = ++failures[ask.resolution]
         return pause(failed <= LIVE_RETRIES ? LIVE_RETRY_MS : LIVE_REFRESH_MS)
       }
+      // Readings older than the page ever asks for are let go, whatever the answer.
+      const oldest = new Date(now.getTime() - LIVE_MAX_HOURS * 3_600_000)
+      if (!Array.isArray(got)) {
+        // A source that is behind adds what it has, under the readings held where both have one. Its hours
+        // are not answered, so the same ask goes out again, at the pace of a refresh.
+        all = mergeLive(got.behind, all).filter((p) => p.time >= oldest)
+        setReadings(all.length ? all : undefined)
+        return pause(LIVE_REFRESH_MS)
+      }
       failures[ask.resolution] = 0
       // An ask that ends at now is the newest water; any other fills in behind what is held.
       const newest = ask.to.getTime() === now.getTime()
@@ -122,12 +131,9 @@ export function useLiveReadings({ source, covered, enabled }: Options): Sample[]
         to: newest || !have ? ask.to : have.to,
         fetchedAt: newest || !have ? now : have.fetchedAt,
       }
-      // The answer stands for its whole span, so a reading DFO no longer returns there is let go,
-      // and nothing older than the page ever asks for is kept.
-      const oldest = now.getTime() - LIVE_MAX_HOURS * 3_600_000
-      const behind = !Array.isArray(got)
-      const kept = all.filter((p) => p.time >= new Date(oldest) && (behind || p.time < ask.from || p.time > ask.to))
-      all = mergeLive(kept, behind ? got.behind : got)
+      // The answer stands for its whole span, so a reading DFO no longer returns there is let go.
+      const outside = all.filter((p) => p.time >= oldest && (p.time < ask.from || p.time > ask.to))
+      all = mergeLive(outside, got)
       setReadings(all.length ? all : undefined)
       pause(SPACING_MS)
     }

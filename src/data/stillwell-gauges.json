@@ -294,6 +294,10 @@
    "gauge": "coops/8536110",
    "datum": "MLLW"
   },
+  "noaa/8537121": {
+   "gauge": "coops/8537121",
+   "datum": "MLLW"
+  },
   "noaa/8539094": {
    "gauge": "coops/8539094",
    "datum": "MLLW"

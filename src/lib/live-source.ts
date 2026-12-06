@@ -13,8 +13,8 @@ import { fetchStillwellLevels, STILLWELL_LATE_MS, type StillwellGauge } from './
 
 /**
  * What a source said: readings, possibly none, that stand for the whole span
- * asked; readings from a source that is `behind`, which add to what is held
- * and replace nothing; `failed`, worth asking again; or `none`, that it has no
+ * asked; readings from a source that is `behind`, which add to what is held,
+ * replace nothing and leave the span to be asked again; `failed`, worth asking again; or `none`, that it has no
  * gauge for this station and never will this visit.
  */
 export type LiveAnswer = Sample[] | { behind: Sample[] } | 'failed' | 'none'

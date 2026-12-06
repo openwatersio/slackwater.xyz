@@ -100,7 +100,7 @@ export async function fetchStillwellLevels(
     // The list that named this gauge can be a day old. If Stillwell has since linked the gauge to another tide
     // station, its levels are aligned with that station's datum, not this page's.
     const linked = (station as { tide_station?: unknown } | null | undefined)?.tide_station
-    if (linked !== tideStation || datum !== chartDatum || frame !== 'gauge') return 'mismatch'
+    if (linked !== tideStation || datum !== chartDatum || frame !== 'gauge') return status === 'stale' ? 'failed' : 'mismatch'
     const readings: Sample[] = []
     for (const row of levels as ({ time?: unknown; level?: unknown; flag?: unknown } | null)[]) {
       if (!row || typeof row.time !== 'string' || typeof row.level !== 'number' || typeof row.flag !== 'string') continue

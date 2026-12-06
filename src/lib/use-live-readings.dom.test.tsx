@@ -3,7 +3,7 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { enqueueDfo } from './dfo-queue'
-import { LIVE_REFRESH_MS, LIVE_RETRIES, LIVE_RETRY_MS } from './live-plan'
+import { LIVE_REFRESH_MS, LIVE_RETRIES, LIVE_RETRY_MS, type LiveAsk } from './live-plan'
 import type { Sample } from './predict'
 import { dfoLive, type LiveFetcher } from './live-source'
 import { useLiveReadings } from './use-live-readings'
@@ -240,23 +240,35 @@ describe('useLiveReadings', () => {
   })
 
   it('lets go of nothing over an answer its source says is behind, which may be a copy from before the readings held', async () => {
-    let asks = 0
+    const asked: LiveAsk[] = []
     let top = 0
     const lagging: LiveFetcher = {
       key: 'lagging',
       ask: async (ask) => {
-        if (asks++ >= 2) return { behind: [{ time: new Date(top - 20 * M), level: 3 }] }
+        asked.push(ask)
+        // The copy is older than what is held: it has its own reading, and an earlier value for one held.
+        if (asked.length > 2) return { behind: [{ time: new Date(top - 20 * M), level: 3 }, { time: new Date(top), level: 9 }] }
         top ||= ask.to.getTime()
         return [{ time: new Date(ask.to.getTime() - 30 * M), level: 2 }, { time: ask.to, level: 2 }]
       },
     }
     await show({ source: lagging, covered: WIDE, enabled: true })
     await pass(M)
-    expect(seen!.some((p) => p.time.getTime() === top)).toBe(true)
+    expect(seen!.find((p) => p.time.getTime() === top)?.level).toBe(2)
     await pass(11 * M)
-    expect(asks).toBeGreaterThan(2)
-    expect(seen!.some((p) => p.time.getTime() === top)).toBe(true)
+    expect(asked).toHaveLength(3)
+    expect(seen!.find((p) => p.time.getTime() === top)?.level).toBe(2)
     expect(seen!.some((p) => p.level === 3)).toBe(true)
+    // Its hours are not taken for answered: asked at the refresh pace, and still back to the last fresh
+    // answer after more than the hour a refresh covers.
+    await pass(6 * M)
+    expect(asked).toHaveLength(3)
+    await pass(5 * M)
+    expect(asked).toHaveLength(4)
+    await pass(70 * M)
+    const last = asked[asked.length - 1]
+    expect(last.to.getTime()).toBeGreaterThan(top + 80 * M)
+    expect(last.from.getTime()).toBeLessThanOrEqual(top)
   })
 
   it('lets go of readings older than two days as the page stays open', async () => {

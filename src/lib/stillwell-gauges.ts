@@ -40,7 +40,7 @@ export interface Gauge {
 export const GAUGE_MAX_INTERVAL_S = 15 * 60
 
 /** How long a gauge may have sent nothing and still be listed. A quiet one would be asked on every visit for nothing. */
-export const GAUGE_QUIET_DAYS = 7
+export const GAUGE_QUIET_DAYS = 30
 
 /** How much of the list a refresh may lose and still be taken for Stillwell's whole list, not part of it. */
 const MOST_LOST = 0.2

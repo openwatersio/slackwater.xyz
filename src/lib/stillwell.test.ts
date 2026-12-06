@@ -140,6 +140,13 @@ describe('fetchStillwellLevels', () => {
     expect(await ask(replay().fetcher)).not.toHaveProperty('behind')
   })
 
+  it('asks again, and does not give up on the gauge, when an old copy names another tide station or datum', async () => {
+    // The copy can be from before the gauge was linked as the list has it; the fresh answer may well match.
+    const moved = { ...fixture, status: 'stale', station: { ...fixture.station, tide_station: 'noaa/9444090' } }
+    expect(await ask(replay(moved).fetcher)).toBe('failed')
+    expect(await ask(replay({ ...fixture, status: 'stale', datum: 'STND' }).fetcher)).toBe('failed')
+  })
+
   it('keeps a reading on the minute the span was rounded out to', async () => {
     const from = new Date(FROM.getTime() + 20_000)
     const got = await fetchStillwellLevels(SEATTLE, from, TO, replay().fetcher)
