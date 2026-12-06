@@ -33,7 +33,7 @@ describe('resolvePath', () => {
     expect(station.station.country).toBe('Saint Pierre and Miquelon')
   })
 
-  it('marks in the listings exactly the stations whose pages ask a gauge for live readings', async () => {
+  it('keeps the listing marks for stations whose pages ask Stillwell for live readings', async () => {
     const gauged = loadCatalogue().filter((s) => stillwellGauge(s))
     const paths = new Set(gauged.map((s) => s.path))
     // Every page that lists one, so no place is named here and none is skipped.
@@ -42,13 +42,32 @@ describe('resolvePath', () => {
     for (const path of parents) {
       const hit = await resolvePath({ data: { kind: 'tide', path } })
       if (hit?.page !== 'place') throw new Error(`expected a place page at ${path}, got ${hit?.page}`)
-      for (const r of hit.index.rows) {
-        expect(Boolean(r.live), r.path).toBe(paths.has(r.path))
-        if (r.live) seen.add(r.path)
+      for (const r of hit.index.rows.filter((row) => paths.has(row.path))) {
+        expect(r.live, r.path).toBe(true)
+        seen.add(r.path)
       }
     }
     expect(seen.size).toBe(paths.size)
     expect(seen.size).toBeGreaterThan(0)
+  })
+
+  it('marks CHS-only and merged tide listings when the published gauge check found readings', async () => {
+    const path = '/tides/ca/bc/'
+    const hit = await resolvePath({ data: { kind: 'tide', path } })
+    if (hit?.page !== 'place') throw new Error(`expected a place page at ${path}`)
+    const rows = new Map(hit.index.rows.map((row) => [row.slug, row]))
+
+    expect(rows.get('bamberton')).toMatchObject({ live: true })
+    expect(rows.get('victoria')).toMatchObject({ live: true })
+    for (const slug of ['indian-arm-head', 'fulford-harbour']) {
+      expect(rows.get(slug)).toBeDefined()
+      expect(rows.get(slug)).not.toHaveProperty('live')
+    }
+
+    const currents = await resolvePath({ data: { kind: 'current', path: '/currents/ca/bc/' } })
+    if (currents?.page !== 'place') throw new Error('expected the British Columbia current listing')
+    expect(currents.index.rows.find((row) => row.slug === 'malibu-rapids')).toBeDefined()
+    expect(currents.index.rows.some((row) => row.live)).toBe(false)
   })
 
   it('leaves the mark off the nearby rows of a station page, which never show it', async () => {
