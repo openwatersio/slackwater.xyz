@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { stationBySlug } from '#/lib/catalogue-server'
-import { renderCard, stationKindFromUrl } from '#/lib/og-image'
+import { serveStationCard, stationKindFromUrl } from '#/lib/og-image'
 
 // The canonical card: /og/<kind>/<slug>.png - matches the og:image the page
 // route ships for its bare (non-instant) URL. Separate file from the instant
@@ -14,7 +14,7 @@ import { renderCard, stationKindFromUrl } from '#/lib/og-image'
 export const Route = createFileRoute('/og/$kind/{$slug}.png')({
   server: {
     handlers: {
-      GET: async ({ params }) => {
+      GET: async ({ params, request }) => {
         // A real 404 Response, not `throw notFound()`: that helper is for the
         // page-navigation flow, where the router catches it and renders a
         // NotFoundComponent. A server route handler is expected to return a
@@ -27,16 +27,7 @@ export const Route = createFileRoute('/og/$kind/{$slug}.png')({
         if (!station) return new Response(null, { status: 404 })
         // `live: true` - the card says "Current conditions", not a timestamp
         // that would go stale the moment this response is cached.
-        const png = await renderCard(station, new Date(), true)
-        return new Response(png, {
-          headers: {
-            'content-type': 'image/png',
-            // Renders "now" and goes stale by the minute - no `immutable`, or
-            // every future unfurl of this station would freeze on whatever
-            // moment first populated a client's cache.
-            'cache-control': 'public, max-age=3600',
-          },
-        })
+        return serveStationCard(request, station, new Date(), true)
       },
     },
   },

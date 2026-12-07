@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { stationBySlug } from '#/lib/catalogue-server'
-import { renderCard, stationKindFromUrl } from '#/lib/og-image'
+import { serveStationCard, stationKindFromUrl } from '#/lib/og-image'
 import { parseInstant } from './instant-url'
 
 // The instant card: /og/<kind>/<slug>/<instant>.png - matches the og:image
@@ -13,7 +13,7 @@ import { parseInstant } from './instant-url'
 export const Route = createFileRoute('/og/$kind/$slug/{$instant}.png')({
   server: {
     handlers: {
-      GET: async ({ params }) => {
+      GET: async ({ params, request }) => {
         // A real 404 Response, not `throw notFound()` - see the sibling
         // bare-card route for why.
         const kind = stationKindFromUrl(params.kind)
@@ -25,14 +25,7 @@ export const Route = createFileRoute('/og/$kind/$slug/{$instant}.png')({
         // same reasoning as the page route this card illustrates.
         const instant = parseInstant(params.instant)
         if (!instant) return new Response(null, { status: 404 })
-        const png = await renderCard(station, instant)
-        return new Response(png, {
-          headers: {
-            'content-type': 'image/png',
-            // Revised constants or prediction code can change the same instant.
-            'cache-control': 'public, max-age=3600',
-          },
-        })
+        return serveStationCard(request, station, instant)
       },
     },
   },
