@@ -1,9 +1,10 @@
+import { Buffer } from 'node:buffer'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { Resvg } from '@cf-wasm/resvg'
 import fontDataUri from './fonts/RobotoMono.ttf?inline'
-import { CurrentCurve } from '#/components/CurrentCurve'
-import { TideCurve } from '#/components/TideCurve'
+import { StationStrip } from '#/components/StationStrip'
+import { computedReadings } from './readings'
 import type { BundledStation, ChsStation, Kind, Station } from './station'
 
 // `@cf-wasm/resvg` wraps `@resvg/resvg-wasm` with a package.json "exports"
@@ -19,8 +20,6 @@ import type { BundledStation, ChsStation, Kind, Station } from './station'
 // without this file managing it) and expose the identical `Resvg` API, so
 // this file's logic is the same code path in both environments.
 
-// The OG card size - deliberately not the page's 460x210 viewBox, because a
-// chart legible at one is not legible at the other.
 const WIDTH = 1200
 const HEIGHT = 630
 // Matches the family name baked into fonts/RobotoMono.ttf's own name table
@@ -35,21 +34,6 @@ function bytesFromDataUri(dataUri: string): Uint8Array {
 }
 
 const fontBytes = bytesFromDataUri(fontDataUri)
-
-/**
- * The chart's <text> elements are styled with Tailwind classes, which mean
- * nothing here - there is no stylesheet attached to a raw SVG string, and
- * resvg has no filesystem and no system fonts to fall back to in a Worker.
- * Left alone every label rasterises with invisible glyphs, not a wrong font.
- * One catch-all rule, not a per-label match of the page's sizes: this is a
- * share-card render, not a pixel-for-pixel copy of the live page.
- */
-function withEmbeddedFont(svg: string): string {
-  return svg.replace(
-    '</defs>',
-    `<style>text{font-family:'${FONT_FAMILY}';font-size:16px;font-weight:600;}</style></defs>`,
-  )
-}
 
 function escapeXml(s: string): string {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -70,82 +54,53 @@ function formatMoment(date: Date, timeZone: string): string {
   return `${get('weekday')} ${get('day')} ${get('month')} ${get('hour')}:${get('minute')}`
 }
 
-/**
- * An anonymous curve is not a share card - "the image is the message" needs
- * the station name and the moment legible in a thumbnail, not just the water.
- * Drawn last (appended right before </svg>) so it paints over the chart
- * rather than under it, and the shared text{...} rule from withEmbeddedFont
- * already gives it the right font - only size/weight need overriding here,
- * done via inline `style` since that's the one thing that outranks a
- * stylesheet rule in the cascade. Stroked with the same dark halo technique
- * the chart's own labels use (`paint-order:stroke`), not an opaque band: a
- * band tall enough to guarantee contrast would cover the chart's peaks.
- */
-function withHeader(svg: string, title: string, subtitle: string): string {
-  const halo = 'paint-order:stroke;stroke:#00121f;stroke-width:6'
-  const header =
-    `<text x="40" y="52" fill="#fcfcfc" style="${halo};font-family:'${FONT_FAMILY}';font-size:36px;font-weight:700">${escapeXml(title)}</text>` +
-    `<text x="40" y="86" fill="#88b868" style="${halo};font-family:'${FONT_FAMILY}';font-size:22px;font-weight:500">${escapeXml(subtitle)}</text>`
-  return svg.replace('</svg>', `${header}</svg>`)
+function cardSvg(title: string, subtitle: string, artwork: string): string {
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH}" height="${HEIGHT}" font-family="${FONT_FAMILY}">
+    <text x="64" y="66" fill="#fcfcfc" font-size="40" font-weight="700">${escapeXml(title)}</text>
+    <text x="64" y="104" fill="#e4f0e4" fill-opacity="0.85" font-size="24">${escapeXml(subtitle)}</text>
+    ${artwork}
+  </svg>`
 }
 
-/**
- * Renders a station's curve, centred on `now`, as an SVG string - the visual
- * for every bundled station's OG card.
- *
- * `live`: the bare route renders "now" and goes stale by the minute, so its
- * card says "Current conditions" rather than a timestamp that would read as
- * a stale promise. The instant route (`live` false, the default) shares one
- * fixed moment, so the card names it - in the station's own timezone, not
- * the server's or the viewer's, because the moment being shared is the
- * station's local water, not an instant in the ether.
- */
-function curveCard(station: BundledStation, now: Date, live: boolean): string {
-  const start = new Date(now.getTime() - 6 * 3600_000)
-  // Branched rather than picking the component into a variable: CurrentCurve's
-  // props are a union now (a Canadian gate supplies fetched samples), so the
-  // two components no longer share one props type. `station` is a
-  // BundledStation either way - a CHS card draws no curve at all, see
-  // `identityCard`.
-  const props = { station, start, hours: 24, now, width: WIDTH, height: HEIGHT }
-  const markup = renderToStaticMarkup(
-    station.kind === 'tide'
-      ? createElement(TideCurve, props)
-      : createElement(CurrentCurve, props),
-  )
-  // The component's root element is a <figure> wrapping the <svg> plus a
-  // sr-only <figcaption> - resvg needs an SVG document as its root, so pull
-  // just the <svg>...</svg> out rather than feeding it the whole figure.
-  const svgMatch = markup.match(/<svg[\s\S]*<\/svg>/)
-  if (!svgMatch) throw new Error('curve component did not render an <svg>')
-  // React's SSR output omits xmlns - fine embedded in an HTML page, but
-  // resvg parses this string as a standalone XML document and rejects one
-  // with no namespaced root ("document does not have a root node").
-  const withNamespace = svgMatch[0].replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ')
-  const subtitle = live ? 'Current conditions' : formatMoment(now, station.timezone)
-  return withHeader(withEmbeddedFont(withNamespace), station.name, subtitle)
+function chartSvg(station: BundledStation, now: Date, live: boolean): string {
+  const start = new Date(now.getTime() - 12 * 3600_000)
+  const markup = renderToStaticMarkup(createElement(StationStrip, {
+    station, readings: computedReadings(station, start, 24), now: now.getTime(),
+  }))
+  const strip = markup.match(/<svg width="([\d.]+)" height="(\d+)"[^>]*>([\s\S]*?)<\/svg>/)
+  if (!strip) throw new Error('station strip did not render its chart')
+  const [, width, height, artwork] = strip
+
+  // The strip reserves its first 144px for HTML controls outside the SVG.
+  const top = 144
+  // resvg needs concrete colours. The React strip supplies its theme defaults in each var().
+  const colors = artwork.replace(/var\(--sw-[\w-]+,\s*(#[\da-f]+)\)/gi, '$1')
+  // Cropping the SVG changes the default percentage mask bounds in resvg.
+  const masked = colors.replace(/(<mask\b(?![^>]*\sheight=)[^>]*maskUnits="userSpaceOnUse"[^>]*)>/g,
+    `$1 x="0" y="0" width="${width}" height="${height}">`)
+  const dated = live ? masked : masked
+    .replaceAll('>Yesterday<', '>Previous day<')
+    .replaceAll('>Today<', '>Shared day<')
+    .replaceAll('>Tomorrow<', '>Next day<')
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="1072" height="500" viewBox="0 ${top} ${width} ${Number(height) - top}" font-family="${FONT_FAMILY}">${dated}</svg>`
 }
 
-/**
- * A card for a station whose curve we may not publish.
- *
- * The region rather than a moment as the subtitle: this card depicts no
- * moment, so stamping one on it would claim a reading the image does not
- * contain. It also makes the card identical for every instant URL, which is
- * correct - there is nothing per-instant to draw.
- *
- * No background rect: `renderCard` already passes resvg a `background`,
- * the same way `curveCard`'s SVG paints no ground of its own either.
- */
+function curveDescription(station: BundledStation, now: Date, live: boolean): string {
+  const moment = live ? 'Current conditions' : formatMoment(now, station.timezone)
+  const units = station.kind === 'tide' ? 'Tide heights in feet' : 'Current speeds in knots'
+  return `${moment} · ${units}`
+}
+
+/** Render the page's strip at the shared moment and frame its SVG for an unfurl. */
+export function curveCard(station: BundledStation, now: Date, live: boolean): string {
+  const chart = chartSvg(station, now, live).replace('<svg ', '<svg x="64" y="112" ')
+  return cardSvg(station.name, curveDescription(station, now, live), chart)
+}
+
+/** CHS-only predictions load in the reader's browser, so their cards show station identity. */
 export function identityCard(station: ChsStation): string {
-  const ground =
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH}" height="${HEIGHT}" ` +
-    `viewBox="0 0 ${WIDTH} ${HEIGHT}">` +
-    `<text x="40" y="340" fill="#fcfcfc" fill-opacity="0.8" ` +
-    `style="font-family:'${FONT_FAMILY}';font-size:28px;font-weight:500">` +
-    `Predictions based on Canadian Hydrographic Service data</text>` +
-    `</svg>`
-  return withHeader(withEmbeddedFont(ground), station.name, station.region ?? '')
+  const credit = '<text x="64" y="340" fill="#e4f0e4" font-size="28">Predictions based on Canadian Hydrographic Service data</text>'
+  return cardSvg(station.name, station.region ?? '', credit)
 }
 
 /**
@@ -154,21 +109,59 @@ export function identityCard(station: ChsStation): string {
  */
 export async function renderCard(station: Station, now: Date, live = false): Promise<Uint8Array<ArrayBuffer>> {
   const svg = station.source === 'chs' ? identityCard(station) : curveCard(station, now, live)
+  return rasterize(svg)
+}
+
+/** PNG artwork for the OG service, with the strip's embedded font rendered locally. */
+export async function renderChartArtwork(station: BundledStation, now: Date, live = false): Promise<string> {
+  const png = await rasterize(chartSvg(station, now, live))
+  return `data:image/png;base64,${Buffer.from(png).toString('base64')}`
+}
+
+async function rasterize(svg: string): Promise<Uint8Array<ArrayBuffer>> {
   // `Resvg.async`, not `new Resvg`: init is a fire-and-forget side effect of
   // importing the package (see the top-of-file comment), so the first
   // request in a fresh isolate can otherwise race ahead of it being ready.
   const resvg = await Resvg.async(svg, {
     font: { fontBuffers: [fontBytes], defaultFontFamily: FONT_FAMILY, monospaceFamily: FONT_FAMILY },
-    // The chart itself paints no background (it's drawn assuming the app's
-    // dark page behind it - its own text halo is stroked this exact colour,
-    // --color-sw-page from styles.css) - without this every card unfurls on
-    // whatever white the client puts behind a transparent PNG.
-    background: '#00121f',
+    background: '#05122a',
   })
   // asPng() is typed Uint8Array<ArrayBufferLike>, which no longer satisfies
   // BodyInit (SharedArrayBuffer is in the union). resvg allocates a plain
   // ArrayBuffer; narrowing here keeps the `new Response(png)` call sites clean.
   return resvg.render().asPng() as Uint8Array<ArrayBuffer>
+}
+
+type OgBinding = { fetch(url: string, init: RequestInit): Promise<Response> }
+type OgRequest = Request & { runtime?: { cloudflare?: { env?: { OG?: OgBinding } } } }
+
+export async function serveStationCard(request: OgRequest, station: Station, now: Date, live = false): Promise<Response> {
+  const headers = { 'content-type': 'image/png', 'cache-control': 'public, max-age=3600' }
+  const og = request.runtime?.cloudflare?.env?.OG
+  if (station.source === 'bundled' && og) {
+    const artwork = await renderChartArtwork(station, now, live)
+    try {
+      const response = await og.fetch('https://og.internal/render', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          site: 'slackwater',
+          title: station.name,
+          description: curveDescription(station, now, live),
+          artwork,
+        }),
+      })
+      if (response.ok && response.headers.get('content-type') === 'image/png' && response.body) {
+        return new Response(response.body, { headers })
+      }
+      await response.body?.cancel()
+      console.warn('Shared station preview unavailable', response.status)
+    } catch (error) {
+      console.warn('Shared station preview request failed', error)
+    }
+  }
+
+  return new Response(await renderCard(station, now, live), { headers })
 }
 
 /** The URL's plural kind segment (`currents`/`tides`) to the catalogue's singular Kind. */

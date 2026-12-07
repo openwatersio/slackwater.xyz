@@ -233,6 +233,8 @@ Because the deploy only sends changes, a page that was already live when IndexNo
 `npm run deploy` still publishes from a laptop, for a rollback or when the token is being
 rotated. `workflow_dispatch` on the Deploy workflow does the same thing from Actions.
 
+The `OG` service binding sends Slackwater's predicted tide and current chart artwork to the private `openwaters-og` Worker in the [Open Waters repository](https://github.com/openwatersio/openwaters.io/tree/main/website/og-worker). That Worker must exist before Slackwater can deploy. Both the station and instant image URLs keep the same paths and cache policy. Slackwater renders CHS identity cards locally and can render its own chart card when the binding is unavailable, including in a local preview without the service.
+
 Publishing needs a Cloudflare API token with **Workers Scripts → Edit** and **Workers KV →
 Edit**, or `wrangler login`.
 

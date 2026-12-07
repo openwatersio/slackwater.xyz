@@ -6,6 +6,7 @@
   // Deploy with that one — `npm run deploy` does.
   "compatibility_date": "2026-06-01",
   "compatibility_flags": ["nodejs_compat"],
+  "services": [{ "binding": "OG", "service": "openwaters-og" }],
   // Requires the Workers Paid plan: SSR on the instant station routes, the
   // resvg-wasm bundle, and per-request OG card rasterising (src/lib/og-image.ts)
   // each individually exceed the free tier's 10ms CPU limit per request. On
