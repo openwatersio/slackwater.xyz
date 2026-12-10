@@ -57,8 +57,8 @@ Most people who use Slackwater won't buy Premium, and there are other ways to he
 
 ## Purchase details
 
-Prices above are in US dollars for the US App Store, verified against [Slackwater's listing](https://apps.apple.com/us/app/slackwater-tides-current/id6813654837) on October 15, 2026. Apple shows your local currency and the price for your storefront before you confirm a purchase.
+This page describes Premium for Apple devices. Prices above are in US dollars for the US App Store, verified against [Slackwater's listing](https://apps.apple.com/us/app/slackwater-tides-current/id6813654837) on October 15, 2026. Apple shows your local currency and the price for your storefront before you confirm a purchase.
 
-Slackwater requires iOS or iPadOS 26 or later, or watchOS 26 or later on Apple Watch. Predictions are not observations. **Not for navigation.**
+The Apple app requires iOS or iPadOS 26 or later, or watchOS 26 or later on Apple Watch. Predictions are not observations. **Not for navigation.**
 
 For purchase questions, [contact support](/contact/). Read the [privacy policy](/privacy/) and [Apple's standard Terms of Use](https://www.apple.com/legal/internet-services/itunes/dev/stdeula/).

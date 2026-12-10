@@ -2,7 +2,7 @@ import { createFileRoute } from '@tanstack/react-router'
 import { SceneCurve, SlackFigure, TidesFigure } from '#/components/LearnFigures'
 import { Shot } from '#/components/Shot'
 import { UpcomingEvents } from '#/components/UpcomingEvents'
-import { ANDROID_TESTERS, APP_STORE, MINIMUM_IOS, REQUIREMENT } from '#/lib/links'
+import { ANDROID_SOURCE, APP_STORE, GOOGLE_PLAY, MINIMUM_ANDROID, MINIMUM_IOS } from '#/lib/links'
 import { SITE_DESCRIPTION } from '#/routes/__root'
 import { ORGANIZATION_DESCRIPTION } from '#/lib/json-ld'
 
@@ -34,11 +34,8 @@ export const Route = createFileRoute('/')({
     meta: [
       { property: 'og:url', content: CANONICAL },
       {
-        // Claims only what the page already claims: a free iOS app, no ratings
-        // invented, no features the app doesn't ship. One graph so the site and
-        // the app name the same publisher by `@id`. `name` matches openwaters.io's
-        // own Organization; `legalName` is the App Store seller, spelled as Apple
-        // shows it.
+        // One graph so the site and the app name the same publisher by `@id`.
+        // The legal name matches the App Store seller.
         'script:ld+json': {
           '@context': 'https://schema.org',
           '@graph': [
@@ -80,9 +77,9 @@ export const Route = createFileRoute('/')({
               url: CANONICAL,
               image: 'https://slackwater.xyz/og.png',
               applicationCategory: 'UtilitiesApplication',
-              operatingSystem: `iOS ${MINIMUM_IOS} or later; iPadOS ${MINIMUM_IOS} or later`,
-              installUrl: APP_STORE,
-              sameAs: [APP_STORE, SOURCE],
+              operatingSystem: `iOS ${MINIMUM_IOS} or later; iPadOS ${MINIMUM_IOS} or later; Android ${MINIMUM_ANDROID} or later`,
+              installUrl: [APP_STORE, GOOGLE_PLAY],
+              sameAs: [APP_STORE, SOURCE, GOOGLE_PLAY, ANDROID_SOURCE],
               offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
               publisher: { '@id': ORGANIZATION },
             },
@@ -120,12 +117,17 @@ function NoSignal({ className }: { className: string }) {
 
 function Cta() {
   return (
-    <a
-      href={APP_STORE}
-      className="inline-block rounded-full bg-sw-leaf px-6 py-3 font-medium text-sw-navy-deep transition hover:bg-sw-leaf/90"
-    >
-      Download on the App Store
-    </a>
+    <div className="flex flex-wrap items-center gap-2">
+      <a
+        href={APP_STORE}
+        className="inline-block rounded-full bg-sw-leaf px-6 py-3 font-medium text-sw-navy-deep transition hover:bg-sw-leaf/90"
+      >
+        Download on the App Store
+      </a>
+      <a href={GOOGLE_PLAY} className="inline-block rounded-lg">
+        <img src="/google-play-badge.png" alt="Get it on Google Play" width={646} height={250} className="h-16 w-auto" />
+      </a>
+    </div>
   )
 }
 
@@ -340,18 +342,14 @@ function Home() {
           the app tells you which.
         </p>
         <p className="mt-2 text-sm text-sw-steel">
-          {REQUIREMENT} On Android?{' '}
-          <a href={ANDROID_TESTERS} className="underline underline-offset-4 hover:text-sw-foam">
-            Join the testers
-          </a>{' '}
-          to get early builds.
+          iOS {MINIMUM_IOS}+ or Android™ {MINIMUM_ANDROID}+.
         </p>
       </div>
 
       <div className="mx-auto mt-8 max-w-2xl text-center text-sm">
         <p className="text-sw-steel">Available in {LANGUAGES.length} languages</p>
         <ul
-          aria-label="Supported iOS app languages"
+          aria-label="Supported Slackwater languages"
           role="list"
           className="mt-2 flex flex-wrap justify-center gap-x-4 gap-y-2 text-sw-foam"
         >
@@ -450,11 +448,11 @@ function Home() {
           <Prose>
             <p>
               Free home screen widgets show the next high, low or slack and today&rsquo;s
-              curve, for where you are or a station you pick. Long-press your home screen, tap
+              curve, for where you are or a station you pick. On iPhone, long-press your home screen, tap
               +, and search for Slackwater.
             </p>
             <p>
-              <a href="/pricing/" className="underline underline-offset-4 hover:text-sw-foam">
+              On Apple devices, <a href="/pricing/" className="underline underline-offset-4 hover:text-sw-foam">
                 Premium
               </a>{' '}
               puts the next turn on your lock screen and in Apple Watch complications, where a
@@ -688,16 +686,16 @@ function Home() {
         </p>
         <p className="mt-3 max-w-2xl text-sw-steel">
           The app is{' '}
-          <a href={SOURCE} className="underline underline-offset-4 hover:text-sw-foam">
-            open source under the GPL
-          </a>
-          , on an open prediction engine. Built by sailors who run these passes; the app exists
-          because we needed it.
+          open source under the GPL. See the{' '}
+          <a href={SOURCE} className="underline underline-offset-4 hover:text-sw-foam">iOS source</a>
+          {' '}and the{' '}
+          <a href={ANDROID_SOURCE} className="underline underline-offset-4 hover:text-sw-foam">Android source</a>.
+          Built by sailors who run these passes.
         </p>
         <div className="mt-8">
           <Cta />
         </div>
-        <p className="mt-4 text-sm text-sw-steel">{REQUIREMENT}</p>
+        <p className="mt-4 text-sm text-sw-steel">iOS {MINIMUM_IOS}+ or Android {MINIMUM_ANDROID}+.</p>
       </section>
 
       <section id="app-facts" className="mt-24 border-t border-white/10 pt-10 sm:mt-28">
@@ -716,16 +714,8 @@ function Home() {
             <p>
               Slackwater runs on iPhone and iPad with iOS or iPadOS {MINIMUM_IOS} or later,
               and Apple Watch with watchOS 26 or later.{' '}
-              <a href={APP_STORE}>Download on the App Store</a>.
-            </p>
-          </div>
-          <div>
-            <h3>Is there an Android version?</h3>
-            <p>
-              An Android version is in development. Join the{' '}
-              <a href={ANDROID_TESTERS}>Slackwater Android testers group</a> with the Google
-              account you use on your phone, and you will get test builds through Google Play
-              as they become available.
+              <a href={APP_STORE}>Download on the App Store</a>. On Android {MINIMUM_ANDROID} or later,{' '}
+              <a href={GOOGLE_PLAY}>get it on Google Play</a>.
             </p>
           </div>
           <div>
@@ -733,7 +723,7 @@ function Home() {
             <p>
               Tide charts, current predictions, station search, favorites and home screen
               widgets are free, with no account or ads. You can choose any prediction date
-              without a subscription. The Apple Watch app is free too. Optional Premium adds
+              without a subscription. The Apple Watch app is free too. On iOS, optional Premium adds
               alerts, station calendars, lock-screen widgets and Watch complications, with
               annual and lifetime purchase options. <a href="/pricing/">See pricing and purchase terms</a>.
             </p>
@@ -760,7 +750,7 @@ function Home() {
             <p>
               No. Location permission helps find nearby stations, and your device&rsquo;s
               GPS coordinates stay on your device. You can search and browse without it.
-              The app has no Open Waters account; favorites can sync through Apple&rsquo;s
+              The app has no Open Waters account. On iOS, favorites can sync through Apple&rsquo;s
               iCloud. The website counts visits without cookies. Read the{' '}
               <a href="/privacy/">privacy policy</a> for details.
             </p>
@@ -769,8 +759,8 @@ function Home() {
             <h3>Where can I get help or inspect the source?</h3>
             <p>
               <a href="/support/">Contact support</a> with the station name and date if a
-              prediction looks wrong. The app&rsquo;s{' '}
-              <a href={SOURCE}>source code is public</a>. Predictions are not observations;
+              prediction looks wrong. The <a href={SOURCE}>iOS source</a> and{' '}
+              <a href={ANDROID_SOURCE}>Android source</a> are public. Predictions are not observations;
               weather and river flow affect conditions. Slackwater is not for navigation.
             </p>
           </div>
@@ -778,6 +768,7 @@ function Home() {
       </section>
 
       <section className="mt-20 border-t border-white/10 pt-6 text-sm text-sw-steel">
+        <p className="mb-3">Android is a trademark of Google LLC. Google Play and the Google Play logo are trademarks of Google LLC.</p>
         <p>
           Every station has its own page, so a link you send works for someone who hasn&rsquo;t
           installed anything:{' '}

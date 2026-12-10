@@ -9,7 +9,7 @@ verified: 2026-10-19
 
 **Short version.** Dairiki.org is a free website that publishes XTide tide and current predictions for the
 Pacific Northwest: a daily plot and a monthly table you can print, for 76 tide stations and 38 current stations from BC to California.
-Slackwater is a free iPhone and Apple Watch app that predicts slack and max flood and ebb
+On iPhone and Apple Watch, Slackwater is a free app that predicts slack and max flood and ebb
 on the phone, offline, from NOAA's and the Canadian Hydrographic Service's numbers.
 
 The difference that matters at a pass is the timing. In October 2026, Dairiki's slack at
@@ -113,6 +113,10 @@ water. Neither one is for navigation; Dairiki.org says the same of itself.
 
 **[Download Slackwater on the App Store](https://apps.apple.com/app/slackwater-tides-current/id6813654837)** · Free, no account. Requires iOS 26 or later.
 
+Slackwater is also [available for Android™ on Google Play](https://play.google.com/store/apps/details?id=io.openwaters.slackwater.android). The Slackwater screenshots and feature comparison on this page cover iOS.
+
 See also: [the best tide and current apps for iPhone](/compare/best-tide-and-current-apps-iphone/)
 · [Slackwater vs AyeTides](/compare/slackwater-vs-ayetides/)
 · [Slackwater vs OceanConnect](/compare/slackwater-vs-oceanconnect/)
+
+Android is a trademark of Google LLC.

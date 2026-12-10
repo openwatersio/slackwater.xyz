@@ -1,8 +1,8 @@
 # Find the lowest daylight low
 
-The best low tides for tide pooling are rare and short, and many of them fall in the dark. Slackwater is a free tide app for iPhone, iPad and Apple Watch that shows you which lows are worth getting up for, and whether the sun will be up when the water is out.
+The best low tides for tide pooling are rare and short, and many of them fall in the dark. Slackwater is a free tide app for iPhone, iPad, Apple Watch and Android™ that shows you which lows are worth getting up for, and whether the sun will be up when the water is out.
 
-[Download on the App Store](https://apps.apple.com/app/slackwater-tides-current/id6813654837)
+[Download on the App Store](https://apps.apple.com/app/slackwater-tides-current/id6813654837) or [get it on Google Play](https://play.google.com/store/apps/details?id=io.openwaters.slackwater.android).
 
 ## The fortnight's lowest, marked
 
@@ -23,7 +23,7 @@ At stations whose predictions include the yearly tidal cycle, the Range sheet al
 
 ## Plan it ahead
 
-With Premium, Slackwater can remind you before a low tide, or only before each day's lowest low, and put a station's highs and lows on your calendar beside the weekend you're planning.
+With Premium on Apple devices, Slackwater can remind you before a low tide, or only before each day's lowest low, and put a station's highs and lows on your calendar beside the weekend you're planning.
 
 ## At the beach, with no signal
 
@@ -42,6 +42,8 @@ Predictions are not observations. Wind and pressure can hold water in or push it
 
 ## Free, with no account
 
-Every station and every date is free, with no account and no ads, and the app is [open source](https://github.com/openwatersio/slackwater-ios). Optional [Premium](/pricing/) adds reminders, station calendars, lock-screen widgets and Watch complications.
+Every station and every date is free, with no account and no ads, and the [iOS app](https://github.com/openwatersio/slackwater-ios) and [Android app](https://github.com/openwatersio/slackwater-android) are open source. On Apple devices, optional [Premium](/pricing/) adds reminders, station calendars, lock-screen widgets and Watch complications.
 
 New to tides? Read [how the Moon makes two high tides](/learn/tides/), or check your beach in the [station directory](/stations/).
+
+Android is a trademark of Google LLC.
