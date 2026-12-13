@@ -10,7 +10,7 @@ const ORIGIN = 'https://slackwater.xyz'
 /** Each page with a Markdown twin, as [HTML path, Markdown path]. */
 export const MARKDOWN_TWINS: [string, string][] = [
   ['/', '/index.md'],
-  ...['/about/', '/contact/', '/pricing/', '/support/', '/privacy/', '/accuracy/', '/opencpn/', '/boating/', '/kayak/', '/tide-pools/', '/stations/', '/learn/tides/', '/learn/slack-water/', ...KING_TIDE_PATHS, ...EVENTS.map(eventPath), ...COMPARE_PATHS].map(
+  ...['/about/', '/contact/', '/pricing/', '/support/', '/privacy/', '/accuracy/', '/opencpn/', '/boating/', '/kayak/', '/tide-pools/','/learn/tides/', '/learn/slack-water/', ...KING_TIDE_PATHS, ...EVENTS.map(eventPath), ...COMPARE_PATHS].map(
     (path): [string, string] => [path, `${path.slice(0, -1)}.md`],
   ),
 ]

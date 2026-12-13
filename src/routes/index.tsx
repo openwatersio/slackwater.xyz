@@ -783,11 +783,11 @@ function Home() {
           Every station has its own page, so a link you send works for someone who hasn&rsquo;t
           installed anything:{' '}
           <a href={`${OPEN_WATERS}/tides/en/`} className="underline underline-offset-4">
-            6,931 tide stations
+            thousands of tide stations
           </a>{' '}
           and{' '}
           <a href={`${OPEN_WATERS}/currents/en/`} className="underline underline-offset-4">
-            2,580 current stations
+            current stations
           </a>
           .
         </p>

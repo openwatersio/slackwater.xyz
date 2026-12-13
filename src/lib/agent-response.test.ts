@@ -81,7 +81,7 @@ describe('document negotiation', () => {
     },
   )
 
-  it.each(['/learn/slack-water/', '/stations/'])('fetches the prerendered twin of %s', async (path) => {
+  it.each(['/learn/slack-water/'])('fetches the prerendered twin of %s', async (path) => {
     const twin = `${path.slice(0, -1)}.md`
     const response = await agentResponse(request('text/markdown', path), async (retry?: Request) =>
       retry && new URL(retry.url).pathname === twin
