@@ -20,7 +20,7 @@ export interface IndexedStation {
    * widget given its ID shows only why it has no curve.
    */
   predictions: boolean
-  /** The station page's path, the same string the sitemaps list. */
+  /** The station page's path on slackwater.xyz, which redirects to its page on openwaters.io. */
   path: string
   name: string
   latitude: number
@@ -46,8 +46,8 @@ const round = (degrees: number) => Math.round(degrees * 1e4) / 1e4
 
 /**
  * Every station page with its position and attribution, so another site can link a place to
- * the station pages near it. Built from the catalogue the sitemaps read, so it lists the same
- * pages they do. The database's rule for redistributing a station is to display its
+ * the station pages near it. Built from the catalogue the station routes read, so it lists
+ * the same pages. The database's rule for redistributing a station is to display its
  * attribution, so a station without one fails the build rather than publish without it.
  */
 export function buildStationIndex(stations: Station[], attributionOf: (id: string) => string): string {

@@ -2,7 +2,6 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { addUrlset, changedUrls, type Entries, INDEXNOW_KEY, payloads, sitemapIndex } from './indexnow'
 import { buildSitemaps } from './sitemap'
-import { loadCatalogue } from './catalogue'
 
 const O = 'https://slackwater.xyz'
 const urlset = (rows: [string, string][]) =>
@@ -34,17 +33,15 @@ describe('changedUrls', () => {
 })
 
 describe('the sitemaps the build writes', () => {
-  it('parse back into every URL, with stations marked daily', () => {
-    const catalogue = loadCatalogue()
-    const maps = buildSitemaps(catalogue, [], () => '2026-10-19')
+  it('parse back into every URL', () => {
+    const maps = buildSitemaps(['/compare/slackwater-vs-ayetides/'], () => '2026-10-19')
     const files = sitemapIndex(maps['sitemap.xml']).map((u) => new URL(u).pathname.slice(1))
-    expect(files.sort()).toEqual(['sitemap-currents.xml', 'sitemap-static.xml', 'sitemap-tides.xml'])
+    expect(files).toEqual(['sitemap-static.xml'])
     const entries: Entries = new Map()
     for (const f of files) addUrlset(entries, f, maps[f])
-    const station = catalogue[0]
-    expect(entries.get(`${O}${station.path}`)).toEqual({ lastmod: '2026-10-19', daily: true })
     expect(entries.get(`${O}/support/`)).toEqual({ lastmod: '2026-10-19', daily: false })
-    expect(entries.size).toBe(catalogue.length + [...maps['sitemap-static.xml'].matchAll(/<url>/g)].length)
+    expect(entries.get(`${O}/compare/slackwater-vs-ayetides/`)).toEqual({ lastmod: '2026-10-19', daily: false })
+    expect(entries.size).toBe([...maps['sitemap-static.xml'].matchAll(/<url>/g)].length)
   })
 })
 

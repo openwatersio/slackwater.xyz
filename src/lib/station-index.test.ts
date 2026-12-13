@@ -1,17 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { loadCatalogue, stationAttribution } from './catalogue'
-import { buildSitemaps } from './sitemap'
 import { buildStationIndex, type StationIndex } from './station-index'
 
 describe('buildStationIndex', () => {
   const catalogue = loadCatalogue()
   const index: StationIndex = JSON.parse(buildStationIndex(catalogue, stationAttribution))
 
-  it('lists exactly the stations the sitemaps list', () => {
-    const maps = buildSitemaps(catalogue, [], () => '2026-11-06')
-    const sitemapPaths = [maps['sitemap-tides.xml'], maps['sitemap-currents.xml']]
-      .flatMap((xml) => [...xml.matchAll(/<loc>https:\/\/slackwater\.xyz([^<]+)<\/loc>/g)].map((m) => m[1]))
-    expect(index.stations.map((s) => s.path).sort()).toEqual(sitemapPaths.sort())
+  it('lists every station page once', () => {
+    expect(index.stations.map((s) => s.path).sort()).toEqual(catalogue.map((s) => s.path).sort())
   })
 
   it('gives each station its kind, name and position, rounded to about 10 m', () => {
