@@ -44,7 +44,7 @@ Already have the app? Open Settings and choose **Support Slackwater** to get Pre
 
 Tide charts, tidal current predictions, station search, favorites, home screen widgets and the Apple Watch app are free. Every prediction date is available without a subscription. Premium pays for Slackwater's development and adds the features above.
 
-Bundled stations work offline. Supported Canadian stations need an initial download; some passes require a connection and are labeled in the app. [Browse the station directory](/stations/) to check your destination.
+Bundled stations work offline. Supported Canadian stations need an initial download; some passes require a connection and are labeled in the app. [Browse the station directory](https://openwaters.io/tides/en/) to check your destination.
 
 ## Help Slackwater
 

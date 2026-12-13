@@ -9,6 +9,10 @@ import type { Kind } from './station'
  */
 
 export const OPEN_WATERS = 'https://openwaters.io'
+/** The station directory, where every link to "the stations" lands. */
+export const STATION_DIRECTORY = `${OPEN_WATERS}/tides/en/`
+/** The JSON index of every station page, for agents that find a station by position. */
+export const STATION_INDEX = `${OPEN_WATERS}/tides/_app/stations.json`
 /** The only language openwaters.io publishes station pages in so far. */
 const LANG = 'en'
 

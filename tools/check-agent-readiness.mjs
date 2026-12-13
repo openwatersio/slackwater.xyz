@@ -23,7 +23,7 @@ try {
     const footer = html.match(/<footer[\s\S]*?aria-label="Footer"[\s\S]*?<\/footer>/)?.[0]
     assert.ok(footer, `${path}: shared footer`)
     assert.equal([...html.matchAll(/aria-label="Footer"/g)].length, 1, `${path}: one footer navigation`)
-    for (const href of ['/stations/', '/king-tides/', '/learn/tides/', '/learn/slack-water/', '/pricing/', '/about/', '/support/', '/contact/', '/privacy/', '/opencpn/']) {
+    for (const href of ['https://openwaters.io/tides/en/', '/king-tides/', '/learn/tides/', '/learn/slack-water/', '/pricing/', '/about/', '/support/', '/contact/', '/privacy/', '/opencpn/']) {
       assert.ok(footer.includes(`href="${href}"`), `${path}: footer ${href}`)
     }
     assert.ok(footer.includes('Not for navigation.'), `${path}: safety notice`)
@@ -99,7 +99,7 @@ try {
       assert.ok(response.headers.get('content-type')?.includes(accept))
       const body = await response.text()
       if (accept === 'text/html') assertFooter(body, path)
-      for (const link of ['/stations/', '/sitemap.xml', '/llms.txt', '/support/']) assert.ok(body.includes(link), `${path}: ${link}`)
+      for (const link of ['https://openwaters.io/tides/en/', '/sitemap.xml', '/llms.txt', '/support/']) assert.ok(body.includes(link), `${path}: ${link}`)
       const head = await get(path, accept, 'HEAD')
       assert.equal(head.status, 404)
       assert.ok(head.headers.get('content-type')?.includes(accept))

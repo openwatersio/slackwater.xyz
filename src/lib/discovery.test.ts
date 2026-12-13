@@ -4,6 +4,7 @@ import { EVENTS, eventAttribution, eventMarkdown, eventWhen } from './water-even
 import { noaaHighs, published, eventSeason } from './king-tides'
 import { KING_TIDE_REGIONS } from './king-tide-regions'
 import { instantPath, parseInstant } from '../routes/instant-url'
+import { openWatersPath } from './moved-to-openwaters'
 import type { IndexedStation } from './station-index'
 
 const station = (name: string, kind: 'tide' | 'current', lat: number, predictions = true): IndexedStation => ({ id: name, name, kind, latitude: lat, longitude: 0, predictions, path: `/${kind}/${name}/`, attribution: 0 })
@@ -97,7 +98,7 @@ it('describes each event in its local time and Markdown twin', () => {
     expect(md).toContain(event.source)
     expect(md).toContain(eventWhen(event))
     expect(md).toContain('Predictions are not observations')
-    expect(md).toContain(instantPath(event.path, new Date(event.time), event.timeZone))
+    expect(md).toContain(openWatersPath(instantPath(event.path, new Date(event.time), event.timeZone)))
     expect(md).toContain(eventAttribution(event))
   }
 })

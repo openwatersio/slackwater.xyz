@@ -29,7 +29,7 @@ Wind against the flood raises steep, confused seas off the entrances to Active P
 
 ## Nearby
 
-Several passages lead west from the Strait of Georgia through the Gulf Islands: Boat Passage, Georgeson Passage, Active Pass, [Porlier Pass](/currents/ca/bc/porlier-pass/) and [Gabriola Passage](/currents/ca/bc/gabriola-passage/). The usual route for tugs and pleasure craft between Juan de Fuca Strait and the Strait of Georgia runs through Swanson and Trincomali Channels and out through Active Pass. To avoid the ferries, many go through Captain Passage and Trincomali Channel and out through Porlier Pass instead. ([PAC 201][pac201])
+Several passages lead west from the Strait of Georgia through the Gulf Islands: Boat Passage, Georgeson Passage, Active Pass, [Porlier Pass](https://openwaters.io/currents/en/ca/bc/porlier-pass/) and [Gabriola Passage](https://openwaters.io/currents/en/ca/bc/gabriola-passage/). The usual route for tugs and pleasure craft between Juan de Fuca Strait and the Strait of Georgia runs through Swanson and Trincomali Channels and out through Active Pass. To avoid the ferries, many go through Captain Passage and Trincomali Channel and out through Porlier Pass instead. ([PAC 201][pac201])
 
 ## Questions
 

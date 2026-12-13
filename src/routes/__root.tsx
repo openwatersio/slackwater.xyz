@@ -1,5 +1,6 @@
 import { HeadContent, Scripts, createRootRoute } from '@tanstack/react-router'
 import { APP_STORE_ID } from '#/lib/links'
+import { STATION_DIRECTORY } from '#/lib/moved-to-openwaters'
 import { SiteFooter } from '#/components/SiteFooter'
 import appCss from '../styles.css?url'
 
@@ -73,7 +74,7 @@ function NotFound() {
         </a>
       </p>
       <p className="mt-6 flex flex-wrap gap-4 text-sw-leaf underline underline-offset-4">
-        <a href="/stations/">Station directory</a>
+        <a href={STATION_DIRECTORY}>Station directory</a>
         <a href="/sitemap.xml">Sitemap</a>
         <a href="/llms.txt">Agent guidance</a>
         <a href="/support/">Support</a>

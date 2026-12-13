@@ -5,6 +5,7 @@ import { loadCatalogue } from './catalogue'
 import { dayStart } from './format'
 import { findEvents, tideExtremes } from './predict'
 import { GUIDE_DAYS, slackGuide } from './slack-guide'
+import { openWatersPath } from './moved-to-openwaters'
 import type { BundledStation } from './station'
 import { SlackWaterGuide } from '#/components/SlackWaterGuide'
 
@@ -87,9 +88,9 @@ describe('the slack water guide', () => {
   })
 
   it('links the stations its numbers come from and the app', () => {
-    expect(html).toContain(`href="${pass.path}"`)
-    expect(html).toContain(`href="${gauge.path}"`)
-    expect(html).toContain(`href="${goldenGate.path}"`)
+    expect(html).toContain(`href="${openWatersPath(pass.path)}"`)
+    expect(html).toContain(`href="${openWatersPath(gauge.path)}"`)
+    expect(html).toContain(`href="${openWatersPath(goldenGate.path)}"`)
     expect(html).toContain('href="https://apps.apple.com/app/slackwater-tides-current/id6813654837"')
   })
 })

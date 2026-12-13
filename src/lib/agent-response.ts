@@ -12,6 +12,7 @@ import kayak from '../content/kayak.md?raw'
 import tidePools from '../content/tide-pools.md?raw'
 import { agentModeResponse, MARKDOWN_TWINS } from './agent-mode'
 import { COMPARE_PAGES } from './compare'
+import { STATION_DIRECTORY } from './moved-to-openwaters'
 import { compareMarkdown, opencpnMarkdown } from './markdown-twins'
 
 /**
@@ -44,7 +45,7 @@ const NOT_FOUND = `# Page not found
 There is no published page at this URL. A station may not be published on this website yet.
 
 - [Slackwater](https://slackwater.xyz/)
-- [Station directory](https://slackwater.xyz/stations/)
+- [Station directory](${STATION_DIRECTORY})
 - [Sitemap](https://slackwater.xyz/sitemap.xml)
 - [Agent guidance](https://slackwater.xyz/llms.txt)
 - [Support](https://slackwater.xyz/support/)

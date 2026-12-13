@@ -42,7 +42,7 @@ The fitting project's [source-limit explanation](https://github.com/openwatersio
 
 ## Free harmonic constants at a fast BC rapid
 
-Published harmonic constants work well at most stations. A narrow, fast rapid is harder. On October 17, 2026 we compared two sets of October 2026 predictions for [Sechelt Rapids](/currents/ca/bc/sechelt-rapids/) (Skookumchuck Narrows), which runs to 16½ knots on large tides: the monthly current table on [Dairiki.org](https://www.dairiki.org/tides/monthly.php/scl), which is produced by [XTide](https://flaterco.com/xtide/) from its free harmonic constants, and the Canadian Hydrographic Service's slack predictions for the same station (IWLS station 07845, `wcp1-events`).
+Published harmonic constants work well at most stations. A narrow, fast rapid is harder. On October 17, 2026 we compared two sets of October 2026 predictions for [Sechelt Rapids](https://openwaters.io/currents/en/ca/bc/sechelt-rapids/) (Skookumchuck Narrows), which runs to 16½ knots on large tides: the monthly current table on [Dairiki.org](https://www.dairiki.org/tides/monthly.php/scl), which is produced by [XTide](https://flaterco.com/xtide/) from its free harmonic constants, and the Canadian Hydrographic Service's slack predictions for the same station (IWLS station 07845, `wcp1-events`).
 
 | Measure | Result |
 | --- | --- |
@@ -64,7 +64,7 @@ On October 19, 2026 we ran the same comparison for five Washington current stati
 
 | Station | Slacks | Within 10 min | 30 min or more | Median |
 | --- | --- | --- | --- | --- |
-| [Deception Pass](/currents/us/wa/deception-pass-narrows/), PUG1701 | 120 | 20 | 66 | 31 min |
+| [Deception Pass](https://openwaters.io/currents/en/us/wa/deception-pass-narrows/), PUG1701 | 120 | 20 | 66 | 31 min |
 | Rosario Strait, PUG1702 | 93 | 4 | 50 | 34 min |
 | San Juan Channel, PUG1703 | 112 | 21 | 37 | 22 min |
 | Admiralty Inlet, PUG1616 | 107 | 46 | 17 | 12 min |

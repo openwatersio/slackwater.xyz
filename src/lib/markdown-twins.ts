@@ -3,6 +3,7 @@ import { chartTime } from './format'
 import type { ComparePage } from './compare'
 import type { HubKind } from './catalogue-server'
 import { APP_STORE, TCD } from './links'
+import { openWatersPath } from './moved-to-openwaters'
 import { GUIDE_DAYS, longDay, span, type SlackGuide } from './slack-guide'
 
 /**
@@ -89,7 +90,7 @@ export function slackWaterMarkdown(title: string, guide: SlackGuide): string {
   const from = longDay(guide.now, tz)
   const rows = durations.map(
     (d) =>
-      `| [${d.name}](${d.path}) | ${d.peakKnots.toFixed(1)} kn | ${span(d.medianMinutes)} | ${span(d.shortest.minutes)} | ${span(d.longest.minutes)} |`,
+      `| [${d.name}](${openWatersPath(d.path)}) | ${d.peakKnots.toFixed(1)} kn | ${span(d.medianMinutes)} | ${span(d.shortest.minutes)} | ${span(d.longest.minutes)} |`,
   )
   const passNote = pass
     ? `\n\nEven at one station the window moves with the tide's range. At Deception Pass the shortest slack in that stretch, ${span(pass.shortest.minutes)} on ${longDay(pass.shortest.start, tz)}, sits between streams reaching ${pass.shortest.flankKnots.toFixed(1)} knots. The longest, ${span(pass.longest.minutes)} on ${longDay(pass.longest.start, tz)}, sits between streams reaching ${pass.longest.flankKnots.toFixed(1)} knots.${pass.shortest.flankKnots > pass.longest.flankKnots ? ' A bigger exchange means a faster stream and a shorter slack.' : ''}`
@@ -109,7 +110,7 @@ There is no single speed that counts as slack. Workable water depends on the boa
 
 It's natural to assume the current stops at high and low tide. Along an open coast it roughly does. In a pass it often doesn't: the stream there runs on the difference in water level between the two ends, and it turns when that difference does, not when the tide peaks on either side.
 
-[${c.tide.name}](${c.tide.path}) has a tide gauge ${c.distanceNm.toFixed(1)} nautical miles from [${c.current.name}](${c.current.path}). On ${longDay(c.day.start, tz)}, slack in the pass came at ${chartTime(new Date(callout.slack), tz)}, ${span(gap)} ${callout.slack < callout.extreme ? 'before' : 'after'} ${callout.high ? 'high' : 'low'} water at the gauge.
+[${c.tide.name}](${openWatersPath(c.tide.path)}) has a tide gauge ${c.distanceNm.toFixed(1)} nautical miles from [${c.current.name}](${openWatersPath(c.current.path)}). On ${longDay(c.day.start, tz)}, slack in the pass came at ${chartTime(new Date(callout.slack), tz)}, ${span(gap)} ${callout.slack < callout.extreme ? 'before' : 'after'} ${callout.high ? 'high' : 'low'} water at the gauge.
 
 That day is not unusual. Over the ${GUIDE_DAYS} days from ${from}, ${c.fortnight.within30} of the ${c.fortnight.slacks} slacks in Deception Pass fall within half an hour of a high or low at the gauge. ${c.fortnight.overHour} are an hour or more from one, and the furthest is ${span(c.fortnight.maxMinutes)} away.
 

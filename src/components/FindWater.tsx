@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { findStations } from '#/lib/discovery'
+import { STATION_DIRECTORY, openWatersPath } from '#/lib/moved-to-openwaters'
 import type { Positioned } from '#/lib/nearby'
 import type { IndexedStation, StationIndex } from '#/lib/station-index'
 
@@ -48,7 +49,7 @@ export function FindWater() {
     <section className="mt-8 rounded-xl border border-sw-steel/25 p-5 print:hidden" aria-labelledby="find-water-heading">
       <h2 id="find-water-heading" className="text-xl font-semibold text-sw-paper">Find tides and currents near you</h2>
       <p className="mt-2 text-sm text-sw-steel">Find a station for your own water. Location stays on your device. Typing a station name searches all stations.</p>
-      {!ready && <p className="mt-4 text-sm"><a className="underline" href="/stations/">Browse stations</a></p>}
+      {!ready && <p className="mt-4 text-sm"><a className="underline" href={STATION_DIRECTORY}>Browse stations</a></p>}
       {ready && <div className="mt-4 flex flex-wrap gap-3">
         <button type="button" onClick={locate} className="rounded-md bg-sw-leaf px-4 py-2 font-medium text-sw-navy-deep">Use my location</button>
         <button type="button" onClick={() => { locationRequest.current++; setLocation(undefined); setLocationError(''); setError(''); void load() }} className="rounded-md border border-sw-steel/50 px-4 py-2 text-sw-paper">Search station names</button>
@@ -74,7 +75,7 @@ export function StationResults({ title, rows, attributions, location }: { title:
     <h3 className="font-semibold text-sw-paper">{title}</h3>
     {rows.length === 0 ? <p className="mt-2 text-sm text-sw-steel">{location ? 'No stations found within 100 nautical miles. Search by name to look elsewhere.' : 'No stations found.'}</p> : <><p className="mt-2 text-sm text-sw-steel">Showing {Math.min(shown, rows.length)} of {rows.length} stations.</p><ul className="mt-2 space-y-2">
       {rows.slice(0, shown).map(({ station, distance }) => <li key={station.path} className="text-sm text-sw-steel">
-        <a className="text-sw-paper underline underline-offset-4" href={station.path}>{station.name}</a> <span>({station.path.split('/').slice(2, -2).join(' / ').toUpperCase()})</span>
+        <a className="text-sw-paper underline underline-offset-4" href={openWatersPath(station.path)}>{station.name}</a> <span>({station.path.split('/').slice(2, -2).join(' / ').toUpperCase()})</span>
         {distance !== undefined && <> · {distance.toFixed(1)} nm</>}
         {!station.predictions && <> · predictions may not be available</>}
         <p className="mt-1">{attributions[station.attribution]}</p>

@@ -2,6 +2,7 @@ import { createFileRoute, notFound } from '@tanstack/react-router'
 import { FindWater } from '#/components/FindWater'
 import { EVENTS, eventAttribution, eventContext, eventPath, eventWhen } from '#/lib/water-events'
 import { instantPath } from './instant-url'
+import { openWatersPath } from '#/lib/moved-to-openwaters'
 
 export const Route = createFileRoute('/water-events/$id')({
   loader: ({ params }) => {
@@ -36,7 +37,7 @@ function EventPage() {
     {event.highlight && <p className="mt-4 text-sw-steel">The average daily high tide is {event.highlight.averageHigherHighFeet} ft above MLLW. This is the average of each day’s higher high tide, based on <a href={event.highlight.datumUrl} className="underline">NOAA’s tidal datum</a>.</p>}
     <p className="mt-4 text-sw-steel">Predictions are not observations or flood forecasts. Wind, waves and weather can raise the water. Check <a className="underline" href="https://www.weather.gov/alerts">National Weather Service alerts</a>.</p>
     <p className="mt-4 text-sm text-sw-steel">{eventAttribution(event)}</p>
-    <p className="mt-5"><a className="text-sw-paper underline underline-offset-4" href={instantPath(event.path, new Date(event.time), event.timeZone)}>View the station at this time</a> {event.source === 'NOAA' && <> · <a className="text-sw-paper underline underline-offset-4" href="/king-tides/washington/">NOAA predictions and king tide dates</a></>}</p>
+    <p className="mt-5"><a className="text-sw-paper underline underline-offset-4" href={openWatersPath(instantPath(event.path, new Date(event.time), event.timeZone))}>View the station at this time</a> {event.source === 'NOAA' && <> · <a className="text-sw-paper underline underline-offset-4" href="/king-tides/washington/">NOAA predictions and king tide dates</a></>}</p>
     <FindWater />
   </main>
 }
