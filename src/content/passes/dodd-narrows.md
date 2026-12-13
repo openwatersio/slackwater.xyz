@@ -33,7 +33,7 @@ North of the narrows, Northumberland Channel leads northwest to Nanaimo and the 
 
 False Narrows, south of Mudge Island, is the other way between Pylades Channel and Northumberland Channel. It is suitable only for small craft with local knowledge: it is shallow, choked with kelp in summer and autumn, and log booms are towed through it. ([PAC 201][pac201])
 
-[Gabriola Passage](/currents/ca/bc/gabriola-passage/) leads east from Pylades Channel into the Strait of Georgia. Its flood sets east to 8.5 knots and its ebb west to 9, and it should be taken only at slack by those who know it. ([PAC 201][pac201])
+[Gabriola Passage](https://openwaters.io/currents/en/ca/bc/gabriola-passage/) leads east from Pylades Channel into the Strait of Georgia. Its flood sets east to 8.5 knots and its ebb west to 9, and it should be taken only at slack by those who know it. ([PAC 201][pac201])
 
 ## Questions
 

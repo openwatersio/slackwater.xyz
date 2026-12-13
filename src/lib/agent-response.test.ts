@@ -48,7 +48,7 @@ describe('document negotiation', () => {
     expect(response.status).toBe(404)
     expect(response.headers.get('content-type')).toContain('text/markdown')
     const body = await response.text()
-    for (const path of ['/stations/', '/sitemap.xml', '/llms.txt', '/support/']) expect(body).toContain(path)
+    for (const path of ['https://openwaters.io/tides/en/', '/sitemap.xml', '/llms.txt', '/support/']) expect(body).toContain(path)
   })
 
   it('recovers a missing page even when the framework rejects Markdown before routing', async () => {
@@ -81,7 +81,7 @@ describe('document negotiation', () => {
     },
   )
 
-  it.each(['/learn/slack-water/', '/stations/'])('fetches the prerendered twin of %s', async (path) => {
+  it.each(['/learn/slack-water/'])('fetches the prerendered twin of %s', async (path) => {
     const twin = `${path.slice(0, -1)}.md`
     const response = await agentResponse(request('text/markdown', path), async (retry?: Request) =>
       retry && new URL(retry.url).pathname === twin

@@ -1,6 +1,7 @@
 import { SlackTideChart } from './SlackTideChart'
 import { chartTime } from '#/lib/format'
 import { APP_STORE } from '#/lib/links'
+import { openWatersPath } from '#/lib/moved-to-openwaters'
 import { GUIDE_DAYS, longDay, span, type SlackGuide } from '#/lib/slack-guide'
 
 export const TITLE = 'What is slack water?'
@@ -70,11 +71,11 @@ export function SlackWaterGuide({ guide }: { guide: SlackGuide }) {
               does, not when the tide peaks on either side.
             </p>
             <p>
-              <a href={c.tide.path} className={LINK}>
+              <a href={openWatersPath(c.tide.path)} className={LINK}>
                 {c.tide.name}
               </a>{' '}
               has a tide gauge {c.distanceNm.toFixed(1)} nautical miles from{' '}
-              <a href={c.current.path} className={LINK}>
+              <a href={openWatersPath(c.current.path)} className={LINK}>
                 {c.current.name}
               </a>
               . On {longDay(c.day.start, tz)}, slack in the pass came at{' '}
@@ -132,7 +133,7 @@ export function SlackWaterGuide({ guide }: { guide: SlackGuide }) {
           <ul className="mt-6 space-y-4 sm:hidden">
             {durations.map((d) => (
               <li key={d.path} className="border-t border-sw-steel/20 pt-3 text-sw-foam">
-                <a href={d.path} className={LINK}>
+                <a href={openWatersPath(d.path)} className={LINK}>
                   {d.name}
                 </a>
                 <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-sm tabular-nums">
@@ -163,7 +164,7 @@ export function SlackWaterGuide({ guide }: { guide: SlackGuide }) {
                 {durations.map((d) => (
                   <tr key={d.path} className="border-t border-sw-steel/20">
                     <td className="py-2 pr-4">
-                      <a href={d.path} className={LINK}>
+                      <a href={openWatersPath(d.path)} className={LINK}>
                         {d.name}
                       </a>
                     </td>

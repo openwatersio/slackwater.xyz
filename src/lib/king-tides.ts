@@ -2,6 +2,7 @@
 import noaa from '../data/noaa-king-tides.json' with { type: 'json' }
 import { chartTime, dayStart, height } from './format'
 import { KING_TIDE_REGIONS, KING_TIDES_PATH, kingTidePath, NOAA_DATUM, type KingTideRegion } from './king-tide-regions'
+import { openWatersPath } from './moved-to-openwaters'
 import type { BundledStation } from './station'
 
 const HOUR = 3600_000
@@ -219,7 +220,7 @@ export function kingTideRegionPage(region: KingTideRegion, get: GetStation): Kin
 | --- | --- | --- |
 ${rows.join('\n')}
 
-Heights are feet above ${NOAA_DATUM}. [${name} tide chart](${path})`
+Heights are feet above ${NOAA_DATUM}. [${name} tide chart](${openWatersPath(path)})`
   })
 
   const others = KING_TIDE_REGIONS.filter((r) => r.slug !== region.slug).map((r) => `[${r.name}](${kingTidePath(r)})`)
@@ -231,7 +232,7 @@ Heights are feet above ${NOAA_DATUM}. [${name} tide chart](${path})`
     ...sections,
     WHAT,
     '## How these dates are chosen',
-    `The heights and times are NOAA’s predictions for each station. Slackwater takes the season’s ${region.events} highest peaks from separate spring tides, and each date range covers the five tidal days of highest water around a peak. A tidal day is about 50 minutes longer than a calendar day, so a range can touch six dates. The [${region.name} tide directory](${region.directory}) has tide tables for more places.`,
+    `The heights and times are NOAA’s predictions for each station. Slackwater takes the season’s ${region.events} highest peaks from separate spring tides, and each date range covers the five tidal days of highest water around a peak. A tidal day is about 50 minutes longer than a calendar day, so a range can touch six dates. The [${region.name} tide directory](${openWatersPath(region.directory)}) has tide tables for more places.`,
     'Each station’s tide chart on this site comes from Slackwater’s own predictions, which can differ from NOAA’s by up to a few tenths of a foot.',
     ...(region.official
       ? [`Agencies draw their windows differently, so their dates can be a day or two wider or narrower. For official dates and events, see [${region.official.name}](${region.official.url}).`]

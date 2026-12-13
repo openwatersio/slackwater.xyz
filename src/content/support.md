@@ -48,7 +48,7 @@ Predictions are not observations. Weather and river flow affect conditions. **Sl
 
 ### Where does Slackwater have coverage?
 
-Tide stations are available around the world; current stations cover the US and Canada. Coverage varies by place. Search in the app or browse the [station directory](/stations/) to check your destination. The website and app do not have identical coverage, so check the app before a trip.
+Tide stations are available around the world; current stations cover the US and Canada. Coverage varies by place. Search in the app or browse the [station directory](https://openwaters.io/tides/en/) to check your destination. The website and app do not have identical coverage, so check the app before a trip.
 
 ### Can I find a station without sharing my location?
 

@@ -1,8 +1,5 @@
 import assert from 'node:assert/strict'
-import { createRequire } from 'node:module'
 import { INDEXNOW_KEY } from '../src/lib/indexnow.ts'
-
-const { version } = createRequire(import.meta.url)('@slackwater/database/package.json')
 
 let worker
 let base = process.argv[2]
@@ -13,10 +10,11 @@ if (!base) {
   base = String(await worker.url)
 }
 try {
-  const documents = ['/', '/about/', '/contact/', '/pricing/', '/support/', '/privacy/', '/accuracy/', '/opencpn/', '/stations/', '/king-tides/', '/king-tides/washington/', '/water-events/seattle-2026-11-27/', '/learn/tides/', '/learn/slack-water/', '/compare/best-tide-and-current-apps-iphone/', '/alternatives/tide-guide/']
+  const documents = ['/', '/about/', '/contact/', '/pricing/', '/support/', '/privacy/', '/accuracy/', '/opencpn/', '/king-tides/', '/king-tides/washington/', '/water-events/seattle-2026-11-27/', '/learn/tides/', '/learn/slack-water/', '/compare/best-tide-and-current-apps-iphone/', '/alternatives/tide-guide/']
   let checks = 0
   async function get(path, accept, method = 'GET') {
-    const response = await fetch(new URL(path, base), { signal: AbortSignal.timeout(15000), method, headers: accept ? { Accept: accept } : {} })
+    // Redirects are checked as answers, never followed off this Worker.
+    const response = await fetch(new URL(path, base), { signal: AbortSignal.timeout(15000), method, redirect: 'manual', headers: accept ? { Accept: accept } : {} })
     checks++
     return response
   }
@@ -25,7 +23,7 @@ try {
     const footer = html.match(/<footer[\s\S]*?aria-label="Footer"[\s\S]*?<\/footer>/)?.[0]
     assert.ok(footer, `${path}: shared footer`)
     assert.equal([...html.matchAll(/aria-label="Footer"/g)].length, 1, `${path}: one footer navigation`)
-    for (const href of ['/stations/', '/king-tides/', '/learn/tides/', '/learn/slack-water/', '/pricing/', '/about/', '/support/', '/contact/', '/privacy/', '/opencpn/']) {
+    for (const href of ['https://openwaters.io/tides/en/', '/king-tides/', '/learn/tides/', '/learn/slack-water/', '/pricing/', '/about/', '/support/', '/contact/', '/privacy/', '/opencpn/']) {
       assert.ok(footer.includes(`href="${href}"`), `${path}: footer ${href}`)
     }
     assert.ok(footer.includes('Not for navigation.'), `${path}: safety notice`)
@@ -66,13 +64,25 @@ try {
       await response.body?.cancel()
     }
   }
-  for (const path of ['/tides/us/wa/seattle/', '/currents/ca/bc/dodd-narrows/', '/tides/', '/currents/']) {
-    const response = await get(path, 'text/markdown')
-    assert.equal(response.status, 200, path)
-    assert.ok(response.headers.get('content-type')?.includes('text/html'), path)
-    const html = await response.text()
-    assert.match(html, /<h1[ >]/)
-    assertFooter(html, path)
+  // Tide, current and /stations/ addresses answer from openwaters.io, in one hop.
+  for (const [path, status, location] of [
+    ['/tides/us/wa/seattle/', 301, '/tides/en/us/wa/seattle/'],
+    ['/tides/ca/bc/victoria', 301, '/tides/en/ca/bc/victoria/'],
+    ['/currents/ca/bc/dodd-narrows/', 301, '/currents/en/ca/bc/dodd-narrows/'],
+    ['/currents/ca/bc/arran-rapids/', 301, '/currents/en/ca/bc/arran-rapids/'],
+    ['/tides/', 301, '/tides/en/'],
+    ['/currents', 301, '/currents/en/'],
+    ['/stations/', 301, '/tides/en/'],
+    ['/stations/tides/canada/bc/', 301, '/tides/en/ca/bc/'],
+    ['/tides/victoria/2026-09-27T10:00-04:00', 302, '/tides/en/ca/bc/victoria/2026-09-27T10:00-04:00'],
+    ['/currents/arran-rapids/?ref=share', 302, '/currents/en/ca/bc/arran-rapids/?ref=share'],
+  ]) {
+    for (const method of ['GET', 'HEAD']) {
+      const response = await get(path, 'text/html', method)
+      assert.equal(response.status, status, `${method} ${path}`)
+      assert.equal(response.headers.get('location'), `https://openwaters.io${location}`, `${method} ${path}`)
+      await response.body?.cancel()
+    }
   }
 
   for (const path of ['/index.md', '/about.md', '/contact.md', '/pricing.md', '/support.md', '/privacy.md', '/accuracy.md', '/opencpn.md', '/stations.md', '/learn/tides.md', '/learn/slack-water.md', '/compare/best-tide-and-current-apps-iphone.md', '/compare/slackwater-vs-ayetides.md', '/alternatives/tide-guide.md']) {
@@ -89,7 +99,7 @@ try {
       assert.ok(response.headers.get('content-type')?.includes(accept))
       const body = await response.text()
       if (accept === 'text/html') assertFooter(body, path)
-      for (const link of ['/stations/', '/sitemap.xml', '/llms.txt', '/support/']) assert.ok(body.includes(link), `${path}: ${link}`)
+      for (const link of ['https://openwaters.io/tides/en/', '/sitemap.xml', '/llms.txt', '/support/']) assert.ok(body.includes(link), `${path}: ${link}`)
       const head = await get(path, accept, 'HEAD')
       assert.equal(head.status, 404)
       assert.ok(head.headers.get('content-type')?.includes(accept))
@@ -116,19 +126,6 @@ try {
       assert.ok(response.headers.get('content-type')?.includes('image/png'))
       assert.ok(!response.headers.get('cache-control')?.includes('immutable'))
     }
-  }
-  for (const path of ['/tides/jp/sumoto/', '/tides/jp/sumoto/2026-11-03T14:00+09:00']) {
-    const response = await get(path, 'text/html')
-    const html = await response.text()
-    const image = html.match(/<meta property="og:image" content="([^"]*)"/)[1]
-    assert.equal(new URL(image).searchParams.get('v'), version, `image data version on ${path}`)
-    assert.ok(html.includes('Slackwater predicts tides and currents offline, on your phone'), `supported app pitch on ${path}`)
-  }
-  for (const path of ['/tides/jp/miyakejima-tsubota/', '/tides/jp/maizuru-kyoto/', '/tides/jp/maizuru/']) {
-    const response = await get(path, 'text/html')
-    const html = await response.text()
-    assert.equal(html.match(/<meta name="apple-itunes-app" content="([^"]*)"/)[1], '', `unsupported app link on ${path}`)
-    assert.ok(!html.includes('Slackwater predicts tides and currents offline, on your phone'), `unsupported app pitch on ${path}`)
   }
 
   for (const method of ['GET', 'HEAD']) {
@@ -169,18 +166,18 @@ try {
   assert.match(guidance, /^# Slackwater\n\n> /)
   for (const url of [...guidance.matchAll(/\]\((https:\/\/slackwater\.xyz[^)]+)\)/g)].map((match) => match[1])) {
     const response = await get(new URL(url).pathname)
-    assert.equal(response.status, 200, url)
+    const moved = response.status === 301 && response.headers.get('location')?.startsWith('https://openwaters.io/')
+    assert.ok(response.status === 200 || moved, url)
     await response.body?.cancel()
   }
-  const stationLocs = new Set()
-  for (const name of ['sitemap.xml', 'sitemap-static.xml', 'sitemap-tides.xml', 'sitemap-currents.xml']) {
+  for (const name of ['sitemap.xml', 'sitemap-static.xml']) {
     const response = await get(`/${name}`)
     assert.equal(response.status, 200, name)
     assert.ok(response.headers.get('content-type')?.includes('xml'), name)
     const xml = await response.text()
-    if (name === 'sitemap-tides.xml' || name === 'sitemap-currents.xml') {
-      for (const [, path] of xml.matchAll(/<loc>https:\/\/slackwater\.xyz([^<]+)<\/loc>/g)) stationLocs.add(path)
-    }
+    // openwaters.io lists the tide and current pages now.
+    assert.equal([...xml.matchAll(/<loc>https:\/\/slackwater\.xyz\/(?:tides|currents|stations)\//g)].length, 0, name)
+    if (name === 'sitemap.xml') assert.deepEqual([...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]), ['https://slackwater.xyz/sitemap-static.xml'])
     assert.match(xml, /^<\?xml version="1.0" encoding="UTF-8"\?>/)
     assert.ok(xml.includes('xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"'))
     assert.equal([...xml.matchAll(/<loc>/g)].length, [...xml.matchAll(/<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/g)].length)
@@ -192,8 +189,7 @@ try {
   const { origin, license, attributions, stations } = await index.json()
   assert.equal(origin, 'https://slackwater.xyz')
   assert.ok(license, 'stations.json names its licence')
-  // The served index and the served sitemaps list the same pages, so a stale file cannot pass.
-  assert.deepEqual(new Set(stations.map((s) => s.path)), stationLocs, 'stations.json lists the sitemaps\' station pages')
+  assert.ok(stations.some((s) => s.path === '/tides/us/wa/seattle/'), 'stations.json lists the station pages')
   for (const s of stations) {
     assert.ok(attributions[s.attribution]?.trim(), `stations.json: ${s.path} carries its attribution`)
     // aiscast hands the ID to @slackwater/react, so an index served without IDs would draw nothing.
@@ -207,17 +203,13 @@ try {
   assert.equal(robots.status, 200)
   assert.ok((await robots.text()).includes('Sitemap: https://slackwater.xyz/sitemap.xml'))
 
-  const arran = await get('/currents/ca/bc/arran-rapids/')
-  assert.equal(arran.status, 200)
-  const arranHtml = await arran.text()
-  assert.ok(arranHtml.includes('href="https://testflight.apple.com/join/5gwh791N"'))
-  assert.ok(arranHtml.includes('Slackwater beta on TestFlight'))
-  const banners = [...arranHtml.matchAll(/<meta\b[^>]*\bname=["']apple-itunes-app["'][^>]*>/gi)]
-  assert.equal(banners.length, 1)
-  assert.match(banners[0][0], /\bcontent=(?:""|'')/)
-
   const association = await get('/.well-known/apple-app-site-association')
   assert.equal(association.status, 200)
+  assert.ok(association.headers.get('content-type')?.includes('application/json'), 'apple-app-site-association')
+  const assetlinks = await get('/.well-known/assetlinks.json')
+  assert.equal(assetlinks.status, 200, 'assetlinks.json')
+  assert.ok(assetlinks.headers.get('content-type')?.includes('application/json'), 'assetlinks.json')
+  await assetlinks.body?.cancel()
   const components = (await association.json()).applinks.details[0].components
   const currentRule = components.findIndex((rule) => rule['/'] === '/currents/*' && !rule.exclude)
   assert.ok(currentRule >= 0, 'ordinary current shares still open the app')

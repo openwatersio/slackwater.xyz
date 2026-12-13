@@ -23,13 +23,13 @@ Canadian stations need one download from the Canadian Hydrographic Service while
 
 Each pass guide gathers what the Sailing Directions say about the pass, with its predictions beside it:
 
-- [Active Pass](/currents/active-pass/), between Galiano and Mayne Islands
-- [Dodd Narrows](/currents/dodd-narrows/), south of Nanaimo
-- [Gillard Passage](/currents/gillard-passage/), by Stuart Island
-- [Sechelt Rapids](/currents/sechelt-rapids/), at Skookumchuck Narrows
-- [Seymour Narrows](/currents/seymour-narrows/), in Discovery Passage
+- [Active Pass](https://openwaters.io/currents/en/ca/bc/active-pass/), between Galiano and Mayne Islands
+- [Dodd Narrows](https://openwaters.io/currents/en/ca/bc/dodd-narrows/), south of Nanaimo
+- [Gillard Passage](https://openwaters.io/currents/en/ca/bc/gillard-passage/), by Stuart Island
+- [Sechelt Rapids](https://openwaters.io/currents/en/ca/bc/sechelt-rapids/), at Skookumchuck Narrows
+- [Seymour Narrows](https://openwaters.io/currents/en/ca/bc/seymour-narrows/), in Discovery Passage
 
-Check that the place you paddle is covered in the [station directory](/stations/).
+Check that the place you paddle is covered in the [station directory](https://openwaters.io/tides/en/).
 
 ## On your wrist and your home screen
 

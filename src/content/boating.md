@@ -16,7 +16,7 @@ Slack windows work for boats too. In Settings, set Comfort current to the fastes
 
 Bundled stations predict for any date with nothing to load: tides around the world and currents across the United States. Canadian stations download once from the Canadian Hydrographic Service while you have a connection, and then work offline. A few Canadian passes need a connection every time, and the app labels them. Set up the stations on your route before you lose signal.
 
-Check that your cruising ground is covered in the [station directory](/stations/).
+Check that your cruising ground is covered in the [station directory](https://openwaters.io/tides/en/).
 
 ## The week ahead, nearest first
 
@@ -38,4 +38,4 @@ Predictions are not observations. Wind, pressure and river outflow change what t
 
 Every station and every date is free, with no account and no ads, and the app is [open source](https://github.com/openwatersio/slackwater-ios). Optional [Premium](/pricing/) adds alerts, station calendars, lock-screen widgets and Watch complications.
 
-The passes on the BC coast each have a guide: [Active Pass](/currents/active-pass/), [Dodd Narrows](/currents/dodd-narrows/), [Gillard Passage](/currents/gillard-passage/), [Sechelt Rapids](/currents/sechelt-rapids/) and [Seymour Narrows](/currents/seymour-narrows/).
+The passes on the BC coast each have a guide: [Active Pass](https://openwaters.io/currents/en/ca/bc/active-pass/), [Dodd Narrows](https://openwaters.io/currents/en/ca/bc/dodd-narrows/), [Gillard Passage](https://openwaters.io/currents/en/ca/bc/gillard-passage/), [Sechelt Rapids](https://openwaters.io/currents/en/ca/bc/sechelt-rapids/) and [Seymour Narrows](https://openwaters.io/currents/en/ca/bc/seymour-narrows/).

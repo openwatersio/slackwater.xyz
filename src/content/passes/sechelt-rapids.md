@@ -33,7 +33,7 @@ Skookumchuck Narrows Provincial Park has a flat, easy trail of about 4 km, rough
 
 ## Nearby
 
-Skookumchuck Narrows, about 3 miles long, forms the entrance to Sechelt Inlet, with the rapids at its south end. Beyond them, Sechelt Inlet runs 20 miles south-southeast to Porpoise Bay and is deep throughout. ([PAC 201][pac201]) To the north, [Malibu Rapids](/currents/ca/bc/malibu-rapids/) flow through the narrow gorge at the entrance to Princess Louisa Inlet and should also be taken at or near slack. ([PAC 201][pac201])
+Skookumchuck Narrows, about 3 miles long, forms the entrance to Sechelt Inlet, with the rapids at its south end. Beyond them, Sechelt Inlet runs 20 miles south-southeast to Porpoise Bay and is deep throughout. ([PAC 201][pac201]) To the north, [Malibu Rapids](https://openwaters.io/currents/en/ca/bc/malibu-rapids/) flow through the narrow gorge at the entrance to Princess Louisa Inlet and should also be taken at or near slack. ([PAC 201][pac201])
 
 ## Questions
 

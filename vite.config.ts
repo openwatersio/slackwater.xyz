@@ -8,7 +8,7 @@ import viteReact from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { nitro } from 'nitro/vite'
 import { loadCatalogue, stationAttribution } from './src/lib/catalogue'
-import { KING_TIDE_PATHS, KING_TIDE_REGIONS } from './src/lib/king-tide-regions'
+import { KING_TIDE_PATHS } from './src/lib/king-tide-regions'
 import { EVENTS, eventPath } from './src/lib/water-events'
 import { prerenderPath } from './src/lib/prerender'
 import { kindRoot, placeTree } from './src/lib/places'
@@ -45,12 +45,10 @@ const COMPARE_PATHS = [...COMPARE_SOURCES.keys()]
 const comparePages = COMPARE_PATHS.map((path) => ({ path }))
 
 // A sitemap <lastmod> is only worth anything to a crawler while it is honest.
-// Station pages print the day's predictions, so they really do change with
-// every nightly build. Every other page changes when its source does, so it is
-// dated by the last commit to touch that source. The deploy checkout fetches
-// full history for this; a shallow clone would date every page to HEAD.
+// A page changes when its source does, so it is dated by the last commit to
+// touch that source. The deploy checkout fetches full history for this; a
+// shallow clone would date every page to HEAD.
 const BUILD_DATE = BUILD_NOW.slice(0, 10)
-const PLACE_SOURCES = ['./src/routes/-directory.tsx', './package.json']
 const PAGE_SOURCES: Record<string, string[]> = {
   '/': ['./src/routes/index.tsx', './src/components/UpcomingEvents.tsx', './src/lib/water-events.ts'],
   ...Object.fromEntries(EVENTS.map((event) => [eventPath(event), ['./src/routes/water-events.$id.tsx', './src/routes/water-events.{$id}[.]md.ts', './src/components/FindWater.tsx', './src/lib/discovery.ts', './src/lib/water-events.ts']])),
@@ -66,9 +64,6 @@ const PAGE_SOURCES: Record<string, string[]> = {
   '/tide-pools/': ['./src/routes/tide-pools.tsx', './src/content/tide-pools.md'],
   '/learn/tides/': ['./src/routes/learn.tides.tsx'],
   '/learn/slack-water/': ['./src/routes/learn.slack-water.tsx', './src/lib/slack-guide.ts', './src/components/SlackTideChart.tsx'],
-  '/stations/': ['./src/routes/stations.index.tsx'],
-  // The state directories that link to a king tide page, which the regions file decides.
-  ...Object.fromEntries(KING_TIDE_REGIONS.map((r) => [r.directory, [...PLACE_SOURCES, './src/lib/king-tide-regions.ts']])),
   ...Object.fromEntries(
     KING_TIDE_PATHS.map((path) => [
       path,
@@ -87,30 +82,28 @@ const PAGE_SOURCES: Record<string, string[]> = {
     ]),
   ),
 }
-const STATION_PATHS = new Set(catalogue.map((s) => s.path))
 const commitDate = (files: string[]) =>
   execFileSync('git', ['log', '-1', '--format=%cs', '--', ...files], { encoding: 'utf8' }).trim() || BUILD_DATE
 const lastmod = (path: string) => {
-  if (STATION_PATHS.has(path)) return BUILD_DATE
-  const sources = PAGE_SOURCES[path] ?? (COMPARE_SOURCES.has(path) ? [COMPARE_SOURCES.get(path)!] : PLACE_SOURCES)
+  const sources = PAGE_SOURCES[path] ?? (COMPARE_SOURCES.has(path) ? [COMPARE_SOURCES.get(path)!] : undefined)
+  if (!sources) throw new Error(`No sources date ${path} in the sitemap`)
   return commitDate(sources)
 }
 
 // Written straight into public/ so Vite's static copy ships them as
 // .output/public/sitemap*.xml — same mechanism as the old hand-written file.
-// The sitemaps are gitignored: station pages carry the build date, so every
-// build rewrites them. _redirects has no dates and stays committed, because
-// its diff is how a redirect change gets reviewed; preview.yml fails a PR
-// whose build changes it.
-for (const [name, xml] of Object.entries(buildSitemaps(catalogue, [...COMPARE_PATHS, ...PLACE_PATHS], lastmod))) {
+// The sitemaps are gitignored: every build rewrites them. _redirects has no
+// dates and stays committed, because its diff is how a redirect change gets
+// reviewed; preview.yml fails a PR whose build changes it.
+for (const [name, xml] of Object.entries(buildSitemaps(COMPARE_PATHS, lastmod))) {
   writeFileSync(`./public/${name}`, xml)
 }
-// The same station pages with their IDs, positions and whether Slackwater
+// The station pages with their IDs, positions and whether Slackwater
 // predicts them, so another site (Open Waters AIS's vessel pages) can link a
 // place to the stations near it and draw the nearest tide. Gitignored
 // for the same reason the sitemaps are: every build regenerates it.
 writeFileSync('./public/stations.json', buildStationIndex(catalogue, stationAttribution))
-writeFileSync('./public/_redirects', buildRedirects(catalogue.map((s) => s.path), [...STATIC_PATHS, ...COMPARE_PATHS, ...PLACE_PATHS]))
+writeFileSync('./public/_redirects', buildRedirects([...STATIC_PATHS, ...COMPARE_PATHS]))
 
 // The prerender crawl runs against `wrangler dev`, and wrangler dev watches its
 // assets directory — which is .output/public, the directory the crawl is writing
@@ -125,6 +118,10 @@ writeFileSync('./public/_redirects', buildRedirects(catalogue.map((s) => s.path)
 // .output/server/wrangler.json still mounts the real assets. See issue #48.
 const PRERENDER_ASSETS = './.wrangler/prerender-assets'
 mkdirSync(PRERENDER_ASSETS, { recursive: true })
+// The crawl renders the station pages that still ship until their routes are
+// trimmed, so its server alone skips the redirect to openwaters.io (src/worker.ts).
+// The variable is passed on the command line, never written to a config a deploy reads.
+const PRERENDER_VAR = 'PRERENDERING:1'
 
 // Deploy target is a Cloudflare Worker; the preset comes from NITRO_PRESET in the
 // build script rather than inline config, so it stays put across nitro betas.
@@ -191,7 +188,7 @@ export default defineConfig({
         // Wrap the preset so negotiation runs before Nitro's own static-asset shortcut.
         '#cloudflare-handler': fileURLToPath(new URL('./dist/presets/cloudflare/runtime/cloudflare-module.mjs', import.meta.resolve('nitro/package.json'))),
       },
-      commands: { preview: `npx wrangler --cwd ./ dev --assets ${PRERENDER_ASSETS}` },
+      commands: { preview: `npx wrangler --cwd ./ dev --assets ${PRERENDER_ASSETS} --var ${PRERENDER_VAR}` },
       routeRules: {
         '/js/script.js': { proxy: 'https://plausible.io/js/script.outbound-links.js' },
         '/api/event': {

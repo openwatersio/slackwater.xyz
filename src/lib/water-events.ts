@@ -1,5 +1,6 @@
 import type { Event } from './discovery'
 import { instantPath } from '../routes/instant-url'
+import { openWatersPath } from './moved-to-openwaters'
 
 const SEATTLE_DATUM_URL = 'https://tidesandcurrents.noaa.gov/benchmarks/9447130.html'
 
@@ -59,5 +60,5 @@ export const eventAttribution = (event: Event) => event.source === 'NOAA'
   : 'Slackwater database (https://github.com/openwatersio/slackwater-database)'
 
 export function eventMarkdown(event: Event): string {
-  return `# ${event.title}\n\n${event.source} predicted ${event.value} at ${eventWhen(event)}.\n\n${eventContext(event)}\n\n${event.highlight ? `The average daily high tide is ${event.highlight.averageHigherHighFeet} ft above MLLW. This is the average of each day’s higher high tide, based on [NOAA’s tidal datum](${event.highlight.datumUrl}).\n\n` : ''}Predictions are not observations or flood forecasts. Wind, waves and weather can raise the water. Check [National Weather Service alerts](https://www.weather.gov/alerts). Not for navigation.\n\n${eventAttribution(event)}\n\n[View the station at this time](${instantPath(event.path, new Date(event.time), event.timeZone)})\n`
+  return `# ${event.title}\n\n${event.source} predicted ${event.value} at ${eventWhen(event)}.\n\n${eventContext(event)}\n\n${event.highlight ? `The average daily high tide is ${event.highlight.averageHigherHighFeet} ft above MLLW. This is the average of each day’s higher high tide, based on [NOAA’s tidal datum](${event.highlight.datumUrl}).\n\n` : ''}Predictions are not observations or flood forecasts. Wind, waves and weather can raise the water. Check [National Weather Service alerts](https://www.weather.gov/alerts). Not for navigation.\n\n${eventAttribution(event)}\n\n[View the station at this time](${openWatersPath(instantPath(event.path, new Date(event.time), event.timeZone))})\n`
 }

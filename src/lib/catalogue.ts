@@ -439,8 +439,8 @@ export function loadCatalogue(): Station[] {
  * Both addresses a reader can arrive on are keys: the canonical path under its
  * country and subdivision, and the flat `/tides/<slug>/` the app's share sheet
  * mints. The destination is deliberately NOT resolved here — the nearest page
- * above a station is whichever place page exists, and only
- * `catalogue-server.ts` holds the place tree that says which do.
+ * above a station is whichever place page exists, and only `resolve.ts`
+ * holds the place tree that says which do.
  */
 export function loadWithheld(): Map<string, string> {
   const out = new Map<string, string>()

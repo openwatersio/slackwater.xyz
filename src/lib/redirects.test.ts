@@ -1,46 +1,29 @@
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { buildRedirects } from './redirects'
 
 describe('static page redirects', () => {
-  it('redirects exact pages and station siblings permanently without a catch-all', () => {
-    const rules = buildRedirects(['/tides/us/wa/seattle/', '/tides/us/wa/tacoma/'], ['/', '/support/', '/tides/us/wa/'])
+  it('redirects exact pages permanently without a catch-all', () => {
+    const rules = buildRedirects(['/', '/support/', '/king-tides/washington/'])
     expect(rules).toContain('/support /support/ 308')
-    expect(rules).toContain('/tides/us/wa /tides/us/wa/ 308')
-    expect(rules).toContain('/tides/us/wa/:page /tides/us/wa/:page/ 308')
+    expect(rules).toContain('/king-tides/washington /king-tides/washington/ 308')
     expect(rules).not.toContain('/*')
     expect(rules).not.toContain('/ / 308')
   })
 
-  it('uses exact rules for small groups to stay within Cloudflare limits', () => {
-    const paths = Array.from({ length: 101 }, (_, i) => [`/tides/c${i}/a/`, `/tides/c${i}/b/`]).flat()
-    const rules = buildRedirects(paths).trim().split('\n')
-    expect(rules.filter((line) => line.includes(':page'))).toHaveLength(100)
-    expect(rules.filter((line) => !line.includes(':page') && line.endsWith(' 308'))).toHaveLength(2)
-    expect(() => buildRedirects([], Array.from({ length: 2001 }, (_, i) => `/p${i}/`))).toThrow('2,000')
+  it("stays within Cloudflare's static rule limit", () => {
+    expect(() => buildRedirects(Array.from({ length: 2001 }, (_, i) => `/p${i}/`))).toThrow('2,000')
   })
 
-  describe('former /stations/ browse pages', () => {
-    const pages = ['/stations/', '/tides/', '/currents/', '/tides/ca/', '/tides/ca/bc/', '/tides/us/']
-    const rules = buildRedirects([], pages).trim().split('\n')
-    const moved = (from: string) => rules.filter((line) => line.startsWith(`${from} `))
+  it('leaves tide, current and /stations/ addresses to the Worker', () => {
+    const rules = buildRedirects(['/support/', '/stations/', '/tides/', '/tides/us/wa/', '/currents/ca/'])
+    expect(rules).toBe('/support /support/ 308\n')
+  })
 
-    it.each([
-      ['/stations/currents/', '/currents/'],
-      ['/stations/tides/', '/tides/'],
-      ['/stations/tides/canada/', '/tides/ca/'],
-      ['/stations/tides/canada/bc/', '/tides/ca/bc/'],
-    ])('sends %s to %s permanently, in both spellings', (from, to) => {
-      expect(moved(from)).toEqual([`${from} ${to} 301`])
-      expect(moved(from.slice(0, -1))).toEqual([`${from.slice(0, -1)} ${to} 301`])
-    })
-
-    it('leaves a former page whose replacement is gone to 404', () => {
-      expect(moved('/stations/tides/united-states/wa/')).toEqual([])
-      expect(moved('/stations/tides/united-states/wa')).toEqual([])
-    })
-
-    it('keeps /stations/ itself', () => {
-      expect(rules.filter((line) => line.includes(' /stations/ ') || line.startsWith('/stations/ '))).toEqual(['/stations /stations/ 308'])
-    })
+  it('ships no rule for a tide, current or /stations/ address', () => {
+    // These addresses are the Worker's alone: a rule here could only add a hop
+    // before the openwaters.io redirect, or a different answer from it.
+    const built = readFileSync(new URL('../../public/_redirects', import.meta.url), 'utf8').split('\n')
+    expect(built.filter((line) => /^\/(?:tides|currents|stations)(?:[/ ]|$)/.test(line))).toEqual([])
   })
 })
