@@ -29,6 +29,8 @@ describe('openWatersRedirect', () => {
     ['/tides', '/tides/en/'],
     ['/tides/ca/bc/', '/tides/en/ca/bc/'],
     ['/currents/us/wa/deception-pass-narrows/', '/currents/en/us/wa/deception-pass-narrows/'],
+    ['/currents/', '/currents/en/'],
+    ['/currents', '/currents/en/'],
     ['/stations/', '/tides/en/'],
     ['/stations', '/tides/en/'],
     ['/stations/tides/american-samoa/', '/tides/en/as/'],
@@ -41,6 +43,8 @@ describe('openWatersRedirect', () => {
     ['/tides/victoria', '/tides/en/ca/bc/victoria/'],
     ['/tides/victoria/2026-09-27T10:00-04:00/', '/tides/en/ca/bc/victoria/2026-09-27T10:00-04:00'],
     ['/tides/victoria/?ref=share', '/tides/en/ca/bc/victoria/?ref=share'],
+    ['/currents/deception-pass-narrows/', '/currents/en/us/wa/deception-pass-narrows/'],
+    ['/currents/deception-pass-narrows/2026-09-27T10:00-07:00', '/currents/en/us/wa/deception-pass-narrows/2026-09-27T10:00-07:00'],
   ])('sends the share link %s temporarily to %s', (path, location) => expectRedirect(path, 302, location))
 
   it("sends a station's former address straight to its page now", async () => {
@@ -54,8 +58,17 @@ describe('openWatersRedirect', () => {
   it('sends a former or withheld share link temporarily, like any share link', async () => {
     const [flatMoved, movedTo] = [...loadMoved()].find(([from]) => from.split('/').length === 4 && !index().bySlug.has(`${from.startsWith('/tides/') ? 'tide' : 'current'}/${from.split('/')[2]}`))!
     await expectRedirect(flatMoved, 302, openWatersPath(movedTo).slice('https://openwaters.io'.length))
-    const [flatWithheld] = [...loadWithheld()].find(([from, to]) => from !== to)!
-    expect((await answer(flatWithheld))?.status).toBe(302)
+    const [flatWithheld, station] = [...loadWithheld()].find(([from, to]) => from !== to)!
+    const response = await answer(flatWithheld)
+    expect(response?.status).toBe(302)
+    const location = new URL(response!.headers.get('location')!)
+    expect(location.origin).toBe('https://openwaters.io')
+    const [, root, lang, ...rest] = location.pathname.split('/')
+    expect(lang).toBe('en')
+    const place = `/${[root, ...rest].join('/')}`
+    const kind = root === 'tides' ? 'tide' : 'current'
+    expect(place === `/${root}/` || trees(kind).has(place), place).toBe(true)
+    expect(station.startsWith(place) && station !== place, `${station} under ${place}`).toBe(true)
   })
 
   it("sends a withheld station's address to the nearest place page, without the moment", async () => {

@@ -73,7 +73,12 @@ export function locate(kind: Kind, path: string): Located | undefined {
   const flat = !slug.includes('/') && index().bySlug.get(`${kind}/${slug}`)
   if (flat) return { page: 'redirect', path: flat.path }
   const now = moved().get(path)
-  if (now) return { page: 'redirect', path: now }
+  if (now) {
+    // A route can move and later be withheld, or move to a route this site
+    // doesn't publish; send the reader to the nearest live page in one hop.
+    const live = index().byPath.get(now)?.kind === kind || trees(kind).has(now)
+    return { page: 'redirect', path: live ? now : nearestPlace(trees(kind), kind, withheld().get(now) ?? now) }
+  }
   // Previously published routes can fail quality checks in a later release.
   // Keep their addresses answerable through the nearest place page.
   const gone = withheld().get(path)

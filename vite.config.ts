@@ -93,13 +93,12 @@ const lastmod = (path: string) => {
 // Written straight into public/ so Vite's static copy ships them as
 // .output/public/sitemap*.xml — same mechanism as the old hand-written file.
 // The sitemaps are gitignored: every build rewrites them. _redirects has no
-// dates and stays committed, because
-// its diff is how a redirect change gets reviewed; preview.yml fails a PR
-// whose build changes it.
+// dates and stays committed, because its diff is how a redirect change gets
+// reviewed; preview.yml fails a PR whose build changes it.
 for (const [name, xml] of Object.entries(buildSitemaps(COMPARE_PATHS, lastmod))) {
   writeFileSync(`./public/${name}`, xml)
 }
-// The same station pages with their IDs, positions and whether Slackwater
+// The station pages with their IDs, positions and whether Slackwater
 // predicts them, so another site (Open Waters AIS's vessel pages) can link a
 // place to the stations near it and draw the nearest tide. Gitignored
 // for the same reason the sitemaps are: every build regenerates it.
