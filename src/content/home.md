@@ -10,7 +10,7 @@ An Android version is in development. Join the [Slackwater Android testers group
 
 ## Water events
 
-Explore [king tide dates](https://slackwater.xyz/king-tides/) and upcoming predicted water events on the website. Station and event pages let you search station names or choose to find stations near your location. Predictions are not observations or flood forecasts.
+Explore [king tide dates](https://slackwater.xyz/king-tides/) and upcoming predicted water events on the website. Event pages link to the station directory on Open Waters. Predictions are not observations or flood forecasts.
 
 ## Where are you headed?
 

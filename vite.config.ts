@@ -51,7 +51,7 @@ const comparePages = COMPARE_PATHS.map((path) => ({ path }))
 const BUILD_DATE = BUILD_NOW.slice(0, 10)
 const PAGE_SOURCES: Record<string, string[]> = {
   '/': ['./src/routes/index.tsx', './src/components/UpcomingEvents.tsx', './src/lib/water-events.ts'],
-  ...Object.fromEntries(EVENTS.map((event) => [eventPath(event), ['./src/routes/water-events.$id.tsx', './src/routes/water-events.{$id}[.]md.ts', './src/components/FindWater.tsx', './src/lib/discovery.ts', './src/lib/water-events.ts']])),
+  ...Object.fromEntries(EVENTS.map((event) => [eventPath(event), ['./src/routes/water-events.$id.tsx', './src/routes/water-events.{$id}[.]md.ts', './src/components/FindWater.tsx', './src/lib/water-events.ts']])),
   '/pricing/': ['./src/routes/pricing.tsx', './src/content/pricing.md'],
   '/about/': ['./src/routes/about.tsx', './src/content/about.md'],
   '/contact/': ['./src/routes/contact.tsx', './src/content/contact.md'],
