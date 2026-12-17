@@ -8,7 +8,7 @@ Available in 16 languages, including Irish (Gaeilge) and Scottish Gaelic (Gàidh
 
 ## Water events
 
-Explore [king tide dates](https://slackwater.xyz/king-tides/) and upcoming predicted water events on the website. Station and event pages let you search station names or choose to find stations near your location. Predictions are not observations or flood forecasts.
+Explore [king tide dates](https://slackwater.xyz/king-tides/) and upcoming predicted water events on the website. Event pages link to the station directory on Open Waters. Predictions are not observations or flood forecasts.
 
 ## Where are you headed?
 
@@ -20,7 +20,7 @@ Explore [king tide dates](https://slackwater.xyz/king-tides/) and upcoming predi
 
 Check high and low tides, current speed and direction, and slack-water times for a beach visit, fishing trip or passage. Slide the timeline to see conditions at a chosen minute, with a week of highs, lows, maximum currents and slacks below. The app shows sunrise, sunset, twilight, the moon's phase and the night's stars alongside the predictions, names spring and neap tides, and shows solar and lunar eclipses. Search for stations, browse the map, or use location permission to find nearby stations. Location permission is optional and your GPS coordinates stay on your device.
 
-Tide stations are available around the world; current stations cover the US and Canada. Coverage varies by place. [Browse the station directory](https://slackwater.xyz/stations/) to check your destination. Website coverage is not identical to the app's coverage.
+Tide stations are available around the world; current stations cover the US and Canada. Coverage varies by place. [Browse the station directory](https://openwaters.io/tides/en/) to check your destination. Station pages are at `https://openwaters.io/tides/en/{country}/{subdivision}/{station}/` (currents under `/currents/en/`), and [the station index](https://openwaters.io/tides/_app/stations.json) lists them by position. Website coverage is not identical to the app's coverage.
 
 ## Widgets and Apple Watch
 

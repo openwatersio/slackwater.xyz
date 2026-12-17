@@ -19,7 +19,7 @@ describe('pass guides', () => {
   })
 
   it('belongs only to CHS current stations the site publishes', () => {
-    const chs = new Set(loadCatalogue().filter((s) => s.source === 'chs' && s.kind === 'current').map((s) => s.id))
+    const chs = new Set(loadCatalogue().filter((s) => s.source === 'chs' && s.kind === 'current').map((s) => s.legacyId ?? s.id))
     expect([...PASS_GUIDES.keys()].filter((id) => !chs.has(id))).toEqual([])
   })
 

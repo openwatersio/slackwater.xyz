@@ -5,6 +5,7 @@ import { UpcomingEvents } from '#/components/UpcomingEvents'
 import { ANDROID_SOURCE, APP_STORE, GOOGLE_PLAY, MINIMUM_ANDROID, MINIMUM_IOS } from '#/lib/links'
 import { SITE_DESCRIPTION } from '#/routes/__root'
 import { ORGANIZATION_DESCRIPTION } from '#/lib/json-ld'
+import { OPEN_WATERS, STATION_DIRECTORY, openWatersPath } from '#/lib/moved-to-openwaters'
 
 const CANONICAL = 'https://slackwater.xyz/'
 const SOURCE = 'https://github.com/openwatersio/slackwater-ios'
@@ -565,9 +566,9 @@ function Home() {
             <p>
               Set a comfort current in Settings and every curve marks the slack windows you can
               use in green. The BC passes have guides of their own:{' '}
-              <a href="/currents/active-pass/" className="underline underline-offset-4 hover:text-sw-foam">Active Pass</a>,{' '}
-              <a href="/currents/dodd-narrows/" className="underline underline-offset-4 hover:text-sw-foam">Dodd Narrows</a>,{' '}
-              <a href="/currents/seymour-narrows/" className="underline underline-offset-4 hover:text-sw-foam">Seymour Narrows</a>{' '}
+              <a href={openWatersPath('/currents/ca/bc/active-pass/')} className="underline underline-offset-4 hover:text-sw-foam">Active Pass</a>,{' '}
+              <a href={openWatersPath('/currents/ca/bc/dodd-narrows/')} className="underline underline-offset-4 hover:text-sw-foam">Dodd Narrows</a>,{' '}
+              <a href={openWatersPath('/currents/ca/bc/seymour-narrows/')} className="underline underline-offset-4 hover:text-sw-foam">Seymour Narrows</a>{' '}
               and more.
             </p>
           </Prose>
@@ -742,7 +743,7 @@ function Home() {
             <p>
               Tide stations are available around the world; current stations cover the US
               and Canada. Coverage varies by place. Browse the{' '}
-              <a href="/stations/">station directory</a> to find your water.
+              <a href={STATION_DIRECTORY}>station directory</a> to find your water.
             </p>
           </div>
           <div>
@@ -772,12 +773,12 @@ function Home() {
         <p>
           Every station has its own page, so a link you send works for someone who hasn&rsquo;t
           installed anything:{' '}
-          <a href="/tides/" className="underline underline-offset-4">
-            6,930 tide stations
+          <a href={`${OPEN_WATERS}/tides/en/`} className="underline underline-offset-4">
+            thousands of tide stations
           </a>{' '}
           and{' '}
-          <a href="/currents/" className="underline underline-offset-4">
-            2,580 current stations
+          <a href={`${OPEN_WATERS}/currents/en/`} className="underline underline-offset-4">
+            current stations
           </a>
           .
         </p>

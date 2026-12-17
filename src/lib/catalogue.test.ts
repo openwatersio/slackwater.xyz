@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { createHash } from 'node:crypto'
 import { loadStations } from '@slackwater/database'
 import { dependencies } from '../../package.json'
-import { loadCatalogue, loadMoved, loadWithheld, predictionOptions, seasonalRatio } from './catalogue'
+import { gaugeFor, loadCatalogue, loadMoved, loadWithheld, predictionOptions, seasonalRatio } from './catalogue'
 import { FEET_PER_METRE } from './format'
 import { predictSeries, tideExtremes } from './predict'
 import { nearby } from './nearby'
@@ -17,8 +17,8 @@ describe('loadCatalogue', () => {
   const all = loadCatalogue()
 
   it('yields every predictable station the database routes and the quality pass accepts, plus the CHS gates and ports', () => {
-    expect(all.length).toBe(9510)
-    expect(all.filter((s) => s.kind === 'tide').length).toBe(6930)
+    expect(all.length).toBe(9511)
+    expect(all.filter((s) => s.kind === 'tide').length).toBe(6931)
     expect(all.filter((s) => s.kind === 'current').length).toBe(2580)
   })
 
@@ -211,7 +211,7 @@ describe('loadCatalogue', () => {
     // better than no curve, so the page is the provider's, and CHS's own
     // prediction is the refined layer the reader's browser fetches on top.
     const ports = all.filter((s) => s.kind === 'tide' && s.source === 'bundled' && s.chs)
-    expect(ports).toHaveLength(199)
+    expect(ports).toHaveLength(200)
     const slugs = new Set(ports.map((s) => s.slug))
     for (const slug of [
       'campbell-river', 'fulford-harbour', 'owen-bay', 'point-atkinson', 'port-alberni',
@@ -219,7 +219,7 @@ describe('loadCatalogue', () => {
     ]) expect(slugs.has(slug), slug).toBe(true)
     for (const s of ports) {
       if (s.source !== 'bundled') continue
-      expect(s.chs?.id, s.slug).toMatch(/^chs-/)
+      expect(s.chs?.id, s.slug).toMatch(/^chs[-\/]/)
       // Kumeon Bay's twin is a NOAA subordinate, predicted through its reference.
       expect(s.constituents.length || s.tideReduction?.referenceConstituents.length, s.slug).toBeGreaterThan(0)
     }
@@ -240,17 +240,11 @@ describe('loadCatalogue', () => {
     // no publishable provider row on its route gets a page that names it and
     // fetches CHS's day in the reader's browser.
     const ports = all.filter((s) => s.kind === 'tide' && s.source === 'chs')
-    expect(ports).toHaveLength(858)
+    expect(ports).toHaveLength(859)
     expect(ports.some((s) => s.slug === 'prince-rupert-grain')).toBe(true)
-    // Buildability is decided by id shape (`id.includes('/')`), not a `chs-`/`noaa-`
-    // prefix: `noaa-boundary-pass` is registry-owned despite its name, and a prefix
-    // test would let it through to a throw.
+    // The bare registry record carries identity for the NOAA row on its route.
     expect(all.some((s) => s.id === 'noaa-boundary-pass')).toBe(false)
-    // The id-shape invariant itself: every row in the catalogue either came
-    // from `chsStations()` (a hand-built identity, no provider package
-    // involved) or has a slashed id from a provider package. Nothing else is
-    // buildable.
-    expect(all.every((s) => s.source === 'chs' || s.id.includes('/'))).toBe(true)
+    expect(ports.every((s) => db.byId(s.id)?.source.name === 'Canadian Hydrographic Service')).toBe(true)
   })
 
   it('publishes no CHS port apart from a predictable provider row on its route', () => {
@@ -283,8 +277,8 @@ describe('loadCatalogue', () => {
   })
 
   it('publishes Arran Rapids once as a CHS identity (slackwater-ios#752)', () => {
-    expect(all.filter((s) => s.id === 'chs-arran-rapids').map((s) => s.source)).toEqual(['chs'])
-    expect(all.some((s) => s.source === 'bundled' && s.chs?.id === 'chs-arran-rapids')).toBe(false)
+    expect(all.filter((s) => s.id === db.byId('chs-arran-rapids')?.id).map((s) => s.source)).toEqual(['chs'])
+    expect(all.some((s) => s.source === 'bundled' && s.chs?.id === db.byId('chs-arran-rapids')?.id)).toBe(false)
   })
 
   it.each([
@@ -304,7 +298,12 @@ describe('loadCatalogue', () => {
   it('never carries a CHS prediction on a merged page, only the identity to fetch one', () => {
     for (const s of all) {
       if (s.source !== 'bundled' || !s.chs) continue
-      expect(Object.keys(s.chs), s.id).toEqual(['id'])
+      const chs = db.byId(s.chs.id) as { chs_station_code?: string; chs_live?: unknown } | undefined
+      expect(s.chs, s.id).toEqual({
+        id: s.chs.id,
+        ...(chs?.chs_station_code ? { chsCode: chs.chs_station_code } : {}),
+        ...(chs?.chs_live ? { chsLive: chs.chs_live } : {}),
+      })
     }
   })
 
@@ -440,7 +439,7 @@ describe('loadCatalogue', () => {
     // is how the one in Nova Scotia used to get no province at all.
     const victoria = all.find((s) => s.kind === 'tide' && s.slug === 'victoria')
     expect(victoria?.state).toBe('BC')
-    const brasdor = all.find((s) => s.id === 'chs-great-bras-dor')
+    const brasdor = all.find((s) => s.id === db.byId('chs-great-bras-dor')?.id)
     expect(brasdor?.state).toBe('NS')
 
     // CHS identity comes from the registry, which publishes no country field.
@@ -469,7 +468,7 @@ describe('loadCatalogue', () => {
     const near = nearby(dodd, all, 6)
     expect(near.length).toBe(6)
     expect(near.every((s) => s.kind === 'current')).toBe(true)
-    expect(near.some((s) => s.id.startsWith('chs-'))).toBe(true)
+    expect(near.some((s) => /^chs[-\/]/.test(s.id))).toBe(true)
   })
 })
 
@@ -578,7 +577,7 @@ describe('chart datum', () => {
         'update the SEAM_* constants and their comments in src/lib/readings.ts, the ease wording in ' +
         "src/lib/copy.ts's refinedCredit, the seam sentence in src/content/privacy.md, and the Station strips " +
         'section of CONTRIBUTING.md. Then update this fingerprint.',
-    ).toBe('aabfc9dcf8c57156')
+    ).toBe('6e84cbb2853e2618')
   })
 
   it('puts Seattle low water above the datum a chart would quote', () => {
@@ -648,5 +647,46 @@ describe('seasonalRatio', () => {
 
   it('refuses a label with no seasonal term, which is a broken release', () => {
     expect(() => seasonalRatio(labelled([term('M2', 1)]))).toThrow(/no seasonal term/)
+  })
+})
+
+describe('the gauges tide stations ask for live readings', () => {
+  // Nothing here names a station or a source: each database release links the gauges Stillwell has then, and a
+  // release that moves one must not fail a test.
+  const stations = loadCatalogue().filter((s): s is BundledStation => s.source === 'bundled' && s.kind === 'tide')
+  const withGauge = stations.filter((s) => s.gauge)
+  const listed = Object.fromEntries(db.all.flatMap((record) => {
+    const { id, chart_datum: datum, datums, stillwell_gauge: gauge } = record as typeof record & { stillwell_gauge?: string; datums?: Record<string, number> }
+    const offset = Boolean(datum) && datums?.MSL != null && datums[datum!] != null
+    return gauge && datum ? [[id, { gauge, datum, offset }] as const] : []
+  }))
+
+  it('names one only from the station\'s record, on its own chart datum', () => {
+    // The page asks nothing without one, so a catalogue that dropped any would pass every other check: every
+    // station the database links, whose record gives the datum's offset, is named exactly that gauge.
+    const could = stations.filter((s) => listed[s.id]?.offset && !s.tideReduction && !s.chs)
+    expect(could.length).toBeGreaterThan(0)
+    expect(withGauge.map((s) => [s.id, s.gauge])).toEqual(could.map((s) => [s.id, listed[s.id].gauge]))
+  })
+
+  it('names none for a subordinate station or a merged Canadian port', () => {
+    expect(withGauge.filter((s) => s.tideReduction || s.chs).map((s) => s.id)).toEqual([])
+  })
+
+  it('names none where the heights are not really above the chart datum they name', () => {
+    // A record without the offset is drawn about mean sea level, so a gauge's levels beside it would sit a
+    // constant distance off.
+    const { gauge, datum } = Object.values(listed).find((g) => g.datum !== 'MSL')!
+    const record = (datums: Record<string, number>) => ({ chart_datum: datum, datums, stillwell_gauge: gauge })
+    expect(gaugeFor(record({ MSL: 2, [datum]: 0 }), false)).toEqual({ gauge })
+    expect(gaugeFor(record({ MSL: 2 }), false)).toEqual({})
+    expect(gaugeFor(record({ [datum]: 0 }), false)).toEqual({})
+    expect(gaugeFor({ chart_datum: '', datums: { MSL: 2 }, stillwell_gauge: gauge }, false)).toEqual({})
+    expect(gaugeFor(record({ MSL: 2, [datum]: 0 }), true)).toEqual({})
+    expect(gaugeFor({ chart_datum: datum, datums: { MSL: 2, [datum]: 0 } }, false)).toEqual({})
+    // The id goes into the request's path as it is, so one that would read as anything else names no gauge.
+    for (const odd of ['coops/1?units=metres#', 'coops/../sources', 'coops', 'coops/1/levels']) {
+      expect(gaugeFor({ ...record({ MSL: 2, [datum]: 0 }), stillwell_gauge: odd }, false), odd).toEqual({})
+    }
   })
 })

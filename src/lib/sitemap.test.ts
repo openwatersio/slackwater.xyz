@@ -1,15 +1,19 @@
 import { describe, expect, it } from 'vitest'
-import { buildSitemaps } from './sitemap'
-import { loadCatalogue } from './catalogue'
+import { buildSitemaps, STATIC_PATHS } from './sitemap'
 import { EVENTS, eventPath } from './water-events'
 
 describe('buildSitemaps', () => {
-  const maps = buildSitemaps(loadCatalogue(), [], (path) => (path === '/support/' ? '2026-09-01' : '2026-10-14'))
+  const maps = buildSitemaps(['/compare/slackwater-vs-ayetides/', '/tides/', '/tides/us/wa/', '/currents/ca/'], (path) => (path === '/support/' ? '2026-09-01' : '2026-10-14'))
 
-  it('splits by kind, keeps the static pages separate, and indexes all three', () => {
-    expect(Object.keys(maps).sort()).toEqual([
-      'sitemap-currents.xml', 'sitemap-static.xml', 'sitemap-tides.xml', 'sitemap.xml',
-    ])
+  it('keeps the static pages in their own urlset and indexes only that', () => {
+    expect(Object.keys(maps).sort()).toEqual(['sitemap-static.xml', 'sitemap.xml'])
+    expect(maps['sitemap.xml'].match(/<loc>[^<]*<\/loc>/g)).toEqual(['<loc>https://slackwater.xyz/sitemap-static.xml</loc>'])
+  })
+
+  it('lists no tide, current or /stations/ page, which live on openwaters.io', () => {
+    expect(STATIC_PATHS).not.toContain('/stations/')
+    expect(maps['sitemap-static.xml']).toContain('<loc>https://slackwater.xyz/compare/slackwater-vs-ayetides/</loc>')
+    expect(maps['sitemap-static.xml']).not.toMatch(/<loc>https:\/\/slackwater\.xyz\/(?:tides|currents|stations)\//)
   })
 
   it('makes the root an index, not a urlset', () => {
@@ -17,7 +21,6 @@ describe('buildSitemaps', () => {
     // invalid and Search Console rejects the file outright.
     expect(maps['sitemap.xml']).toContain('<sitemapindex')
     expect(maps['sitemap.xml']).not.toContain('<urlset')
-    expect(maps['sitemap.xml']).toContain('<loc>https://slackwater.xyz/sitemap-tides.xml</loc>')
     expect(maps['sitemap-static.xml']).toContain('<loc>https://slackwater.xyz/support/</loc>')
     expect(maps['sitemap-static.xml']).toContain('<loc>https://slackwater.xyz/learn/slack-water/</loc>')
   })
@@ -26,25 +29,12 @@ describe('buildSitemaps', () => {
     for (const event of EVENTS) expect(maps['sitemap-static.xml']).toContain(`https://slackwater.xyz${eventPath(event)}`)
   })
 
-  it('lists every station exactly once, at its canonical URL', () => {
-    const tides = maps['sitemap-tides.xml']
-    expect((tides.match(/<loc>/g) ?? []).length).toBe(6930)
-    expect(tides).toContain('<loc>https://slackwater.xyz/tides/us/wa/seattle/</loc>')
-  })
-
-  it('lists no instant URLs — they canonicalise to the station', () => {
-    for (const xml of Object.values(maps)) expect(xml).not.toMatch(/\d{4}-\d{2}-\d{2}T/)
-  })
-
   it('dates every URL with the lastmod it is given', () => {
     for (const xml of Object.values(maps)) {
       expect((xml.match(/<lastmod>/g) ?? []).length).toBe((xml.match(/<loc>/g) ?? []).length)
     }
     expect(maps['sitemap-static.xml']).toContain(
       '<url><loc>https://slackwater.xyz/support/</loc><lastmod>2026-09-01</lastmod></url>',
-    )
-    expect(maps['sitemap-tides.xml']).toContain(
-      '<url><loc>https://slackwater.xyz/tides/us/wa/seattle/</loc><lastmod>2026-10-14</lastmod></url>',
     )
   })
 

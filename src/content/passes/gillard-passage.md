@@ -29,7 +29,7 @@ Stuart Island Community Dock in Big Bay has moorage, water and a small store, bu
 
 ## Nearby
 
-Westbound from Calm Channel the sequence is Yuculta Rapids, then Gillard Passage, then [Dent Rapids](/currents/ca/bc/dent-rapids/) into Cordero Channel. Further west, Greene Point Rapids reach 7 knots and are referenced on [Seymour Narrows](/currents/ca/bc/seymour-narrows/) rather than on Gillard Passage. ([PAC 201][pac201]) The main shipping channel runs up Discovery Passage through Seymour Narrows instead. ([PAC 202][pac202])
+Westbound from Calm Channel the sequence is Yuculta Rapids, then Gillard Passage, then [Dent Rapids](https://openwaters.io/currents/en/ca/bc/dent-rapids/) into Cordero Channel. Further west, Greene Point Rapids reach 7 knots and are referenced on [Seymour Narrows](https://openwaters.io/currents/en/ca/bc/seymour-narrows/) rather than on Gillard Passage. ([PAC 201][pac201]) The main shipping channel runs up Discovery Passage through Seymour Narrows instead. ([PAC 202][pac202])
 
 ## Questions
 

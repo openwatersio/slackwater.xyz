@@ -43,6 +43,7 @@ export interface TideReduction {
 
 interface StationIdentity {
   id: string
+  legacyId?: string
   kind: Kind
   slug: string
   /**
@@ -81,6 +82,11 @@ interface StationIdentity {
   state?: string
 }
 
+interface ChsMetadata {
+  chsCode?: string
+  chsLive?: { available: boolean; checked_at: string }
+}
+
 /** Constituents ship with the page; the curve is synthesised at build time. */
 export interface BundledStation extends StationIdentity {
   source: 'bundled'
@@ -106,6 +112,13 @@ export interface BundledStation extends StationIdentity {
   ebbDirection?: number
   /** Currents only: absent for stations with their own harmonic constituents. */
   reduction?: CurrentReduction
+  /**
+   * Tides only: the gauge in Stillwell whose live readings the page asks for,
+   * such as `coops/9447130`, from the record's `stillwell_gauge`. Present only
+   * where the page can draw it on this station's own chart datum (`gaugeFor` in
+   * `catalogue.ts`).
+   */
+  gauge?: string
   /** Tides only: present for a NOAA subordinate, whose `constituents` are then empty. */
   tideReduction?: TideReduction
   /** Database-labelled tides: seasonal peak / (M2+S2+K1+O1), or Infinity for a zero principal tide. */
@@ -116,17 +129,16 @@ export interface BundledStation extends StationIdentity {
    *
    * The page ships the computed curve, and the reader's browser then asks DFO
    * for CHS's own published day and draws it on top as the refined data — see
-   * `refine.ts`. Identity only, never a prediction: the browser resolves DFO's
-   * station from the page's position, which is the curated one.
+   * `refine.ts`. The browser resolves the IWLS station from its public code.
    */
-  chs?: { id: string }
+  chs?: ChsMetadata & { id: string }
 }
 
 /**
  * Identity only. CHS publishes no constituents we may re-serve, so this
  * station has no curve until a visitor asks DFO for one themselves.
  */
-export interface ChsStation extends StationIdentity {
+export interface ChsStation extends StationIdentity, ChsMetadata {
   source: 'chs'
   /**
    * True where the station has no provider station of its own and its water is

@@ -46,7 +46,7 @@ const vitest = (mode) =>
 
 async function get(url) {
   for (let attempt = 0; attempt < 4; attempt++) {
-    const res = await fetch(url)
+    const res = await fetch(url, { headers: { 'User-Agent': 'slackwater.xyz CHS seam measurement (https://slackwater.xyz)' } })
     if (res.ok) return res.json()
     // No such series for this station: the site's fetch fails the same way and keeps the computed day.
     if (res.status === 404) return null
@@ -71,6 +71,11 @@ if (!existsSync(join(dir, 'stations.json'))) {
 const stations = JSON.parse(readFileSync(join(dir, 'stations.json'), 'utf8'))
 const wanted = new Set()
 for (const p of ports) {
+  if (p.chsCode) {
+    const match = stations.find((s) => s.code === p.chsCode && s.timeSeries?.some((row) => row.code === 'wlp'))
+    if (match) wanted.add(match.id)
+    continue
+  }
   const [best] = stations.map((s) => [s, km(p, s)]).sort((a, b) => a[1] - b[1])
   // fetchPortTides resolves within 3 km; a little slack here only records a spare station.
   if (best && best[1] <= 3.2) wanted.add(best[0].id)

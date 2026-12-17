@@ -117,7 +117,7 @@ function validKind(kind: Kind) {
 export async function getReactStation({ kind, id }: { kind: Kind; id: string }): Promise<SourceStation> {
   validKind(kind)
   if (typeof id !== 'string' || id.length > 200) throw new Error('Invalid station ID.')
-  const station = byId.get(`${kind}:${id}`) ?? (kind === 'current' ? currentBin(id) : undefined)
+  const station = byId.get(`${kind}:${db.byId(id)?.id ?? id}`) ?? (kind === 'current' ? currentBin(id) : undefined)
   if (!station) throw new Error('Station is not available in the commercial catalogue.')
   return metadata(station)
 }

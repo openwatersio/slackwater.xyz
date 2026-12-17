@@ -29,7 +29,7 @@ Large ships plan for slack too. Cruise ships gather in the Seymour Narrows area 
 
 ## Nearby
 
-South of the narrows, Discovery Passage runs past Campbell River to Cape Mudge, where the streams are also troublesome. North of them, the passage runs about 12 miles to Johnstone Strait with streams that do not exceed 3 knots. ([PAC 202][pac202]) The more protected inside route between the Strait of Georgia and Johnstone Strait runs through Calm and Cordero Channels instead, by way of [Gillard Passage](/currents/ca/bc/gillard-passage/) and [Dent Rapids](/currents/ca/bc/dent-rapids/). ([PAC 201][pac201])
+South of the narrows, Discovery Passage runs past Campbell River to Cape Mudge, where the streams are also troublesome. North of them, the passage runs about 12 miles to Johnstone Strait with streams that do not exceed 3 knots. ([PAC 202][pac202]) The more protected inside route between the Strait of Georgia and Johnstone Strait runs through Calm and Cordero Channels instead, by way of [Gillard Passage](https://openwaters.io/currents/en/ca/bc/gillard-passage/) and [Dent Rapids](https://openwaters.io/currents/en/ca/bc/dent-rapids/). ([PAC 201][pac201])
 
 ## Questions
 

@@ -1,9 +1,11 @@
+import { STILLWELL_LATE_MS } from './stillwell'
+import { LIVE_FIRST_HOURS, LIVE_MAX_HOURS, LIVE_REFRESH_HOURS, LIVE_REFRESH_MS, LIVE_RETRIES, LIVE_RETRY_MS } from './live-plan'
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { loadCatalogue } from './catalogue'
 import { SEAM_RAMP_MS, SEAM_STEP_LIMIT_FT, SEAM_TWIN_MS } from './readings'
 import {
-  DESCRIPTION_LIMIT, TITLE_LIMIT, datumLine, ogImageAlt, pageDescription, pageTitle, placeLine, provenance, refinedCredit,
+  DESCRIPTION_LIMIT, TITLE_LIMIT, datumLine, ogImageAlt, pageDescription, pageTitle, placeLine, provenance, liveCredit, refinedCredit,
   seasonalNote,
 } from './copy'
 import { PASS_GUIDES } from './passes'
@@ -128,6 +130,75 @@ describe('refinedCredit', () => {
     expect(privacy).toContain(`more than ${feet} feet`)
   })
 
+  it('credits live readings to the Canadian Hydrographic Service, fetched by the browser, and calls them preliminary', () => {
+    expect(liveCredit()).toContain("smoothed from the Canadian Hydrographic Service's gauge")
+    expect(liveCredit()).toContain('fetched from DFO by your browser')
+    expect(liveCredit()).toContain('preliminary')
+    expect(liveCredit()).not.toMatch(/observ|measured level/i)
+  })
+
+  it("credits Stillwell's readings to the service and to every source it names, once each", () => {
+    const lines = [
+      'NOAA National Ocean Service, CO-OPS',
+      'Slackwater database (https://github.com/openwatersio/slackwater-database)',
+    ]
+    const credit = liveCredit({ by: 'stillwell', attribution: lines })
+    expect(credit).toContain("smoothed from gauge measurements served by Open Waters' water levels service")
+    expect(credit).toContain('preliminary')
+    expect(credit).toContain(lines[0])
+    expect(credit).toContain(lines[1])
+    expect(credit).not.toMatch(/DFO|Canadian/)
+    // Only a line the page already prints whole: a name that merely appears in it is still owed its credit.
+    expect(liveCredit({ by: 'stillwell', attribution: ['NOAA'], shown: 'Constants from NOAA CO-OPS.' })).toContain('Gauge data: NOAA')
+    // A line the page already prints as the station's own notice is not printed twice.
+    const shown = `${lines[1]}. Source: somebody. Licensed CC BY 4.0.`
+    expect(liveCredit({ by: 'stillwell', attribution: lines, shown })).not.toContain('Slackwater database')
+    expect(liveCredit({ by: 'stillwell', attribution: lines, shown })).toContain(lines[0])
+    // With no lines there is still the service to name.
+    expect(liveCredit({ by: 'stillwell', attribution: [] })).toMatch(/preliminary\.$/)
+    expect(liveCredit({ by: 'dfo' })).toBe(liveCredit())
+  })
+
+  it('describes the water levels requests to our own service in the privacy policy', () => {
+    const privacy = readFileSync('src/content/privacy.md', 'utf8')
+    expect(privacy).toContain('api.openwaters.io')
+    expect(privacy).toContain('https://openwaters.io/privacy')
+    const section = privacy.slice(privacy.indexOf('### Water levels on station pages with a gauge'))
+    expect(section.length, 'the policy has the section').toBeLessThan(privacy.length)
+    // Up to the policy's next section.
+    const text = section.slice(0, section.indexOf('\n## '))
+    expect(text).toContain('the last twelve hours, then back to two days')
+    expect(text).toContain('about every ten minutes while the page stays open and visible')
+    expect(STILLWELL_LATE_MS, 'the policy says "the hour before the last one"').toBe(3_600_000)
+    expect(text).toContain('also covers the hour before the last one')
+    // What that service keeps and counts is its own policy's to say.
+    expect(text).not.toMatch(/\b\d+ days\b|seven days|rate limit/)
+    // The rule is a station with a gauge the service carries, wherever it is.
+    expect(text).not.toMatch(/United States tide station that has/)
+    expect(privacy).not.toContain('Opening a United States tide station page that has a gauge')
+  })
+
+  it('names the live-reading numbers live-plan.ts sets, in the privacy policy', () => {
+    const words: Record<number, string> = { 5: 'five', 10: 'ten', 12: 'twelve', 15: 'fifteen', 24: 'twenty-four' }
+    const days: Record<number, string> = { 24: 'a day', 48: 'two days', 72: 'three days' }
+    const first = words[LIVE_FIRST_HOURS]
+    const most = days[LIVE_MAX_HOURS]
+    const refresh = words[LIVE_REFRESH_MS / 60_000]
+    expect(first, 'name LIVE_FIRST_HOURS in words here and in the policy').toBeDefined()
+    expect(most, 'name LIVE_MAX_HOURS in words here and in the policy').toBeDefined()
+    expect(refresh, 'name LIVE_REFRESH_MS in words here and in the policy').toBeDefined()
+    const privacy = readFileSync('src/content/privacy.md', 'utf8')
+    expect(privacy).toContain(`the last ${first} hours, then back to ${most}`)
+    expect(privacy).toContain(`about every ${refresh} minutes while the page stays open and visible`)
+    expect(privacy).toContain('water levels included')
+    const count: Record<number, string> = { 1: 'once', 2: 'twice', 3: 'three times' }
+    expect(LIVE_REFRESH_HOURS, 'the policy says "the newest hour"').toBe(1)
+    expect(LIVE_RETRY_MS, 'the policy says "a minute later"').toBe(60_000)
+    expect(count[LIVE_RETRIES], 'name LIVE_RETRIES in words here and in the policy').toBeDefined()
+    expect(privacy).toContain(`asked again a minute later, up to ${count[LIVE_RETRIES]}, and after that only at the ${refresh}-minute pace`)
+    expect(privacy).toContain('the newest hour again')
+  })
+
   it('claims nothing about how the app predicts this water (#44)', () => {
     for (const kind of ['tide', 'current'] as const) {
       for (const eased of [both, neither]) {
@@ -238,7 +309,7 @@ describe('search snippets', () => {
 
   it('keeps every description whole in a search result', () => {
     const over = all
-      .map((s) => PASS_GUIDES.get(s.id)?.description ?? pageDescription(s))
+      .map((s) => PASS_GUIDES.get(s.legacyId ?? s.id)?.description ?? pageDescription(s))
       .filter((d) => d.length > DESCRIPTION_LIMIT)
     expect(over).toEqual([])
   })

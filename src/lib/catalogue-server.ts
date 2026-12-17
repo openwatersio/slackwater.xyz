@@ -1,16 +1,17 @@
 import { createServerFn } from '@tanstack/react-start'
-import { loadCatalogue, loadMoved, loadWithheld } from './catalogue'
 import { KING_TIDE_REGIONS, kingTidePath } from './king-tide-regions'
 import { kingTideHub, kingTideRegionPage, type KingTidePage } from './king-tides'
 import { bearing, distanceNm, nearby } from './nearby'
 import { PASS_GUIDES, type PassGuide } from './passes'
-import { kindRoot, nearestPlace, parentPath, placeTree, type Place } from './places'
+import { kindRoot, parentPath, type Place } from './places'
+import { index, locate, memoByKind, moved, stationsOfKind, trees } from './resolve'
 import type { Kind, Station } from './station'
 import { slackGuide, type SlackGuide } from './slack-guide'
 import { SERVER_NOW } from './use-live-now'
 import type { StationsSearchParams } from '@slackwater/react'
+import { stillwellGauge } from './stillwell'
 
-/**
+/*
  * The only way a route may reach the catalogue.
  *
  * Route loaders are isomorphic — they also run on the client during
@@ -19,35 +20,10 @@ import type { StationsSearchParams } from '@slackwater/react'
  * `createServerOnlyFn`, which only guards the call at runtime, not the import
  * at build time. `createServerFn` is the boundary that actually code-splits:
  * the client gets an RPC stub, and this handler — with the whole tide
- * database behind it — never ships. Routes call this; nothing else imports
- * `catalogue.ts` directly except this file and the build-time sitemap and
- * prerender-list generators.
+ * database behind it — never ships. Routes call this. The catalogue itself is
+ * read through `resolve.ts`, which the Worker's redirect also calls, and by the
+ * build-time sitemap and prerender-list generators.
  */
-const index = (() => {
-  let cache: { bySlug: Map<string, Station>; byPath: Map<string, Station> } | undefined
-  return () => {
-    if (!cache) {
-      cache = { bySlug: new Map(), byPath: new Map() }
-      for (const s of loadCatalogue()) {
-        cache.bySlug.set(`${s.kind}/${s.slug}`, s)
-        cache.byPath.set(s.path, s)
-      }
-    }
-    return cache
-  }
-})()
-
-/** Where a route's former addresses point now, built once — see `loadMoved`. */
-const moved = (() => {
-  let cache: Map<string, string> | undefined
-  return () => (cache ??= loadMoved())
-})()
-
-/** The addresses of the routes the quality pass rejects, built once — see `loadWithheld`. */
-const withheld = (() => {
-  let cache: Map<string, string> | undefined
-  return () => (cache ??= loadWithheld())
-})()
 
 /** One row of the browse index: enough to render a link, and nothing else. */
 export interface StationRow {
@@ -55,6 +31,8 @@ export interface StationRow {
   path: string
   name: string
   region?: string
+  /** Live gauge expected when reporting. Only included on a browse row when true. */
+  live?: true
 }
 
 const toRow = (s: Pick<Station, 'slug' | 'path' | 'name' | 'region'>): StationRow => ({
@@ -63,6 +41,14 @@ const toRow = (s: Pick<Station, 'slug' | 'path' | 'name' | 'region'>): StationRo
   name: s.name,
   ...(s.region ? { region: s.region } : {}),
 })
+
+/** A tide listing can use the catalogue's gauge metadata before the browser asks the provider. */
+function marked(row: StationRow, station: Station): StationRow {
+  if (station.kind !== 'tide' || (station.source === 'chs' && station.derived)) return row
+  const chs = station.source === 'chs' ? station : station.chs
+  const chsAvailable = chs?.chsCode && chs.chsLive?.available === true
+  return stillwellGauge(station) || chsAvailable ? { ...row, live: true } : row
+}
 
 /**
  * The same row, headed by jurisdiction where the water does not name itself.
@@ -116,23 +102,6 @@ export interface PlaceIndex {
   count: number
 }
 
-/**
- * One kind's stations, and the place tree over them, built once each.
- *
- * Both are the same for every place page the prerender asks for, and
- * rebuilding the tree per page walked the whole catalogue once a page, which
- * put the first prerender past three seconds a page.
- */
-const memoByKind = <T,>(build: (kind: Kind) => T) => {
-  const cache = new Map<Kind, T>()
-  return (kind: Kind): T => {
-    let held = cache.get(kind)
-    if (!held) cache.set(kind, (held = build(kind)))
-    return held
-  }
-}
-const stationsOfKind = memoByKind((kind) => [...index().bySlug.values()].filter((s) => s.kind === kind))
-const trees = memoByKind((kind) => placeTree(stationsOfKind(kind)))
 /** Each place page's stations and child places, grouped once rather than filtered per page. */
 const children = memoByKind((kind) => {
   const out = new Map<string, { places: Place[]; stations: Station[] }>()
@@ -222,7 +191,7 @@ function placeIndex(kind: Kind, path: string): PlaceIndex | undefined {
     // carry the neighbouring one, which on a page titled "BC, Canada" reads as a
     // contradiction rather than a heading. `area` is dropped there for that
     // reason; `region` is the water and stays.
-    rows: below.stations.map(subdivision ? toRow : toAreaRow).sort(byName),
+    rows: below.stations.map((s) => marked((subdivision ? toRow : toAreaRow)(s), s)).sort(byName),
     count: root ? stationsOfKind(kind).length : place!.count,
   }
 }
@@ -289,22 +258,14 @@ export type Resolved =
 export const resolvePath = createServerFn({ method: 'GET' })
   .validator((data: { kind: Kind; path: string }) => data)
   .handler(({ data: { kind, path } }): Resolved | undefined => {
-    const station = index().byPath.get(path)
-    if (station?.kind === kind) {
-      const guide = PASS_GUIDES.get(station.id)
+    const hit = locate(kind, path)
+    if (hit?.page === 'station') {
+      const { station } = hit
+      const guide = PASS_GUIDES.get(station.legacyId ?? station.id)
       return { page: 'station', station, nearby: nearbyRows(station), crumbs: crumbs(kind, path), ...(guide ? { guide } : {}) }
     }
-    const place = placeIndex(kind, path)
-    if (place) return { page: 'place', path, index: place }
-    const slug = path.slice(kindRoot(kind).length, -1)
-    const flat = !slug.includes('/') && index().bySlug.get(`${kind}/${slug}`)
-    if (flat) return { page: 'redirect', path: flat.path }
-    const now = moved().get(path)
-    if (now) return { page: 'redirect', path: now }
-    // Previously published routes can fail quality checks in a later release.
-    // Keep their addresses answerable through the nearest place page.
-    const gone = withheld().get(path)
-    return gone ? { page: 'redirect', path: nearestPlace(trees(kind), kind, gone) } : undefined
+    if (hit?.page === 'place') return { page: 'place', path, index: placeIndex(kind, path)! }
+    return hit
   })
 
 /** One kind's share of the `/stations/` hub: its total and its biggest places. */

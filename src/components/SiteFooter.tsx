@@ -1,4 +1,5 @@
 import { APP_STORE_REVIEW } from '../lib/links'
+import { STATION_DIRECTORY } from '../lib/moved-to-openwaters'
 
 const SOURCE = 'https://github.com/openwatersio/slackwater-ios'
 const COMPARE_ALL = '/compare/best-tide-and-current-apps-iphone/'
@@ -16,7 +17,7 @@ export function SiteFooter() {
             {
               title: 'Explore',
               links: [
-                ['Stations', '/stations/'],
+                ['Stations', STATION_DIRECTORY],
                 ['King tide dates', '/king-tides/'],
                 ['How tides work', '/learn/tides/'],
                 ['What is slack water?', '/learn/slack-water/'],

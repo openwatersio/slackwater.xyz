@@ -4,7 +4,6 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { Route as RootRoute, SITE_DESCRIPTION, SITE_TITLE } from './__root'
 import { Route } from './index'
 import { APP_STORE } from '#/lib/links'
-import { loadCatalogue } from '#/lib/catalogue'
 
 // The page is screenshots around one call to action, so those are the two
 // things that can silently break it: a shot renamed out from under an <img>,
@@ -75,14 +74,10 @@ describe('landing page', () => {
     expect(withoutIcons).not.toContain('<svg')
   })
 
-  it('states the station counts the site publishes', () => {
-    // The footer's counts are typed, because the page computes nothing; this
-    // fails when a database release changes the corpus and the footer doesn't.
-    const all = loadCatalogue()
-    for (const kind of ['tide', 'current'] as const) {
-      const count = all.filter((s) => s.kind === kind).length.toLocaleString('en-US')
-      expect(html).toContain(`${count} ${kind} stations`)
-    }
+  it('links the station directories on openwaters.io without quoting counts', () => {
+    expect(html).toContain('href="https://openwaters.io/tides/en/"')
+    expect(html).toContain('href="https://openwaters.io/currents/en/"')
+    expect(html).not.toMatch(/\d,\d{3} (tide|current) stations/)
   })
 })
 

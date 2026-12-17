@@ -216,6 +216,20 @@ describe('the seam where CHS meets the computed curve', () => {
     expect(flowPeaks(tideRates(joined.timeline, 'feet'), 0.6)).toEqual([])
   })
 
+  it('keeps the rate below the fast-water line where an ease starts', () => {
+    const port = loadCatalogue().find((s): s is BundledStation => s.source === 'bundled' && s.slug === 'iqaluit')!
+    const start = new Date('2026-12-19T05:00:00Z')
+    const at = new Date(+start - SEAM_RAMP_MS)
+    const window = computedReadings(port, at, 48)
+    const day = dfoDay(port, start, 24, 2)
+    const joined = spliceReadings(port, window, day)
+    if (window.kind !== 'tide' || joined.kind !== 'tide') throw new Error('kind')
+    const before = tideRates(window.timeline, 'feet').find((p) => +p.time === +at)!
+    const after = tideRates(joined.timeline, 'feet').find((p) => +p.time === +at)!
+    expect(Math.abs(before.rate)).toBeLessThan(0.6)
+    expect(Math.abs(after.rate)).toBeLessThan(0.6)
+  })
+
   it('meets DFO’s curve without a step, and leaves DFO’s numbers exactly as published', () => {
     // DFO's hours are [start, start + hours): its sample at the very end is outside them.
     const ours = (p: { time: Date }) => p.time >= chsStart && p.time.getTime() < end

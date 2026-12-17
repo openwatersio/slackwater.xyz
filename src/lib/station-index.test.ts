@@ -1,17 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { loadCatalogue, stationAttribution } from './catalogue'
-import { buildSitemaps } from './sitemap'
 import { buildStationIndex, type StationIndex } from './station-index'
 
 describe('buildStationIndex', () => {
   const catalogue = loadCatalogue()
   const index: StationIndex = JSON.parse(buildStationIndex(catalogue, stationAttribution))
 
-  it('lists exactly the stations the sitemaps list', () => {
-    const maps = buildSitemaps(catalogue, [], () => '2026-11-06')
-    const sitemapPaths = [maps['sitemap-tides.xml'], maps['sitemap-currents.xml']]
-      .flatMap((xml) => [...xml.matchAll(/<loc>https:\/\/slackwater\.xyz([^<]+)<\/loc>/g)].map((m) => m[1]))
-    expect(index.stations.map((s) => s.path).sort()).toEqual(sitemapPaths.sort())
+  it('lists every station page once', () => {
+    expect(index.stations.map((s) => s.path).sort()).toEqual(catalogue.map((s) => s.path).sort())
   })
 
   it('gives each station its kind, name and position, rounded to about 10 m', () => {
@@ -34,7 +30,7 @@ describe('buildStationIndex', () => {
     const seattle = index.stations.find((s) => s.path === '/tides/us/wa/seattle/')
     expect(seattle).toMatchObject({ id: 'noaa/9447130', predictions: true })
     const adams = index.stations.find((s) => s.path === '/tides/ca/bc/adams-harbour/')
-    expect(adams).toMatchObject({ id: 'chs-adams-harbour', predictions: false })
+    expect(adams).toMatchObject({ id: expect.stringMatching(/^(chs-adams-harbour|chs\/08865)$/), predictions: false })
     // A route the database merged with a CHS record keeps its provider's ID and predictions.
     expect(index.stations.find((s) => s.path === '/tides/ca/bc/mill-bay/')).toMatchObject({ id: 'noaa/8218617', predictions: true })
     expect(new Set(index.stations.map((s) => `${s.kind}:${s.id}`)).size).toBe(index.stations.length)

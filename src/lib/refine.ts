@@ -15,13 +15,13 @@
  * prerendered or stored by us.
  */
 import { dayStart } from './format'
-import { fetchGateCurrent, fetchPortTides } from './iwls'
+import { fetchGateCurrent, fetchPortTides, type IwlsPort } from './iwls'
 import type { Sample, StationEvent, TideExtreme } from './predict'
 import type { BundledStation } from './station'
 
 /** One day of CHS predictions, and the window it was fetched for. */
 export type Refined = { start: Date; hours: number } & (
-  | { kind: 'tide'; samples: Sample[]; high: Sample; low: Sample; turns: TideExtreme[] }
+  | { kind: 'tide'; samples: Sample[]; high: Sample; low: Sample; turns: TideExtreme[]; port?: IwlsPort }
   | { kind: 'current'; samples: Sample[]; events: StationEvent[] }
 )
 
@@ -52,7 +52,9 @@ export async function fetchRefinement(
 ): Promise<Refined> {
   if (!station.chs) throw new Error(`refine: ${station.id} carries no CHS identity`)
   const { start, hours } = refinementDay(station, now)
+  const { latitude, longitude } = station
+  const target = { latitude, longitude, chsCode: station.chs.chsCode }
   return station.kind === 'tide'
-    ? { kind: 'tide', start, hours, ...(await fetchPortTides(station, start, hours, fetcher)) }
-    : { kind: 'current', start, hours, ...(await fetchGateCurrent(station, start, hours, fetcher)) }
+    ? { kind: 'tide', start, hours, ...(await fetchPortTides(target, start, hours, fetcher)) }
+    : { kind: 'current', start, hours, ...(await fetchGateCurrent(target, start, hours, fetcher)) }
 }

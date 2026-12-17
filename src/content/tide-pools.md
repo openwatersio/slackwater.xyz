@@ -44,6 +44,6 @@ Predictions are not observations. Wind and pressure can hold water in or push it
 
 Every station and every date is free, with no account and no ads, and the [iOS app](https://github.com/openwatersio/slackwater-ios) and [Android app](https://github.com/openwatersio/slackwater-android) are open source. On Apple devices, optional [Premium](/pricing/) adds reminders, station calendars, lock-screen widgets and Watch complications.
 
-New to tides? Read [how the Moon makes two high tides](/learn/tides/), or check your beach in the [station directory](/stations/).
+New to tides? Read [how the Moon makes two high tides](/learn/tides/), or check your beach in the [station directory](https://openwaters.io/tides/en/).
 
 Android is a trademark of Google LLC.

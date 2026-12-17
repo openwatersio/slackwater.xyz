@@ -9,8 +9,8 @@ Fetch any page below with `Accept: text/markdown` for Markdown at the same URL, 
 ## When to use Slackwater
 
 - [Product overview](https://slackwater.xyz/): For device requirements, features, offline limitations and the App Store and Google Play downloads.
-- [Stations](https://slackwater.xyz/stations/): To find a tide or current station by location and share its canonical URL. The directory has a Markdown twin; country, state and station pages are HTML.
-- [Station index](https://slackwater.xyz/stations.json): To find the station pages nearest a position. JSON listing every station page's database ID, kind, path, name and position, and whether Slackwater predicts it, with the data's licence and the attribution each station's licence asks you to display.
+- [Stations](https://openwaters.io/tides/en/): To find a tide or current station by location and share its canonical URL. Station pages live on openwaters.io as HTML at https://openwaters.io/tides/en/{country}/{subdivision}/{station}/, and currents under https://openwaters.io/currents/en/ the same way.
+- [Station index](https://openwaters.io/tides/_app/stations.json): To find the station pages nearest a position. JSON listing every station page's database ID, kind, path, name and position, and whether Slackwater predicts it, with the data's licence and the attribution each station's licence asks you to display.
 - [Boaters](https://slackwater.xyz/boating/): For sailors and cruisers away from signal: offline predictions, timing a pass with slack windows for the boat, Apple Watch at the helm.
 - [King tides](https://slackwater.xyz/king-tides/): For king tide dates by season, with the time and height of the highest predicted tide at stations in Washington, Oregon, California and Florida, one page per state.
 - [Tide pools](https://slackwater.xyz/tide-pools/): For planning a low-tide walk: the fortnight's lowest low, whether it falls in daylight, and shore etiquette and harvesting rules.

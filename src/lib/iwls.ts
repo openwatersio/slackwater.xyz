@@ -41,20 +41,30 @@ export const TOLERANCE_KM = 3
 /** The fields of an IWLS `/stations` record this module reads. */
 export interface IwlsStation {
   id: string
+  code?: string
   latitude: number
   longitude: number
   officialName: string
+  /** The series DFO serves at the station; `wlo` is its gauge. */
+  timeSeries?: { code: string }[]
+  /** False for a station DFO keeps on file whose gauge no longer reports. */
+  operating?: boolean
+}
+
+/**
+ * DFO's own station for a port and whether it has a gauge. Held in memory for
+ * one page view. Its opaque IWLS identifier is resolved from the public code.
+ */
+export interface IwlsPort {
+  id: string
+  live: boolean
 }
 
 /**
  * The provider's station for a curated position, or nothing.
  *
- * Resolution by position is the posture, not an optimisation: the IWLS station
- * id is provider-minted, so it is never bundled and is looked up fresh from
- * `/stations` each time. Past the tolerance this returns undefined rather than
- * the nearest candidate — a station 47 km away has a real curve for real
- * water, and drawing it under this page's name is the worst failure available
- * here.
+ * For database releases without public codes, match within the tolerance.
+ * A distant result could draw another station's predictions under this name.
  */
 export function nearestStation(
   stations: IwlsStation[],
@@ -71,6 +81,21 @@ export function nearestStation(
     }
   }
   return bestKm <= TOLERANCE_KM ? best : undefined
+}
+
+type ChsTarget = { latitude: number; longitude: number; chsCode?: string }
+
+async function resolveStation(
+  station: ChsTarget,
+  series: 'wlp' | 'wcsp1',
+  get: (url: string) => Promise<IwlsStation[]>,
+): Promise<IwlsStation | undefined> {
+  if (station.chsCode !== undefined) {
+    const stations = await get(`${BASE}/stations?code=${encodeURIComponent(station.chsCode)}`)
+    return stations.find((s) => s.code === station.chsCode && s.timeSeries?.some((row) => row.code === series))
+  }
+  const stations = await get(`${BASE}/stations?time-series-code=${series}`)
+  return nearestStation(stations, station.latitude, station.longitude)
 }
 
 /** One point of a time series: `{ eventDate, value }` is IWLS's shape everywhere. */
@@ -180,16 +205,14 @@ const BASE = 'https://api-iwls.dfo-mpo.gc.ca/api/v1'
  * exactly on the first of them for no gain a reader would notice — the whole
  * exchange is about 57 KB.
  *
- * `/stations` is filtered to the stations serving `wcsp1`, which is 31 KB and
- * thirty records rather than the 832 KB of the unfiltered list. The filter is
- * a series code — the same one the data request has to name anyway — and not a
- * provider-minted station identifier, so nothing about the omission changes.
+ * The public station code selects the IWLS record for this gate, while the
+ * series check keeps a current lookup separate from tide predictions.
  *
  * `fetcher` is injected so the test can replay a recorded day; production
  * passes nothing and gets the browser's own `fetch`.
  */
 export async function fetchGateCurrent(
-  station: { latitude: number; longitude: number },
+  station: ChsTarget,
   start: Date,
   hours: number,
   fetcher: typeof fetch = fetch,
@@ -200,8 +223,7 @@ export async function fetchGateCurrent(
     return res.json()
   }
 
-  const stations: IwlsStation[] = await get(`${BASE}/stations?time-series-code=wcsp1`)
-  const match = nearestStation(stations, station.latitude, station.longitude)
+  const match = await resolveStation(station, 'wcsp1', get)
   if (!match) {
     throw new Error(
       'There is no Canadian Hydrographic Service current station at this gate, ' +
@@ -245,16 +267,8 @@ const readable = (p: IwlsPoint) =>
 /**
  * One port's day of tide heights, fetched from DFO by the reader's own browser.
  *
- * Three requests, not the gates' four: there is no flood axis to look up, so
- * `/metadata` is never asked for. `/stations` is filtered to the stations
- * serving `wlp` — 1,149 of them, 82 KB gzipped, against the gates' 3.8 KB.
- * That is the price of resolving by position instead of shipping a
- * provider-minted station id, and it is the posture rather than an oversight.
- * IWLS answers `cache-control: no-store`, so it is paid per page view; there
- * is no narrower query — `code` is the only other filter IWLS honours and it
- * takes the station number we deliberately do not carry. An unrecognised
- * parameter is IGNORED rather than rejected, so a `bbox` or `name` that looks
- * like it worked silently returns all 1,575 stations.
+ * The public station code selects the IWLS record for this port. The
+ * browser uses the returned IWLS identifier for heights and turning points.
  *
  * FEET, not metres. DFO publishes heights in metres on chart datum; the site
  * speaks feet, and the conversion happens here, at the boundary where provider
@@ -270,19 +284,18 @@ const readable = (p: IwlsPoint) =>
  * — never send `resolution` with an event series.
  */
 export async function fetchPortTides(
-  station: { latitude: number; longitude: number },
+  station: ChsTarget,
   start: Date,
   hours: number,
   fetcher: typeof fetch = fetch,
-): Promise<{ samples: Sample[]; high: Sample; low: Sample; turns: TideExtreme[] }> {
+): Promise<{ samples: Sample[]; high: Sample; low: Sample; turns: TideExtreme[]; port: IwlsPort }> {
   const get = async (url: string) => {
     const res = await fetcher(url)
     if (!res.ok) throw new Error(`The Canadian Hydrographic Service returned ${res.status}.`)
     return res.json()
   }
 
-  const stations: IwlsStation[] = await get(`${BASE}/stations?time-series-code=wlp`)
-  const match = nearestStation(stations, station.latitude, station.longitude)
+  const match = await resolveStation(station, 'wlp', get)
   if (!match) {
     throw new Error(
       'There is no Canadian Hydrographic Service tide station at this port, ' +
@@ -342,5 +355,70 @@ export async function fetchPortTides(
     high: pick(highs.length ? highs : samples, true),
     low: pick(lows.length ? lows : samples, false),
     turns: labelled,
+    // The list this port was found in already says whether it has a gauge, so live readings cost no second lookup.
+    port: {
+      id: match.id,
+      // A measured series on file is not a gauge still reporting: DFO keeps both for a station it has retired.
+      live: match.operating !== false && Boolean(match.timeSeries?.some((series) => series.code === 'wlo')),
+    },
   }
+}
+
+/** The resolutions the site asks DFO's gauge series for. */
+export type LiveResolution = 'FIVE_MINUTES' | 'FIFTEEN_MINUTES'
+
+/**
+ * A port's measured water levels (`wlo`) between two moments, fetched from DFO
+ * by the reader's own browser, in feet above chart datum like its predictions.
+ *
+ * One request, to the station `fetchPortTides` already resolved. It never
+ * throws: a port with no gauge has no readings, and a refused, aborted or
+ * unreadable answer is `undefined`, which a caller must not take for a gauge
+ * with nothing to say.
+ *
+ * Only readings DFO marks good or not yet evaluated are kept. The others are
+ * the ones it questions; see `qcFlagCode` in
+ * https://api-iwls.dfo-mpo.gc.ca/v3/api-docs/v1. A row stamped outside the
+ * hours asked for, or with a date that isn't one, is left out.
+ */
+export async function fetchPortLive(
+  port: IwlsPort,
+  from: Date,
+  to: Date,
+  resolution: LiveResolution,
+  fetcher: typeof fetch = fetch,
+  signal?: AbortSignal,
+): Promise<Sample[] | undefined> {
+  if (!port.live) return []
+  try {
+    const res = await fetcher(
+      `${BASE}/stations/${port.id}/data?time-series-code=wlo` +
+        `&from=${from.toISOString()}&to=${to.toISOString()}&resolution=${resolution}`,
+      { signal },
+    )
+    if (!res.ok) return undefined
+    const rows: unknown = await res.json()
+    if (!Array.isArray(rows)) return undefined
+    const readings: Sample[] = []
+    for (const row of rows as (Partial<IwlsPoint> & { qcFlagCode?: string } | null)[]) {
+      if (!row || typeof row !== 'object' || typeof row.eventDate !== 'string') continue
+      if (row.qcFlagCode !== '1' && row.qcFlagCode !== '2') continue
+      const time = new Date(row.eventDate)
+      // `Date` rolls a day that doesn't exist into the next month; the instant must read back as it was written.
+      if (!Number.isFinite(time.getTime()) || time.toISOString().slice(0, 19) !== row.eventDate.slice(0, 19)) continue
+      if (time < from || time > to) continue
+      const level = typeof row.value === 'number' ? row.value * FEET_PER_METRE : NaN
+      if (Number.isFinite(level)) readings.push({ time, level })
+    }
+    return readings.sort((a, b) => a.time.getTime() - b.time.getTime())
+  } catch {
+    return undefined
+  }
+}
+
+/** Two fetches of live readings as one: in time order, one reading for each instant, `b`'s where both have one. */
+export function mergeLive(a: Sample[], b: Sample[]): Sample[] {
+  const byTime = new Map<number, Sample>()
+  for (const p of [...a, ...b]) byTime.set(p.time.getTime(), p)
+  return [...byTime.values()].sort((x, y) => x.time.getTime() - y.time.getTime())
 }
