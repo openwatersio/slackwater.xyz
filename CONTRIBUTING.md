@@ -74,9 +74,9 @@ npm test
 npm run test:agents
 ```
 
-The build comes before typechecking and tests because it generates `src/routeTree.gen.ts` and the prerendered artifacts that four integration suites inspect. Prediction changes arrive with a focused test; errors there can look plausible and matter on the water.
+The build comes before typechecking and tests because it generates `src/routeTree.gen.ts` and the prerendered artifacts that five integration suites inspect. Prediction changes arrive with a focused test; errors there can look plausible and matter on the water.
 
-Tests run in Node. A test of what a component does after it mounts, its effects, timers and store subscriptions, which a server render never runs, names `// @vitest-environment happy-dom` on its first line and mounts with `react-dom/client` inside `act`.
+Tests run in Node.
 
 Presentation is checked by looking at it. There is no snapshot suite.
 

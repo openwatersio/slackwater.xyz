@@ -84,7 +84,6 @@ interface StationIdentity {
 
 interface ChsMetadata {
   chsCode?: string
-  chsLive?: { available: boolean; checked_at: string }
 }
 
 /** Constituents ship with the page; the curve is synthesised at build time. */
@@ -112,13 +111,6 @@ export interface BundledStation extends StationIdentity {
   ebbDirection?: number
   /** Currents only: absent for stations with their own harmonic constituents. */
   reduction?: CurrentReduction
-  /**
-   * Tides only: the gauge in Stillwell whose live readings the page asks for,
-   * such as `coops/9447130`, from the record's `stillwell_gauge`. Present only
-   * where the page can draw it on this station's own chart datum (`gaugeFor` in
-   * `catalogue.ts`).
-   */
-  gauge?: string
   /** Tides only: present for a NOAA subordinate, whose `constituents` are then empty. */
   tideReduction?: TideReduction
   /** Database-labelled tides: seasonal peak / (M2+S2+K1+O1), or Infinity for a zero principal tide. */
@@ -127,9 +119,8 @@ export interface BundledStation extends StationIdentity {
    * The curated CHS record this station's route also carries, where the
    * database merged one with this provider row.
    *
-   * The page ships the computed curve, and the reader's browser then asks DFO
-   * for CHS's own published day and draws it on top as the refined data — see
-   * `refine.ts`. The browser resolves the IWLS station from its public code.
+   * The station's page on openwaters.io draws the computed curve, then CHS's
+   * own published day on top, which the reader's browser fetches from DFO.
    */
   chs?: ChsMetadata & { id: string }
 }

@@ -5,7 +5,7 @@ let worker
 let base = process.argv[2]
 if (!base) {
   const { unstable_startWorker } = await import('wrangler')
-  // Watching thousands of prerendered station directories exhausts macOS watchers.
+  // Watching the prerendered directories is no use to a one-shot check.
   worker = await unstable_startWorker({ config: '.output/server/wrangler.json', dev: { watch: false, server: { port: 0 }, inspector: false } })
   base = String(await worker.url)
 }
@@ -106,6 +106,13 @@ try {
       assert.ok(head.headers.get('content-type')?.includes(accept))
       assert.equal(await head.text(), '')
     }
+  }
+
+  // Station preview images are no longer built.
+  for (const path of ['/og/tides/seattle.png', '/og/tides/seattle/2026-11-03T09:00-08:00.png']) {
+    const response = await get(path, 'image/png, */*;q=0.5')
+    assert.equal(response.status, 404, path)
+    await response.body?.cancel()
   }
 
   const homepage = await get('/', 'text/html')

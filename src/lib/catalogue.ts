@@ -166,8 +166,7 @@ function subdivision(r: Record<string, unknown>): string | undefined {
  * onto the datum its own charts are drawn to, at this same boundary and in the
  * same unit, so no renderer has to know either.
  */
-// The constant itself lives in `format.ts`: `iwls.ts` needs it too and may
-// not import this module.
+// The constant itself lives in `format.ts`.
 
 /**
  * Metres from MSL down to this station's chart datum, in feet.
@@ -263,27 +262,6 @@ function currentReduction(
   if (Object.values(reduction).some((value) => typeof value === 'number' && !Number.isFinite(value)))
     throw new Error(`catalogue: invalid current offsets on ${String(r.id)}`)
   return reduction
-}
-
-/** A gauge id as Stillwell writes one: a source, a slash, a name, and nothing a URL would read otherwise. */
-const GAUGE_ID = /^[a-z0-9][a-z0-9_-]*\/[A-Za-z0-9][A-Za-z0-9_.@-]*$/
-
-/**
- * The gauge Stillwell has for a tide station, where the page can ask it.
- *
- * The record's `stillwell_gauge` serves it on its own chart datum. Only where
- * the record also gives the offset that puts its heights on that datum:
- * without it `datumShift` is 0 and the page draws about mean sea level, so
- * levels on chart datum beside it would sit a constant distance off. Not for
- * a subordinate station, whose heights are another station's with offsets,
- * nor for a merged Canadian port, which asks DFO.
- */
-export function gaugeFor(r: Record<string, unknown>, elsewhere: boolean): { gauge?: string } {
-  const chartDatum = String(r.chart_datum ?? '')
-  const datums = r.datums as Record<string, number> | undefined
-  const onDatum = Boolean(chartDatum) && datums?.MSL != null && datums[chartDatum] != null
-  const gauge = typeof r.stillwell_gauge === 'string' && GAUGE_ID.test(r.stillwell_gauge) ? r.stillwell_gauge : undefined
-  return !elsewhere && onDatum && gauge ? { gauge } : {}
 }
 
 /**
@@ -382,13 +360,12 @@ export function loadCatalogue(): Station[] {
           ...(twin?.state ?? state ? { state: twin?.state ?? state } : {}),
           // A derived gate has no CHS station to ask, so it carries no layer.
           ...(twin && !twin.derived
-            ? { chs: { id: twin.id, ...(twin.chsCode ? { chsCode: twin.chsCode } : {}), ...(twin.chsLive ? { chsLive: twin.chsLive } : {}) } }
+            ? { chs: { id: twin.id, ...(twin.chsCode ? { chsCode: twin.chsCode } : {}) } }
             : {}),
           ...(kind === 'tide'
             ? {
                 constituents: subordinate ? [] : constituents.map((c) => ({ ...c, amplitude: c.amplitude * FEET_PER_METRE })),
                 chartDatum: String(r.chart_datum ?? ''),
-                ...gaugeFor(r, Boolean(subordinate || twin)),
                 publisher: String((r.source as { name?: string } | undefined)?.name ?? ''),
                 attribution: String(r.attribution ?? ''),
                 offset: datumShift(r),

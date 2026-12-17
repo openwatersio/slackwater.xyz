@@ -22,7 +22,7 @@ export const APP_STORE_REVIEW = `https://apps.apple.com/app/id${APP_STORE_ID}?ac
  * resolves to the older 0.x line; the pinned version names the right one.
  * A beta's asset is named for the date that ends its version. A version
  * without that date links to the release list instead of guessing an asset
- * name, because this module loads on every station page and must not throw.
+ * name, because this module loads on every page and must not throw.
  * The list, not `releases/latest`, so a prerelease such as an rc isn't sent
  * to the 0.x line.
  */

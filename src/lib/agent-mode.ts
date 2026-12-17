@@ -23,7 +23,7 @@ export const MARKDOWN_TWINS: [string, string][] = [
 export const AGENT_VIEW = {
   name: 'Slackwater',
   description:
-    'Free, open-source tide and tidal current predictions for iPhone, iPad and Apple Watch. Tides worldwide; currents across the US and Canada. This website explains the app and publishes a page per station with computed predictions.',
+    'Free, open-source tide and tidal current predictions for iPhone, iPad and Apple Watch. Tides worldwide; currents across the US and Canada. This website explains the app. The page for each station, with computed predictions, is on openwaters.io.',
   url: `${ORIGIN}/`,
   publisher: {
     name: 'Open Waters',
@@ -45,9 +45,9 @@ export const AGENT_VIEW = {
     notes: 'No accounts, API keys or tokens. Every endpoint below is a public HTTP GET.',
   },
   capabilities: [
-    'High and low tide times and heights for tide stations worldwide, with a 7-day table on each station page.',
-    'Slack water and maximum flood and ebb times for tidal current stations in the US and Canada.',
-    'Station pages by country and state or province, with nearby stations.',
+    'High and low tide times and heights for tide stations worldwide, with a 7-day table on each station page, on openwaters.io.',
+    'Slack water and maximum flood and ebb times for tidal current stations in the US and Canada, on openwaters.io.',
+    'Station pages by country and state or province, with nearby stations, on openwaters.io.',
     'King tide dates, times and heights for Washington, Oregon, California and Florida, at /king-tides/.',
     'Markdown versions of the product, policy, comparison and learning pages.',
     'A free tide and current station file for OpenCPN.',
@@ -55,7 +55,7 @@ export const AGENT_VIEW = {
   limitations: [
     'Predictions are computed from harmonic constituents and are not observations; weather and river flow change real conditions. Not for navigation.',
     "The king tide pages print NOAA CO-OPS's published predictions, not Slackwater's, and can differ from the station pages by a few tenths of a foot.",
-    'Canadian Hydrographic Service predictions load in the browser from DFO and are absent from raw HTML and Markdown.',
+    'On the openwaters.io station pages, Canadian Hydrographic Service predictions load in the browser from DFO and are absent from raw HTML.',
     `Station pages are HTML only. Find a station through the directory at ${STATION_DIRECTORY} or the index at ${STATION_INDEX} rather than guessing its URL; both are on openwaters.io.`,
     'There is no search, booking or account API.',
   ],

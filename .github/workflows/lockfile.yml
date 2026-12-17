@@ -25,10 +25,8 @@ jobs:
           npm install --package-lock-only --ignore-scripts
           git diff --exit-code -- package-lock.json
       - name: Check every package resolves from the npm registry
-        # @tanstack/start-server-core depends on this npm alias.
         run: |
-          npx -y lockfile-lint@5.0.1 --path package-lock.json --allowed-hosts npm --validate-https --validate-integrity --validate-package-names \
-            --allowed-package-name-aliases h3-v2:h3
+          npx -y lockfile-lint@5.0.1 --path package-lock.json --allowed-hosts npm --validate-https --validate-integrity --validate-package-names
       # The wrangler the deploy publishes with has its own lockfile
       # (tools/deploy), held to the same two checks.
       - name: Check the deploy lockfile regenerates and resolves from the npm registry

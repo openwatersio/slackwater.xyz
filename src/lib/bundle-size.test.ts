@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { dirname, relative, resolve } from 'node:path'
-import { loadCatalogue } from './catalogue'
 
 const ASSETS = '.output/public/assets'
 
@@ -17,18 +16,6 @@ describe('client bundle', () => {
       // station a page needs.
       const both = src.includes('Deception Pass (Narrows)') && src.includes('SEATTLE (Madison St.)')
       expect(both, `${f} contains more than one station`).toBe(false)
-    }
-  })
-
-  it('ships no catalogue of gauges', () => {
-    if (!existsSync(ASSETS)) return expect.fail('run `npm run build` first')
-    // The catalogue names each station's gauge on the server, and a page is handed its own. Two of its
-    // gauges in one client chunk means the catalogue's gauges followed it there.
-    const ids = [...new Set(loadCatalogue().flatMap((s) => (s.source === 'bundled' && s.gauge ? [s.gauge] : [])))]
-    expect(ids.length).toBeGreaterThan(1)
-    for (const f of js()) {
-      const src = readFileSync(`${ASSETS}/${f}`, 'utf8')
-      expect(ids.filter((id) => src.includes(id)).length, `${f} contains a catalogue of gauges`).toBeLessThan(2)
     }
   })
 

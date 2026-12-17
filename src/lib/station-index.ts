@@ -46,8 +46,8 @@ const round = (degrees: number) => Math.round(degrees * 1e4) / 1e4
 
 /**
  * Every station page with its position and attribution, so another site can link a place to
- * the station pages near it. Built from the catalogue the station routes read, so it lists
- * the same pages. The database's rule for redistributing a station is to display its
+ * the station pages near it. Built from the catalogue the redirect reads, so it lists
+ * the pages the redirect answers for. The database's rule for redistributing a station is to display its
  * attribution, so a station without one fails the build rather than publish without it.
  */
 export function buildStationIndex(stations: Station[], attributionOf: (id: string) => string): string {

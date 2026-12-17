@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { loadStations } from '@slackwater/database'
-import { gaugeFor, loadCatalogue, loadMoved, loadWithheld, predictionOptions, seasonalRatio } from './catalogue'
+import { loadCatalogue, loadMoved, loadWithheld, predictionOptions, seasonalRatio } from './catalogue'
 import { FEET_PER_METRE } from './format'
 import { predictSeries, tideExtremes } from './predict'
 import type { BundledStation } from './station'
@@ -191,7 +191,7 @@ describe('loadCatalogue', () => {
   })
 
   it('withholds every route the quality pass rejects, and keeps its address answerable', () => {
-    // `resolvePath` redirects both the canonical path and the flat share path
+    // `openWatersRedirect` answers both the canonical path and the flat share path
     // for a commercially licensed route rejected by `qualityFilter`.
     const withheld = loadWithheld()
     expect(withheld.size).toBe(848 * 2)
@@ -295,11 +295,10 @@ describe('loadCatalogue', () => {
   it('never carries a CHS prediction on a merged page, only the identity to fetch one', () => {
     for (const s of all) {
       if (s.source !== 'bundled' || !s.chs) continue
-      const chs = db.byId(s.chs.id) as { chs_station_code?: string; chs_live?: unknown } | undefined
+      const chs = db.byId(s.chs.id) as { chs_station_code?: string } | undefined
       expect(s.chs, s.id).toEqual({
         id: s.chs.id,
         ...(chs?.chs_station_code ? { chsCode: chs.chs_station_code } : {}),
-        ...(chs?.chs_live ? { chsLive: chs.chs_live } : {}),
       })
     }
   })
@@ -595,46 +594,5 @@ describe('seasonalRatio', () => {
 
   it('refuses a label with no seasonal term, which is a broken release', () => {
     expect(() => seasonalRatio(labelled([term('M2', 1)]))).toThrow(/no seasonal term/)
-  })
-})
-
-describe('the gauges tide stations ask for live readings', () => {
-  // Nothing here names a station or a source: each database release links the gauges Stillwell has then, and a
-  // release that moves one must not fail a test.
-  const stations = loadCatalogue().filter((s): s is BundledStation => s.source === 'bundled' && s.kind === 'tide')
-  const withGauge = stations.filter((s) => s.gauge)
-  const listed = Object.fromEntries(db.all.flatMap((record) => {
-    const { id, chart_datum: datum, datums, stillwell_gauge: gauge } = record as typeof record & { stillwell_gauge?: string; datums?: Record<string, number> }
-    const offset = Boolean(datum) && datums?.MSL != null && datums[datum!] != null
-    return gauge && datum ? [[id, { gauge, datum, offset }] as const] : []
-  }))
-
-  it('names one only from the station\'s record, on its own chart datum', () => {
-    // The page asks nothing without one, so a catalogue that dropped any would pass every other check: every
-    // station the database links, whose record gives the datum's offset, is named exactly that gauge.
-    const could = stations.filter((s) => listed[s.id]?.offset && !s.tideReduction && !s.chs)
-    expect(could.length).toBeGreaterThan(0)
-    expect(withGauge.map((s) => [s.id, s.gauge])).toEqual(could.map((s) => [s.id, listed[s.id].gauge]))
-  })
-
-  it('names none for a subordinate station or a merged Canadian port', () => {
-    expect(withGauge.filter((s) => s.tideReduction || s.chs).map((s) => s.id)).toEqual([])
-  })
-
-  it('names none where the heights are not really above the chart datum they name', () => {
-    // A record without the offset is drawn about mean sea level, so a gauge's levels beside it would sit a
-    // constant distance off.
-    const { gauge, datum } = Object.values(listed).find((g) => g.datum !== 'MSL')!
-    const record = (datums: Record<string, number>) => ({ chart_datum: datum, datums, stillwell_gauge: gauge })
-    expect(gaugeFor(record({ MSL: 2, [datum]: 0 }), false)).toEqual({ gauge })
-    expect(gaugeFor(record({ MSL: 2 }), false)).toEqual({})
-    expect(gaugeFor(record({ [datum]: 0 }), false)).toEqual({})
-    expect(gaugeFor({ chart_datum: '', datums: { MSL: 2 }, stillwell_gauge: gauge }, false)).toEqual({})
-    expect(gaugeFor(record({ MSL: 2, [datum]: 0 }), true)).toEqual({})
-    expect(gaugeFor({ chart_datum: datum, datums: { MSL: 2, [datum]: 0 } }, false)).toEqual({})
-    // The id goes into the request's path as it is, so one that would read as anything else names no gauge.
-    for (const odd of ['coops/1?units=metres#', 'coops/../sources', 'coops', 'coops/1/levels']) {
-      expect(gaugeFor({ ...record({ MSL: 2, [datum]: 0 }), stillwell_gauge: odd }, false), odd).toEqual({})
-    }
   })
 })

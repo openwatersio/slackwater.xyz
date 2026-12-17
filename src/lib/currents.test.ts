@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { HERO_STATION } from './currents'
-import { findEvents, nextEvent, predictSeries } from './predict'
+import { findEvents, predictSeries } from './predict'
 
 // A fixed UTC day so this never depends on when it runs.
 const START = new Date('2026-08-21T00:00:00Z')
@@ -60,13 +60,5 @@ describe('hero station currents', () => {
       const kinds = new Set(s.map((e) => e.kind))
       expect(kinds.size).toBeLessThanOrEqual(1)
     }
-  })
-
-  it('nextEvent returns the first event at or after now', () => {
-    const events = findEvents(HERO_STATION, START, 24)
-    const mid = new Date(START.getTime() + 12 * 3600_000)
-    const next = nextEvent(events, mid)
-    expect(next).toBeDefined()
-    expect(next!.time.getTime()).toBeGreaterThanOrEqual(mid.getTime())
   })
 })

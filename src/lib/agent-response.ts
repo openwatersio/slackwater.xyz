@@ -42,7 +42,7 @@ const DOCUMENTS: Record<string, { body?: string; alternate: string }> = Object.f
 
 const NOT_FOUND = `# Page not found
 
-There is no published page at this URL. A station may not be published on this website yet.
+There is no published page at this URL. Tide and current station pages are on openwaters.io.
 
 - [Slackwater](https://slackwater.xyz/)
 - [Station directory](${STATION_DIRECTORY})
