@@ -1,12 +1,5 @@
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { createMemoryHistory } from '@tanstack/react-router'
-
-// One moved station; every other path has no page.
-vi.mock('#/lib/catalogue-server', () => ({
-  resolvePath: async ({ data }: { data: { path: string } }) =>
-    data.path === '/tides/us/sc/moved/' ? { page: 'redirect', path: '/tides/us/ga/moved/' } : undefined,
-  stationBySlug: async () => undefined,
-}))
 
 const { getRouter } = await import('./router')
 
@@ -30,9 +23,5 @@ async function serve(url: string) {
 describe('slashed paths the Worker answers', () => {
   it.each(['/tides/us/pa/nonexistent/', '/currents/zz/', '/nonexistent/'])('%s is a 404', async (url) => {
     expect(await serve(url)).toEqual({ status: 404 })
-  })
-
-  it("redirects a moved station's former address to its page now", async () => {
-    expect(await serve('/tides/us/sc/moved/')).toEqual({ status: 301, location: '/tides/us/ga/moved/' })
   })
 })

@@ -4,21 +4,19 @@ import { expect, it } from 'vitest'
 
 /*
  * Station pages are published on openwaters.io. The pages that stay here link
- * to them there directly, so a reader or an agent takes no redirect hop. The
- * station routes still build until they are trimmed, so their directories are
- * skipped: they are not pages that stay.
+ * to them there directly, so a reader or an agent takes no redirect hop.
  */
 
 const ROOT = '.output/public'
-const MOVED = new Set(['tides', 'currents', 'stations', 'og'])
-const MOVED_FILES = new Set(['stations.md', 'stations.json'])
+// The station index still ships for other sites to read; it is data, not a page.
+const INDEX = 'stations.json'
 
 /** Every page, Markdown twin and text file the site keeps, as paths under the build output. */
 function kept(dir = ''): string[] {
   return readdirSync(join(ROOT, dir), { withFileTypes: true }).flatMap((entry) => {
     const path = join(dir, entry.name)
-    if (entry.isDirectory()) return MOVED.has(path) || path === 'assets' || path === 'shots' ? [] : kept(path)
-    if (MOVED_FILES.has(path)) return []
+    if (entry.isDirectory()) return path === 'assets' || path === 'shots' ? [] : kept(path)
+    if (path === INDEX) return []
     return /\.(html|md|txt)$/.test(entry.name) ? [path] : []
   })
 }

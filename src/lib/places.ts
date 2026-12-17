@@ -1,12 +1,6 @@
 import type { Kind, Station } from './station'
 import { subdivisionName } from './subdivisions'
 
-/**
- * The heading for stations whose water names no place. Read by
- * `StationIndex`, which groups a page's stations by the water they sit in.
- */
-export const UNPLACED = 'Elsewhere'
-
 /** One page of the browse hierarchy above the stations: a country, or a subdivision of one. */
 export interface Place {
   /** `/tides/us/`, `/tides/us/pa/`. */

@@ -58,6 +58,8 @@ const redirect = (status: 301 | 302, location: string) =>
 export async function openWatersRedirect(request: Request): Promise<Response | undefined> {
   const { pathname, search } = new URL(request.url)
   const slashed = pathname.endsWith('/') ? pathname : `${pathname}/`
+  // The Markdown list of station places, which this site served beside /stations/.
+  if (pathname === '/stations.md') return redirect(301, STATION_DIRECTORY + search)
   if (STATIONS_PATH.test(pathname)) {
     const target = FORMER_BROWSE[slashed]
     if (!target) return undefined

@@ -68,7 +68,6 @@ export const AGENT_VIEW = {
     { method: 'GET', path: `${OPEN_WATERS}/tides/en/{country}/{subdivision}/{station}/`, type: 'text/html', description: "A tide station's chart and 7-day table of highs and lows, for example /tides/en/us/wa/seattle/." },
     { method: 'GET', path: `${OPEN_WATERS}/currents/en/{country}/{subdivision}/{station}/`, type: 'text/html', description: "A current station's slack and maximum flood and ebb times, for example /currents/en/us/wa/deception-pass-narrows/." },
     { method: 'GET', path: `${OPEN_WATERS}/{tides|currents}/en/{country}/{subdivision}/{station}/{instant}/`, type: 'text/html', description: 'The station at one moment, where {instant} is local ISO 8601 to the minute with an offset, for example 2026-10-15T14:00-07:00.' },
-    { method: 'GET', path: '/og/{tides|currents}/{station}.png', type: 'image/png', description: "A station's share card image." },
     { method: 'GET', path: '/{page}.md', type: 'text/markdown', description: 'The Markdown twin of a page, listed under markdown.' },
     { method: 'GET', path: TCD.url, type: 'application/octet-stream', description: 'The station database as an XTide/OpenCPN TCD file. Install steps at /opencpn/.' },
   ],
