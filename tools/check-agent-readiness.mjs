@@ -5,7 +5,7 @@ let worker
 let base = process.argv[2]
 if (!base) {
   const { unstable_startWorker } = await import('wrangler')
-  // Watching thousands of prerendered station directories exhausts macOS watchers.
+  // Watching the prerendered directories is no use to a one-shot check.
   worker = await unstable_startWorker({ config: '.output/server/wrangler.json', dev: { watch: false, server: { port: 0 }, inspector: false } })
   base = String(await worker.url)
 }
@@ -73,6 +73,7 @@ try {
     ['/tides/', 301, '/tides/en/'],
     ['/currents', 301, '/currents/en/'],
     ['/stations/', 301, '/tides/en/'],
+    ['/stations.md', 301, '/tides/en/'],
     ['/stations/tides/canada/bc/', 301, '/tides/en/ca/bc/'],
     ['/tides/victoria/2026-09-27T10:00-04:00', 302, '/tides/en/ca/bc/victoria/2026-09-27T10:00-04:00'],
     ['/currents/arran-rapids/?ref=share', 302, '/currents/en/ca/bc/arran-rapids/?ref=share'],
@@ -85,7 +86,7 @@ try {
     }
   }
 
-  for (const path of ['/index.md', '/about.md', '/contact.md', '/pricing.md', '/support.md', '/privacy.md', '/accuracy.md', '/opencpn.md', '/stations.md', '/learn/tides.md', '/learn/slack-water.md', '/compare/best-tide-and-current-apps-iphone.md', '/compare/slackwater-vs-ayetides.md', '/alternatives/tide-guide.md']) {
+  for (const path of ['/index.md', '/about.md', '/contact.md', '/pricing.md', '/support.md', '/privacy.md', '/accuracy.md', '/opencpn.md', '/learn/tides.md', '/learn/slack-water.md', '/compare/best-tide-and-current-apps-iphone.md', '/compare/slackwater-vs-ayetides.md', '/alternatives/tide-guide.md']) {
     const response = await get(path)
     assert.equal(response.status, 200, path)
     assert.ok(response.headers.get('content-type')?.includes('text/markdown'), `${path}: content type`)
@@ -107,6 +108,13 @@ try {
     }
   }
 
+  // Station preview images are no longer built.
+  for (const path of ['/og/tides/seattle.png', '/og/tides/seattle/2026-11-03T09:00-08:00.png']) {
+    const response = await get(path, 'image/png, */*;q=0.5')
+    assert.equal(response.status, 404, path)
+    await response.body?.cancel()
+  }
+
   const homepage = await get('/', 'text/html')
   const page = await homepage.text()
   assert.match(page, /<html lang="en"/)
@@ -118,15 +126,6 @@ try {
   assert.equal(graph.find((node) => node['@type'] === 'Organization').contactPoint.email, 'slackwater@openwaters.io')
   assert.equal(graph.find((node) => node['@type'] === 'Organization').address.streetAddress, '411 Walnut St #15547')
   assert.ok(graph.find((node) => node['@type'] === 'Organization').description, 'Organization description')
-
-  for (const slug of ['ogasawara', 'miyakeshima']) {
-    for (const instant of ['', '/2026-11-03T09:00+09:00']) {
-      const response = await get(`/og/tides/${slug}${instant}.png`)
-      assert.equal(response.status, 200, `former share image ${slug}${instant}`)
-      assert.ok(response.headers.get('content-type')?.includes('image/png'))
-      assert.ok(!response.headers.get('cache-control')?.includes('immutable'))
-    }
-  }
 
   for (const method of ['GET', 'HEAD']) {
     const agent = await get('/?mode=agent', undefined, method)

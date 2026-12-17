@@ -1,9 +1,8 @@
 import opencpn from '../content/opencpn.md?raw'
 import { chartTime } from './format'
 import type { ComparePage } from './compare'
-import type { HubKind } from './catalogue-server'
 import { APP_STORE, TCD } from './links'
-import { STATION_INDEX, openWatersPath } from './moved-to-openwaters'
+import { openWatersPath } from './moved-to-openwaters'
 import { GUIDE_DAYS, longDay, span, type SlackGuide } from './slack-guide'
 
 /**
@@ -55,29 +54,6 @@ Global tide and current stations, curated for quality, in local chart datum, upd
 To update, download the newest file, add it, and remove the old one. The date in the file name is the date of the database release.
 
 ${opencpn.trim()}
-`
-}
-
-export function stationsMarkdown({ tide, current }: { tide: HubKind; current: HubKind }): string {
-  const kind = (heading: string, blurb: string, hub: HubKind, more: string) =>
-    [
-      `## [${heading}](${hub.href})`,
-      '',
-      blurb,
-      '',
-      ...hub.top.map((p) => `- [${p.name}](${p.href}): ${p.count.toLocaleString()} stations`),
-      '',
-      `[${more}](${hub.href})`,
-    ].join('\n')
-  return `# Stations
-
-Every station Slackwater predicts, worldwide for tides and across the US and Canada for currents. Each country page lists its states, provinces and stations. Station pages are HTML; follow these links, or find the pages nearest a position in [the station index](${STATION_INDEX}), rather than guessing a station's URL.
-
-${kind('Tide stations', `${tide.count.toLocaleString()} worldwide.`, tide, 'All countries')}
-
-${kind('Current stations', `${current.count.toLocaleString()} across the US and Canada.`, current, 'All current stations')}
-
-[What is slack water?](/learn/slack-water/) · [How the Moon makes two high tides](/learn/tides/)
 `
 }
 

@@ -213,9 +213,7 @@ export interface Lull {
  *
  * These are the extremes on the wrong side of zero, which `findEvents` drops.
  * A low at exactly zero counts as a flood lull, as `@slackwater/engine`
- * counts it. The station pages leave them out; the
- * shared components chart them and list them in the schedule. A subordinate
- * station moves and scales them with its flood or ebb offset and ratio, as the
+ * counts it. A subordinate station moves and scales them with its flood or ebb offset and ratio, as the
  * engine does, and its curve must pass through them: see `predictSeries`.
  */
 export function findLulls(station: BundledStation, start: Date, hours: number): Lull[] {
@@ -245,11 +243,6 @@ export function findLulls(station: BundledStation, start: Date, hours: number): 
       time: new Date(e.time),
       level: e.level,
     }))
-}
-
-/** The next event at or after `now`, or undefined past the window. */
-export function nextEvent(events: StationEvent[], now: Date): StationEvent | undefined {
-  return events.find((e) => e.time.getTime() >= now.getTime())
 }
 
 export interface SlackWindow {
@@ -284,8 +277,7 @@ export const SLACK_KNOTS = 1.5
  * is what keeps two windows separated by a sub-threshold blip as one run.
  *
  * Takes the timeline rather than a station: this is pure over a curve, and
- * only ever took a station in order to re-derive one. A Canadian gate's curve
- * is fetched from DFO rather than predicted, and it needs the same windows.
+ * only ever took a station in order to re-derive one.
  */
 export function slackWindows(timeline: Sample[], threshold = SLACK_KNOTS): SlackWindow[] {
   // Signed distance out of the band — negative inside, zero at the edge. The

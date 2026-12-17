@@ -36,7 +36,7 @@ Open Slackwater and allow location first. For Canadian places that need a predic
 
 ## Offline use
 
-Bundled stations predict on your phone for any date without a download or an expiring cache. Supported Canadian stations need an initial download to build an offline model. Some Canadian passes require a connection and are labeled in the app. Set up Canadian stations before leaving signal. Canadian station pages on this website fetch predictions directly from the Canadian Hydrographic Service in the browser; raw HTML and Markdown do not contain those predictions.
+Bundled stations predict on your phone for any date without a download or an expiring cache. Supported Canadian stations need an initial download to build an offline model. Some Canadian passes require a connection and are labeled in the app. Set up Canadian stations before leaving signal. Canadian station pages on openwaters.io fetch predictions directly from the Canadian Hydrographic Service in the browser; their raw HTML does not contain those predictions.
 
 ## Free features and Premium
 

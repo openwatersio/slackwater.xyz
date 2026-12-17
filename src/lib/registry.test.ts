@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import { chsStations, curatedBySlug } from './registry'
-import { nearestStation } from './iwls'
-import fixture from './__fixtures__/iwls.json' with { type: 'json' }
 
 describe('curatedBySlug', () => {
   it('carries the curated name and region for a registry station', () => {
@@ -30,14 +28,6 @@ describe('chsStations for the current gates', () => {
     expect(arran?.path).toBe('/currents/ca/bc/arran-rapids/')
     expect(arran?.derived).toBeUndefined()
     if (arran?.legacyId) expect(arran).toMatchObject({ id: 'chs/08064', chsCode: '08064' })
-  })
-
-  it('resolves Arran to its own CHS station and refuses neighbouring water if it disappears', () => {
-    const arran = chsStations('current').find((g) => g.slug === 'arran-rapids')!
-    const own = fixture.stations.find((s) => s.officialName === 'Arran Rapids')!
-    expect(own).toBeDefined()
-    expect(nearestStation(fixture.stations, arran.latitude, arran.longitude)?.id).toBe(own.id)
-    expect(nearestStation(fixture.stations.filter((s) => s.id !== own.id), arran.latitude, arran.longitude)).toBeUndefined()
   })
 
   it('names Dodd Narrows, the flagship gate', () => {

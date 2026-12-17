@@ -39,9 +39,10 @@ const APP_IDS = [
  * likely to share it onward.
  *
  * The app opens the short share form it mints itself, `/tides/<slug>` and
- * `/tides/<slug>/<instant>`, and parses nothing longer. The site's own pages
+ * `/tides/<slug>/<instant>`, and parses nothing longer. Station pages
  * sit under a country (`/tides/us/pa/<slug>/`), so those are excluded and
- * open here: claimed, they would open the app to nothing. A country code is
+ * open in the browser, which this site redirects to openwaters.io: claimed,
+ * they would open the app to nothing. A country code is
  * two letters and a slug never is, so `??` tells the two apart. `*` matches
  * across `/`, which is why one `/tides/*` claims both share forms. Rules are
  * read in order, first match wins.

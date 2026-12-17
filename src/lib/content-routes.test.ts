@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { COMPARE_PATHS } from './compare'
 import { ORGANIZATION } from './json-ld'
-import { KING_TIDE_PATHS, KING_TIDE_REGIONS, kingTidePath } from './king-tide-regions'
+import { KING_TIDE_PATHS } from './king-tide-regions'
 import { APP_STORE_REVIEW, TCD } from './links'
 import counts from '../content/opencpn-counts.json' with { type: 'json' }
 // @ts-expect-error a plain .mjs tool shared with tools/count-opencpn.mjs
@@ -155,14 +155,7 @@ describe('structured data', () => {
     expect(readFileSync('.output/public/opencpn/index.html', 'utf8').replaceAll('<!-- -->', '')).toContain(`Updated ${shown(dataset.dateModified.slice(0, 10))}`)
   })
 
-  it("links each state's king tide page from that state's tide directory", () => {
-    for (const region of KING_TIDE_REGIONS) {
-      expect(readFileSync(`.output/public${region.directory}index.html`, 'utf8'), region.slug).toContain(`href="${kingTidePath(region)}"`)
-    }
-  })
-
-  it('lists the stations hub and leaves support and privacy unmarked', () => {
-    expect(blocks('/stations/')[0]['@type']).toBe('CollectionPage')
+  it('leaves support and privacy unmarked', () => {
     expect(blocks('/support/')).toEqual([])
     expect(blocks('/privacy/')).toEqual([])
   })

@@ -26,7 +26,6 @@ interface Record {
   current?: { derived?: unknown }
   legacy_id?: string
   chs_station_code?: string
-  chs_live?: ChsStation['chsLive']
 }
 
 const db = await loadStations()
@@ -121,7 +120,6 @@ function chsStation(s: Record): ChsStation | undefined {
     id: s.id, kind, slug, path, source: 'chs',
     ...(s.legacy_id ? { legacyId: s.legacy_id } : {}),
     ...(s.chs_station_code ? { chsCode: s.chs_station_code } : {}),
-    ...(s.chs_live ? { chsLive: s.chs_live } : {}),
     name: s.name,
     ...(region ? { region } : {}),
     country: s.country ?? 'Canada',

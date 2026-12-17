@@ -6,11 +6,6 @@
   // Deploy with that one — `npm run deploy` does.
   "compatibility_date": "2026-06-01",
   "compatibility_flags": ["nodejs_compat"],
-  "services": [{ "binding": "OG", "service": "openwaters-og" }],
-  // Requires the Workers Paid plan: SSR on the instant station routes, the
-  // resvg-wasm bundle, and per-request OG card rasterising (src/lib/og-image.ts)
-  // each individually exceed the free tier's 10ms CPU limit per request. On
-  // free this doesn't fail loudly — it just fails, differently, per request.
 
   // Custom domains create and manage their own DNS records — do not hand-add
   // the apex or www in Cloudflare. See infrastructure/dns.md § slackwater.xyz.
@@ -20,7 +15,7 @@
   ],
   // Negotiated documents must reach the Worker before Cloudflare's asset cache,
   // and so must tide, current and /stations/ addresses, which it sends to
-  // openwaters.io before a prerendered station page can answer.
+  // openwaters.io.
   "assets": {
     "run_worker_first": ["/", "/about", "/about/", "/contact", "/contact/", "/pricing", "/pricing/", "/support", "/support/", "/privacy", "/privacy/", "/accuracy", "/accuracy/", "/opencpn", "/opencpn/", "/boating", "/boating/", "/kayak", "/kayak/", "/tide-pools", "/tide-pools/", "/stations", "/stations/*", "/tides", "/tides/*", "/currents", "/currents/*", "/king-tides", "/king-tides/*", "/water-events/*", "/learn/*", "/compare/*", "/alternatives/*"]
   },

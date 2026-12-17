@@ -1,11 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { createHash } from 'node:crypto'
 import { loadStations } from '@slackwater/database'
-import { dependencies } from '../../package.json'
-import { gaugeFor, loadCatalogue, loadMoved, loadWithheld, predictionOptions, seasonalRatio } from './catalogue'
+import { loadCatalogue, loadMoved, loadWithheld, predictionOptions, seasonalRatio } from './catalogue'
 import { FEET_PER_METRE } from './format'
 import { predictSeries, tideExtremes } from './predict'
-import { nearby } from './nearby'
 import type { BundledStation } from './station'
 
 const db = await loadStations()
@@ -194,7 +191,7 @@ describe('loadCatalogue', () => {
   })
 
   it('withholds every route the quality pass rejects, and keeps its address answerable', () => {
-    // `resolvePath` redirects both the canonical path and the flat share path
+    // `openWatersRedirect` answers both the canonical path and the flat share path
     // for a commercially licensed route rejected by `qualityFilter`.
     const withheld = loadWithheld()
     expect(withheld.size).toBe(848 * 2)
@@ -298,11 +295,10 @@ describe('loadCatalogue', () => {
   it('never carries a CHS prediction on a merged page, only the identity to fetch one', () => {
     for (const s of all) {
       if (s.source !== 'bundled' || !s.chs) continue
-      const chs = db.byId(s.chs.id) as { chs_station_code?: string; chs_live?: unknown } | undefined
+      const chs = db.byId(s.chs.id) as { chs_station_code?: string } | undefined
       expect(s.chs, s.id).toEqual({
         id: s.chs.id,
         ...(chs?.chs_station_code ? { chsCode: chs.chs_station_code } : {}),
-        ...(chs?.chs_live ? { chsLive: chs.chs_live } : {}),
       })
     }
   })
@@ -463,13 +459,6 @@ describe('loadCatalogue', () => {
     expect(rows.map((s) => s.source)).toEqual(['bundled'])
   })
 
-  it('gives a CHS gate neighbours to link to', () => {
-    const dodd = all.find((s) => s.slug === 'dodd-narrows' && s.kind === 'current')!
-    const near = nearby(dodd, all, 6)
-    expect(near.length).toBe(6)
-    expect(near.every((s) => s.kind === 'current')).toBe(true)
-    expect(near.some((s) => /^chs[-\/]/.test(s.id))).toBe(true)
-  })
 })
 
 /**
@@ -536,48 +525,6 @@ describe('chart datum', () => {
       if (s.kind !== 'tide' || s.source !== 'bundled') continue
       expect(typeof s.chartDatum === 'string' && s.chartDatum.length > 0, s.id).toBe(true)
     }
-  })
-
-  it('shifts every merged Canadian tide port onto a chart datum, as DFO quotes its heights', () => {
-    // The browser splices DFO's chart-datum day into these ports' computed
-    // curves (`seamFor` in `readings.ts`). A provider row left about mean sea
-    // level would step by the port's whole MSL height at the seam, which the
-    // strip then draws rather than eases (`SEAM_STEP_LIMIT_FT`). Fail here
-    // first, if the database ever ships one.
-    const merged = all.filter((s): s is BundledStation => s.kind === 'tide' && s.source === 'bundled' && !!s.chs)
-    expect(merged.length).toBeGreaterThan(0)
-    for (const s of merged) {
-      const shift = s.tideReduction ? s.tideReduction.referenceOffset : s.offset
-      expect(s.chartDatum, s.id).toBeTruthy()
-      expect(s.chartDatum, s.id).not.toBe('MSL')
-      expect(shift ?? 0, s.id).not.toBe(0)
-    }
-  })
-
-  it('merges no current station with a CHS gate, whose seam rule is unmeasured', () => {
-    // `seamFor` matches a computed slack to DFO's within `SEAM_TWIN_MS`, a window
-    // measured on tide ports only. A weak reversal can put two real slacks
-    // closer than that, so a merged gate needs its own measurement first.
-    const merged = all.filter((s) => s.kind === 'current' && s.source === 'bundled' && s.chs)
-    expect(merged.map((s) => s.id)).toEqual([])
-  })
-
-  it('merges the same Canadian tide ports the seam bounds were measured on', () => {
-    // `SEAM_TWIN_MS`, `SEAM_RAMP_MS` and `SEAM_STEP_LIMIT_FT` in `readings.ts`
-    // were measured on exactly these ports, with exactly these predictions.
-    // Include the engine, each port's model inputs and the reference inputs
-    // for subordinates so an engine or station-data update prompts a replay.
-    const fields = all
-      .filter((s): s is BundledStation => s.kind === 'tide' && s.source === 'bundled' && !!s.chs)
-      .map((s) => JSON.stringify([s.id, s.offset ?? 0, s.constituents, s.predictionOptions ?? null, s.tideReduction ?? null]))
-      .sort()
-    expect(
-      createHash('sha256').update([dependencies['@slackwater/engine'], ...fields].join('\n')).digest('hex').slice(0, 16),
-      'The merged Canadian tide ports changed: re-run `node tools/measure-chs-seam.mjs`. If the numbers moved, ' +
-        'update the SEAM_* constants and their comments in src/lib/readings.ts, the ease wording in ' +
-        "src/lib/copy.ts's refinedCredit, the seam sentence in src/content/privacy.md, and the Station strips " +
-        'section of CONTRIBUTING.md. Then update this fingerprint.',
-    ).toBe('6e84cbb2853e2618')
   })
 
   it('puts Seattle low water above the datum a chart would quote', () => {
@@ -647,46 +594,5 @@ describe('seasonalRatio', () => {
 
   it('refuses a label with no seasonal term, which is a broken release', () => {
     expect(() => seasonalRatio(labelled([term('M2', 1)]))).toThrow(/no seasonal term/)
-  })
-})
-
-describe('the gauges tide stations ask for live readings', () => {
-  // Nothing here names a station or a source: each database release links the gauges Stillwell has then, and a
-  // release that moves one must not fail a test.
-  const stations = loadCatalogue().filter((s): s is BundledStation => s.source === 'bundled' && s.kind === 'tide')
-  const withGauge = stations.filter((s) => s.gauge)
-  const listed = Object.fromEntries(db.all.flatMap((record) => {
-    const { id, chart_datum: datum, datums, stillwell_gauge: gauge } = record as typeof record & { stillwell_gauge?: string; datums?: Record<string, number> }
-    const offset = Boolean(datum) && datums?.MSL != null && datums[datum!] != null
-    return gauge && datum ? [[id, { gauge, datum, offset }] as const] : []
-  }))
-
-  it('names one only from the station\'s record, on its own chart datum', () => {
-    // The page asks nothing without one, so a catalogue that dropped any would pass every other check: every
-    // station the database links, whose record gives the datum's offset, is named exactly that gauge.
-    const could = stations.filter((s) => listed[s.id]?.offset && !s.tideReduction && !s.chs)
-    expect(could.length).toBeGreaterThan(0)
-    expect(withGauge.map((s) => [s.id, s.gauge])).toEqual(could.map((s) => [s.id, listed[s.id].gauge]))
-  })
-
-  it('names none for a subordinate station or a merged Canadian port', () => {
-    expect(withGauge.filter((s) => s.tideReduction || s.chs).map((s) => s.id)).toEqual([])
-  })
-
-  it('names none where the heights are not really above the chart datum they name', () => {
-    // A record without the offset is drawn about mean sea level, so a gauge's levels beside it would sit a
-    // constant distance off.
-    const { gauge, datum } = Object.values(listed).find((g) => g.datum !== 'MSL')!
-    const record = (datums: Record<string, number>) => ({ chart_datum: datum, datums, stillwell_gauge: gauge })
-    expect(gaugeFor(record({ MSL: 2, [datum]: 0 }), false)).toEqual({ gauge })
-    expect(gaugeFor(record({ MSL: 2 }), false)).toEqual({})
-    expect(gaugeFor(record({ [datum]: 0 }), false)).toEqual({})
-    expect(gaugeFor({ chart_datum: '', datums: { MSL: 2 }, stillwell_gauge: gauge }, false)).toEqual({})
-    expect(gaugeFor(record({ MSL: 2, [datum]: 0 }), true)).toEqual({})
-    expect(gaugeFor({ chart_datum: datum, datums: { MSL: 2, [datum]: 0 } }, false)).toEqual({})
-    // The id goes into the request's path as it is, so one that would read as anything else names no gauge.
-    for (const odd of ['coops/1?units=metres#', 'coops/../sources', 'coops', 'coops/1/levels']) {
-      expect(gaugeFor({ ...record({ MSL: 2, [datum]: 0 }), stillwell_gauge: odd }, false), odd).toEqual({})
-    }
   })
 })

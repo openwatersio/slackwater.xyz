@@ -91,13 +91,16 @@ describe('openWatersRedirect', () => {
     expect(await answer('/stations/tides/no-such-country/')).toBeUndefined()
   })
 
+  it('sends the Markdown station list to the directory', async () => {
+    await expectRedirect('/stations.md', 301, '/tides/en/')
+  })
+
   it.each([
     '/.well-known/apple-app-site-association',
     '/.well-known/assetlinks.json',
     '/learn/tides/',
     '/king-tides/',
     '/stations.json',
-    '/stations.md',
     '/og/tides/victoria.png',
     '/tidesx/',
   ])('leaves %s alone', async (path) => {

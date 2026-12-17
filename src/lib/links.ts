@@ -13,8 +13,6 @@ export const ANDROID_TESTERS = 'https://groups.google.com/g/slackwater-android-t
 // The six comparison pages repeat this URL in Markdown; keep them aligned.
 export const APP_STORE = `https://apps.apple.com/app/slackwater-tides-current/id${APP_STORE_ID}`
 
-export const TESTFLIGHT_BETA = 'https://testflight.apple.com/join/5gwh791N'
-
 /** Opens the App Store's rating and review sheet; pricing, support and about repeat it in Markdown. */
 export const APP_STORE_REVIEW = `https://apps.apple.com/app/id${APP_STORE_ID}?action=write-review`
 
@@ -24,7 +22,7 @@ export const APP_STORE_REVIEW = `https://apps.apple.com/app/id${APP_STORE_ID}?ac
  * resolves to the older 0.x line; the pinned version names the right one.
  * A beta's asset is named for the date that ends its version. A version
  * without that date links to the release list instead of guessing an asset
- * name, because this module loads on every station page and must not throw.
+ * name, because this module loads on every page and must not throw.
  * The list, not `releases/latest`, so a prerelease such as an rc isn't sent
  * to the 0.x line.
  */
