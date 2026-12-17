@@ -1,12 +1,10 @@
 # Slackwater
 
-Slackwater is a free, open-source tide and tidal currents app from [Open Waters](https://openwaters.io/), published by Open Water Software LLC. It runs on iPhone and iPad with iOS or iPadOS 26 or later, and on Apple Watch with watchOS 26 or later.
+Slackwater is a free, open-source tide and tidal currents app from [Open Waters](https://openwaters.io/), published by Open Water Software LLC. It runs on iPhone and iPad with iOS or iPadOS 26 or later, Apple Watch with watchOS 26 or later, and Android™ 8.0 or later.
 
-[Download on the App Store](https://apps.apple.com/app/slackwater-tides-current/id6813654837).
+[Download on the App Store](https://apps.apple.com/app/slackwater-tides-current/id6813654837) or [get it on Google Play](https://play.google.com/store/apps/details?id=io.openwaters.slackwater.android).
 
 Available in 16 languages, including Irish (Gaeilge) and Scottish Gaelic (Gàidhlig).
-
-An Android version is in development. Join the [Slackwater Android testers group](https://groups.google.com/g/slackwater-android-testers) with the Google account you use on your phone to get test builds through Google Play as they become available.
 
 ## Water events
 
@@ -26,7 +24,7 @@ Tide stations are available around the world; current stations cover the US and 
 
 ## Widgets and Apple Watch
 
-Free home screen widgets show the next high, low or slack and today's curve, for your location or a station you choose. To add one, long-press your home screen, tap +, and search for Slackwater. The free Apple Watch app works without your phone; turn the Digital Crown to move through the day. Premium adds lock-screen widgets and Watch complications.
+Free home screen widgets show the next high, low or slack and today's curve, for your location or a station you choose. On iPhone, long-press your home screen, tap +, and search for Slackwater. The free Apple Watch app works without your phone. Turn the Digital Crown to move through the day. On Apple devices, Premium adds lock-screen widgets and Watch complications.
 
 ## Siri and Shortcuts
 
@@ -40,9 +38,9 @@ Bundled stations predict on your phone for any date without a download or an exp
 
 ## Free features and Premium
 
-Tide charts, current predictions, station search, favorites, home screen widgets and the Apple Watch app are free. Choose any prediction date without a subscription. There is no Open Waters account and no ads. Favorites can sync through Apple's iCloud.
+Tide charts, current predictions, station search, favorites, home screen widgets and the Apple Watch app are free. Choose any prediction date without a subscription. There is no Open Waters account and no ads. On iOS, favorites can sync through iCloud.
 
-Optional Premium adds alerts, station calendars, lock-screen widgets and Watch complications, with annual and lifetime purchase options. See [pricing and purchase terms](https://slackwater.xyz/pricing/) for US prices, subscription renewal terms and local pricing information.
+On iOS, optional Premium adds alerts, station calendars, lock-screen widgets and Watch complications, with annual and lifetime purchase options. See [pricing and purchase terms](https://slackwater.xyz/pricing/) for US prices, subscription renewal terms and local pricing information.
 
 ## Prediction sources and limits
 
@@ -59,4 +57,7 @@ Predictions are not observations. Weather and river flow affect conditions. Slac
 - [How tides work](https://slackwater.xyz/learn/tides/)
 - [What is slack water?](https://slackwater.xyz/learn/slack-water/)
 - [OpenCPN database](https://slackwater.xyz/opencpn/)
-- [App source code](https://github.com/openwatersio/slackwater-ios)
+- [iOS app source](https://github.com/openwatersio/slackwater-ios)
+- [Android app source](https://github.com/openwatersio/slackwater-android)
+
+Android is a trademark of Google LLC. Google Play and the Google Play logo are trademarks of Google LLC.

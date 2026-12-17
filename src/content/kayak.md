@@ -1,14 +1,14 @@
 # Tides and currents for sea kayakers
 
-Slackwater is a free tide and current app for iPhone, iPad and Apple Watch. It answers the questions a paddler asks before a crossing: when the pass goes slack, how long it stays slow enough for you, and whether the answer will still be there at a launch with no signal.
+Slackwater is a free tide and current app for iPhone, iPad, Apple Watch and Android™. It answers the questions a paddler asks before a crossing: when the pass goes slack, how long it stays slow enough for you, and whether the answer will still be there at a launch with no signal.
 
-[Download on the App Store](https://apps.apple.com/app/slackwater-tides-current/id6813654837)
+[Download on the App Store](https://apps.apple.com/app/slackwater-tides-current/id6813654837) or [get it on Google Play](https://play.google.com/store/apps/details?id=io.openwaters.slackwater.android).
 
 ## Set your comfort current
 
 Open Settings, find Slack window, and set Comfort current to the fastest current you want to paddle in, anywhere from 0.1 to 10 knots. Every current curve then shows your slack windows in green: the stretch around each turn when the stream runs under your number.
 
-The opening of a window is when you need to be at the pass, not the slack instant. Drag the timeline and it stops at each window's opening and closing, so you can read both times off the curve. With Premium, an alert can tell you when a window opens.
+The opening of a window is when you need to be at the pass, not the slack instant. Drag the timeline and it stops at each window's opening and closing, so you can read both times off the curve. With Premium on Apple devices, an alert can tell you when a window opens.
 
 ![Slackwater's Slack window setting with Comfort current at 1.4 knots. The example curve is green while the current is under 1.4 knots, a window of 3 hours 7 minutes.](/shots/kayak/comfort-current.webp)
 ![The current 3 nautical miles north-east of Discovery Island, off Oak Bay, with Comfort current at 1.4 knots: flooding north at 2.7 knots at 3:30pm, slack in 1 hour 27 minutes. The curve is green while the current is under 1.4 knots and blue where it runs faster.](/shots/kayak/currents-comfort.webp)
@@ -43,6 +43,7 @@ Predictions are not observations. Wind against current, swell and river outflow 
 
 ## Free, with no account
 
-Every station and every date is free, with no account and no ads, and the app is [open source](https://github.com/openwatersio/slackwater-ios). Optional [Premium](/pricing/) adds alerts before the tides and currents you care about, station calendars, lock-screen widgets and Watch complications.
+Every station and every date is free, with no account and no ads, and the [iOS app](https://github.com/openwatersio/slackwater-ios) and [Android app](https://github.com/openwatersio/slackwater-android) are open source. On Apple devices, optional [Premium](/pricing/) adds alerts before the tides and currents you care about, station calendars, lock-screen widgets and Watch complications.
 
-An Android version is in development. Join the [Slackwater Android testers group](https://groups.google.com/g/slackwater-android-testers) to get test builds through Google Play.
+
+Android is a trademark of Google LLC.

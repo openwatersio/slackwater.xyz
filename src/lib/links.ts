@@ -7,11 +7,12 @@ export const ORIGIN = 'https://slackwater.xyz'
 export const MINIMUM_IOS = '26'
 export const REQUIREMENT = `Requires iOS ${MINIMUM_IOS} or later.`
 
-/** Joining this Google Group is how Android testers get Play test builds. */
-export const ANDROID_TESTERS = 'https://groups.google.com/g/slackwater-android-testers'
-
-// The six comparison pages repeat this URL in Markdown; keep them aligned.
+// The comparison and homepage Markdown repeat the store URLs.
 export const APP_STORE = `https://apps.apple.com/app/slackwater-tides-current/id${APP_STORE_ID}`
+export const GOOGLE_PLAY = 'https://play.google.com/store/apps/details?id=io.openwaters.slackwater.android'
+/** Android minSdk 26 in slackwater-android/app/build.gradle.kts. */
+export const MINIMUM_ANDROID = '8.0'
+export const ANDROID_SOURCE = 'https://github.com/openwatersio/slackwater-android'
 
 export const TESTFLIGHT_BETA = 'https://testflight.apple.com/join/5gwh791N'
 

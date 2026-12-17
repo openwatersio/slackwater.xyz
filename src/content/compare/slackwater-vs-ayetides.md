@@ -111,6 +111,10 @@ water. Neither app is for navigation.
 
 **[Download Slackwater on the App Store](https://apps.apple.com/app/slackwater-tides-current/id6813654837)** · Free, no account. Requires iOS 26 or later.
 
+Slackwater is also [available for Android™ on Google Play](https://play.google.com/store/apps/details?id=io.openwaters.slackwater.android). The Slackwater screenshots and feature comparison on this page cover iOS.
+
 See also: [the best tide and current apps for iPhone](/compare/best-tide-and-current-apps-iphone/)
 · [Slackwater vs Actual Currents](/compare/slackwater-vs-actual-currents/)
 · [Slackwater vs Dairiki.org](/compare/slackwater-vs-dairiki/)
+
+Android is a trademark of Google LLC.
