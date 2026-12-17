@@ -50,7 +50,7 @@ const PAGE_SOURCES: Record<string, string[]> = {
   '/kayak/': ['./src/routes/kayak.tsx', './src/content/kayak.md'],
   '/tide-pools/': ['./src/routes/tide-pools.tsx', './src/content/tide-pools.md'],
   '/learn/tides/': ['./src/routes/learn.tides.tsx'],
-  '/learn/slack-water/': ['./src/routes/learn.slack-water.tsx', './src/lib/slack-guide.ts', './src/components/SlackTideChart.tsx'],
+  '/learn/slack-water/': ['./src/routes/learn.slack-water.tsx', './src/lib/slack-guide.ts', './src/lib/markdown-twins.ts', './src/components/SlackWaterGuide.tsx', './src/components/SlackTideChart.tsx'],
   ...Object.fromEntries(
     KING_TIDE_PATHS.map((path) => [
       path,

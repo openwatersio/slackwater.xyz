@@ -1,5 +1,5 @@
 import { marked } from 'marked'
-import { APP_STORE, REQUIREMENT } from '#/lib/links'
+import { appStoreLink, REQUIREMENT } from '#/lib/links'
 
 /** The head for a situation page: title, description, canonical and its
  *  Markdown twin, which serves the same source the page renders. */
@@ -52,7 +52,7 @@ export function SituationPage({ markdown, path, art }: { markdown: string; path:
 
       <div className="mt-12">
         <a
-          href={APP_STORE}
+          href={appStoreLink('guides')}
           className="inline-block rounded-full bg-sw-leaf px-6 py-3 font-medium text-sw-navy-deep transition hover:bg-sw-leaf/90"
         >
           Download on the App Store

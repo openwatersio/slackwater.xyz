@@ -10,8 +10,24 @@ export const REQUIREMENT = `Requires iOS ${MINIMUM_IOS} or later.`
 /** Joining this Google Group is how Android testers get Play test builds. */
 export const ANDROID_TESTERS = 'https://groups.google.com/g/slackwater-android-testers'
 
-// The six comparison pages repeat this URL in Markdown; keep them aligned.
+/** The listing's own address, for structured data. A link a reader follows uses `appStoreLink`. */
 export const APP_STORE = `https://apps.apple.com/app/slackwater-tides-current/id${APP_STORE_ID}`
+
+export const APP_STORE_PLACEMENTS = ['home', 'guides', 'compare', 'support', 'agents'] as const
+export type AppStorePlacement = (typeof APP_STORE_PLACEMENTS)[number]
+/** Apple's provider token for Open Waters, so App Store Connect reports a campaign's downloads. */
+export const APP_STORE_PROVIDER_TOKEN = '128699520'
+
+/**
+ * The listing with the provider token and a campaign token naming the spot on this site, so
+ * App Store Connect reports the downloads that start here. Both are fixed text, the same for
+ * every visitor. Keep `ct` within 30 characters, the length App Store Connect documents for a
+ * campaign name. The Markdown pages in `src/content` repeat these URLs with their placement
+ * (`home`, `guides`, `compare`, `support`); `app-store-links.test.ts` keeps them aligned.
+ */
+export function appStoreLink(placement: AppStorePlacement): string {
+  return `${APP_STORE}?pt=${APP_STORE_PROVIDER_TOKEN}&ct=slackwater-xyz-${placement}`
+}
 
 /** Opens the App Store's rating and review sheet; pricing, support and about repeat it in Markdown. */
 export const APP_STORE_REVIEW = `https://apps.apple.com/app/id${APP_STORE_ID}?action=write-review`

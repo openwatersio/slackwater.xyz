@@ -2,7 +2,7 @@ import { createFileRoute } from '@tanstack/react-router'
 import { SceneCurve, SlackFigure, TidesFigure } from '#/components/LearnFigures'
 import { Shot } from '#/components/Shot'
 import { UpcomingEvents } from '#/components/UpcomingEvents'
-import { ANDROID_TESTERS, APP_STORE, MINIMUM_IOS, REQUIREMENT } from '#/lib/links'
+import { ANDROID_TESTERS, APP_STORE, appStoreLink, MINIMUM_IOS, REQUIREMENT } from '#/lib/links'
 import { SITE_DESCRIPTION } from '#/routes/__root'
 import { ORGANIZATION_DESCRIPTION } from '#/lib/json-ld'
 import { OPEN_WATERS, STATION_DIRECTORY, openWatersPath } from '#/lib/moved-to-openwaters'
@@ -122,7 +122,7 @@ function NoSignal({ className }: { className: string }) {
 function Cta() {
   return (
     <a
-      href={APP_STORE}
+      href={appStoreLink('home')}
       className="inline-block rounded-full bg-sw-leaf px-6 py-3 font-medium text-sw-navy-deep transition hover:bg-sw-leaf/90"
     >
       Download on the App Store
@@ -717,7 +717,7 @@ function Home() {
             <p>
               Slackwater runs on iPhone and iPad with iOS or iPadOS {MINIMUM_IOS} or later,
               and Apple Watch with watchOS 26 or later.{' '}
-              <a href={APP_STORE}>Download on the App Store</a>.
+              <a href={appStoreLink('home')}>Download on the App Store</a>.
             </p>
           </div>
           <div>

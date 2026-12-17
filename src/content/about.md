@@ -10,7 +10,7 @@ Slackwater's [app source code](https://github.com/openwatersio/slackwater-ios) i
 
 If Slackwater has helped you, [rate it on the App Store](https://apps.apple.com/app/id6813654837?action=write-review), share it with a friend, or [buy Premium](/pricing/#payment), which funds its development. [Ways to help](/support/#help) lists them in order.
 
-[Download Slackwater](https://apps.apple.com/app/slackwater-tides-current/id6813654837), [contact us](/contact/) for help, or read the [privacy policy](/privacy/) for how the app and website handle data.
+[Download Slackwater](https://apps.apple.com/app/slackwater-tides-current/id6813654837?pt=128699520&ct=slackwater-xyz-support), [contact us](/contact/) for help, or read the [privacy policy](/privacy/) for how the app and website handle data.
 
 ## Mailing address
 

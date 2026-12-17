@@ -29,7 +29,7 @@ Slackwater features checked October 9, 2026; Actual Currents' details checked ag
 | Widgets | No | Home screen free; lock screen Premium |
 | Apple Watch | No | Free standalone app; complications Premium |
 | Launched | April 2026 | 2026 |
-| Rating | 4.7 (21) | [See App Store](https://apps.apple.com/app/slackwater-tides-current/id6813654837) |
+| Rating | 4.7 (21) | [See App Store](https://apps.apple.com/app/slackwater-tides-current/id6813654837?pt=128699520&ct=slackwater-xyz-compare) |
 
 ## Side by side
 
@@ -78,7 +78,7 @@ it, and you do that at the dock with signal.
 Predictions are not observations. Weather, river flow and local conditions change the
 water. Neither app is for navigation.
 
-**[Download Slackwater on the App Store](https://apps.apple.com/app/slackwater-tides-current/id6813654837)** · Free, no account. Requires iOS 26 or later.
+**[Download Slackwater on the App Store](https://apps.apple.com/app/slackwater-tides-current/id6813654837?pt=128699520&ct=slackwater-xyz-compare)** · Free, no account. Requires iOS 26 or later.
 
 See also: [the best tide and current apps for iPhone](/compare/best-tide-and-current-apps-iphone/)
 · [Slackwater vs AyeTides](/compare/slackwater-vs-ayetides/)

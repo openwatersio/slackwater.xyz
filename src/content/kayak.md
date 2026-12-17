@@ -2,7 +2,7 @@
 
 Slackwater is a free tide and current app for iPhone, iPad and Apple Watch. It answers the questions a paddler asks before a crossing: when the pass goes slack, how long it stays slow enough for you, and whether the answer will still be there at a launch with no signal.
 
-[Download on the App Store](https://apps.apple.com/app/slackwater-tides-current/id6813654837)
+[Download on the App Store](https://apps.apple.com/app/slackwater-tides-current/id6813654837?pt=128699520&ct=slackwater-xyz-guides)
 
 ## Set your comfort current
 

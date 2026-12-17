@@ -3,7 +3,7 @@ import { ORGANIZATION_DESCRIPTION } from './json-ld'
 import { KING_TIDE_PATHS } from './king-tide-regions'
 import { EVENTS, eventPath } from './water-events'
 import { OPEN_WATERS, STATION_DIRECTORY, STATION_INDEX } from './moved-to-openwaters'
-import { APP_STORE, APP_STORE_ID, MINIMUM_IOS, TCD } from './links'
+import { appStoreLink, APP_STORE_ID, MINIMUM_IOS, TCD } from './links'
 
 const ORIGIN = 'https://slackwater.xyz'
 
@@ -34,7 +34,7 @@ export const AGENT_VIEW = {
   },
   app: {
     platforms: [`iOS ${MINIMUM_IOS} or later`, `iPadOS ${MINIMUM_IOS} or later`, `watchOS ${MINIMUM_IOS} or later`],
-    install: APP_STORE,
+    install: appStoreLink('agents'),
     appStoreId: APP_STORE_ID,
     price: 'Free. Optional Premium is described at /pricing/.',
     source: 'https://github.com/openwatersio/slackwater-ios',

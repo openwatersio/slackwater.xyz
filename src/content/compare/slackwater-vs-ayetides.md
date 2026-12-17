@@ -32,7 +32,7 @@ Slackwater features checked October 9, 2026. AyeTides' price, rating and feature
 | Notifications and calendar | Local notifications and calendar events | Premium alerts and station calendars |
 | Integrations | iNavX | None |
 | Source | Proprietary | Open source (GPL app, MIT engine) |
-| Rating | 4.8 (4.9K) | [See App Store](https://apps.apple.com/app/slackwater-tides-current/id6813654837) |
+| Rating | 4.8 (4.9K) | [See App Store](https://apps.apple.com/app/slackwater-tides-current/id6813654837?pt=128699520&ct=slackwater-xyz-compare) |
 
 ## Side by side
 
@@ -109,7 +109,7 @@ nearest first.
 Predictions are not observations. Weather, river flow and local conditions change the
 water. Neither app is for navigation.
 
-**[Download Slackwater on the App Store](https://apps.apple.com/app/slackwater-tides-current/id6813654837)** · Free, no account. Requires iOS 26 or later.
+**[Download Slackwater on the App Store](https://apps.apple.com/app/slackwater-tides-current/id6813654837?pt=128699520&ct=slackwater-xyz-compare)** · Free, no account. Requires iOS 26 or later.
 
 See also: [the best tide and current apps for iPhone](/compare/best-tide-and-current-apps-iphone/)
 · [Slackwater vs Actual Currents](/compare/slackwater-vs-actual-currents/)

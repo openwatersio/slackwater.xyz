@@ -2,7 +2,7 @@
 
 Your phone roamed, the data stopped, and every tide app on it is a spinner. Slackwater is a free tide and current app for iPhone, iPad and Apple Watch that predicts on the phone itself, so the week of tides and currents ahead is already there in the anchorage, mid-crossing, or with the boat's electronics down.
 
-[Download on the App Store](https://apps.apple.com/app/slackwater-tides-current/id6813654837)
+[Download on the App Store](https://apps.apple.com/app/slackwater-tides-current/id6813654837?pt=128699520&ct=slackwater-xyz-guides)
 
 ## Time the pass from the anchorage
 

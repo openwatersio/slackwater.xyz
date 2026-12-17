@@ -1,7 +1,7 @@
 import opencpn from '../content/opencpn.md?raw'
 import { chartTime } from './format'
 import type { ComparePage } from './compare'
-import { APP_STORE, TCD } from './links'
+import { appStoreLink, TCD } from './links'
 import { openWatersPath } from './moved-to-openwaters'
 import { GUIDE_DAYS, longDay, span, type SlackGuide } from './slack-guide'
 
@@ -108,7 +108,7 @@ Plan around the window, not the minute. Predictions are not observations: wind, 
 
 ## Where to find slack water
 
-Look up the current station for the water you are crossing, not the nearest tide port. The [Slackwater app](${APP_STORE}) predicts slack for current stations across the US and Canada.
+Look up the current station for the water you are crossing, not the nearest tide port. The [Slackwater app](${appStoreLink('guides')}) predicts slack for current stations across the US and Canada.
 
 ---
 

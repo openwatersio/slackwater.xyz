@@ -97,7 +97,7 @@ Look at any visible change before reporting it complete.
 - Keep dependencies, abstractions, and build steps to the minimum.
 - Every rendered curve comes from `src/lib/predict.ts` and bundled constituents. The landing page only shows the app's screenshots. Changes to `predict.ts` require a test.
 - NOAA subordinate current stations reduce an exact reference station and bin through their published time offsets and speed ratios. A row with its own constituents remains harmonic regardless of NOAA's type label.
-- Never claim a feature the app does not ship. The app's App Store URL lives in `src/lib/links.ts`, and the eight pages under `src/content/compare` repeat it in prose.
+- Never claim a feature the app does not ship. The app's App Store URL lives in `src/lib/links.ts`. A link a reader follows goes through `appStoreLink(placement)` (Apple's provider token and a `slackwater-xyz-<placement>` campaign token); the Markdown pages under `src/content` repeat those URLs by hand, and `src/lib/app-store-links.test.ts` fails when one has the wrong placement or none. Review-sheet links carry no tokens.
 - `src/content/privacy.md` names what the site collects. Any analytics, embed, font CDN, or third-party script updates that policy in the same commit.
 - Components use colour tokens from `src/styles.css`. Green means slack, and colour expresses state rather than kind. Keep the Slackwater wordmark on one line with `whitespace-nowrap`.
 - The Worker custom domain owns apex and `www` DNS. Do not add those records by hand.
