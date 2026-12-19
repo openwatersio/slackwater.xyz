@@ -4,7 +4,7 @@ Slackwater is a free, open-source tide and tidal currents app from [Open Waters]
 
 [Download on the App Store](https://apps.apple.com/app/slackwater-tides-current/id6813654837?pt=128699520&ct=slackwater-xyz-home).
 
-Available in 16 languages, including Irish (Gaeilge) and Scottish Gaelic (Gàidhlig).
+Available in 19 languages, including Simplified Chinese (简体中文), Traditional Chinese (繁體中文) and Indonesian (Bahasa Indonesia).
 
 An Android version is in development. Join the [Slackwater Android testers group](https://groups.google.com/g/slackwater-android-testers) with the Google account you use on your phone to get test builds through Google Play as they become available.
 

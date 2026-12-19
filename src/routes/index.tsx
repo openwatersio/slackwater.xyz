@@ -27,6 +27,9 @@ const LANGUAGES = [
   ['fi', '🇫🇮', 'Suomi'],
   ['ga', '🇮🇪', 'Gaeilge'],
   ['gd', '🏴󠁧󠁢󠁳󠁣󠁴󠁿', 'Gàidhlig'],
+  ['zh-Hans', '🇨🇳', '简体中文'],
+  ['zh-Hant', '🇹🇼', '繁體中文'],
+  ['id', '🇮🇩', 'Bahasa Indonesia'],
 ] as const
 
 export const Route = createFileRoute('/')({
