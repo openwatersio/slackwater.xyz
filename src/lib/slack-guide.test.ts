@@ -91,6 +91,6 @@ describe('the slack water guide', () => {
     expect(html).toContain(`href="${openWatersPath(pass.path)}"`)
     expect(html).toContain(`href="${openWatersPath(gauge.path)}"`)
     expect(html).toContain(`href="${openWatersPath(goldenGate.path)}"`)
-    expect(html).toContain('href="https://apps.apple.com/app/slackwater-tides-current/id6813654837?pt=128699520&amp;ct=slackwater-xyz-guides"')
+    expect(html).toContain('href="https://apps.apple.com/app/slackwater-tides-currents/id6813654837?pt=128699520&amp;ct=slackwater-xyz-guides"')
   })
 })

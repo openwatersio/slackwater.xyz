@@ -2,7 +2,7 @@
 
 Slackwater is a free, open-source tide and tidal currents app from [Open Waters](https://openwaters.io/), published by Open Water Software LLC. It runs on iPhone and iPad with iOS or iPadOS 26 or later, and on Apple Watch with watchOS 26 or later.
 
-[Download on the App Store](https://apps.apple.com/app/slackwater-tides-current/id6813654837?pt=128699520&ct=slackwater-xyz-home).
+[Download on the App Store](https://apps.apple.com/app/slackwater-tides-currents/id6813654837?pt=128699520&ct=slackwater-xyz-home).
 
 Available in 19 languages, including Simplified Chinese (简体中文), Traditional Chinese (繁體中文) and Indonesian (Bahasa Indonesia).
 
