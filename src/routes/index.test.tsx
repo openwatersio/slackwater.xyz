@@ -12,14 +12,20 @@ describe('landing page', () => {
   const Home = Route.options.component!
   const html = renderToStaticMarkup(<Home />)
 
-  it('includes Gaelic languages in the available count and Markdown twin', () => {
-    expect(html).toContain('Available in 16 languages')
-    for (const [locale, name] of [['ga', 'Gaeilge'], ['gd', 'Gàidhlig']]) {
+  it('includes the 1.18.0 languages in the available count and Markdown twin', () => {
+    expect(html).toContain('Available in 19 languages')
+    for (const [locale, name] of [
+      ['ga', 'Gaeilge'],
+      ['gd', 'Gàidhlig'],
+      ['zh-Hans', '简体中文'],
+      ['zh-Hant', '繁體中文'],
+      ['id', 'Bahasa Indonesia'],
+    ]) {
       expect(html).toContain(`<span lang="${locale}">${name}</span>`)
     }
     expect(html).not.toContain('Coming soon')
     expect(readFileSync('src/content/home.md', 'utf8')).toContain(
-      'Available in 16 languages, including Irish (Gaeilge) and Scottish Gaelic (Gàidhlig).',
+      'Available in 19 languages, including Simplified Chinese (简体中文), Traditional Chinese (繁體中文) and Indonesian (Bahasa Indonesia).',
     )
   })
 
