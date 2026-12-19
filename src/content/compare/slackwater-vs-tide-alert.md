@@ -30,7 +30,7 @@ Slackwater features checked October 9, 2026; Tide Alert's details checked agains
 | Data | NOAA; sources outside the US not named | NOAA and CHS, named per station with datum |
 | Widgets | Home screen, lock screen and StandBy | Home screen free; lock screen Premium |
 | Ads | No | No |
-| Rating | 4.8 (45K) | [See App Store](https://apps.apple.com/app/slackwater-tides-current/id6813654837?pt=128699520&ct=slackwater-xyz-compare) |
+| Rating | 4.8 (45K) | [See App Store](https://apps.apple.com/app/slackwater-tides-currents/id6813654837?pt=128699520&ct=slackwater-xyz-compare) |
 
 ## Side by side
 
@@ -76,7 +76,7 @@ Nothing imports. Star your stations in Slackwater by search.
 Predictions are not observations. Weather, river flow and local conditions change the
 water. Neither app is for navigation.
 
-**[Download Slackwater on the App Store](https://apps.apple.com/app/slackwater-tides-current/id6813654837?pt=128699520&ct=slackwater-xyz-compare)** · Free, no account. Requires iOS 26 or later.
+**[Download Slackwater on the App Store](https://apps.apple.com/app/slackwater-tides-currents/id6813654837?pt=128699520&ct=slackwater-xyz-compare)** · Free, no account. Requires iOS 26 or later.
 
 See also: [the best tide and current apps for iPhone](/compare/best-tide-and-current-apps-iphone/)
 · [Tides Near Me alternative](/alternatives/tides-near-me/)

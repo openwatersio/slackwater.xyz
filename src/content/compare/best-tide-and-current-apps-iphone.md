@@ -34,7 +34,7 @@ Slackwater features checked October 9, 2026. Competitor dates are listed below.
 
 | App | Currents | Offline | Canada | Price | Rating |
 |---|---|---|---|---|---|
-| **Slackwater** | Slack, max, set, curve | Bundled predictions offline; Canadian setup, some passes online-only | Yes (CHS) | Free core; optional Premium | [See App Store](https://apps.apple.com/app/slackwater-tides-current/id6813654837?pt=128699520&ct=slackwater-xyz-compare) |
+| **Slackwater** | Slack, max, set, curve | Bundled predictions offline; Canadian setup, some passes online-only | Yes (CHS) | Free core; optional Premium | [See App Store](https://apps.apple.com/app/slackwater-tides-currents/id6813654837?pt=128699520&ct=slackwater-xyz-compare) |
 | AyeTides | Station predictions | Yes | Sparse | $7.99 once | 4.8 (4.9K) |
 | Tide Alert | Estimated slack on tide chart | Favourites | Yes | Free trial, then $19.99/yr | 4.8 (45K) |
 | Tide Guide | Current conditions | Check feature availability | Yes; availability varies | Free download; Pro subscription or lifetime | See listing |
@@ -174,4 +174,4 @@ Each app above has its own page with the full table:
 Predictions are not observations. Weather, river flow and local conditions change the
 water. None of these apps, including ours, is for navigation.
 
-**[Download Slackwater on the App Store](https://apps.apple.com/app/slackwater-tides-current/id6813654837?pt=128699520&ct=slackwater-xyz-compare)** · Free, no account. Requires iOS 26 or later.
+**[Download Slackwater on the App Store](https://apps.apple.com/app/slackwater-tides-currents/id6813654837?pt=128699520&ct=slackwater-xyz-compare)** · Free, no account. Requires iOS 26 or later.

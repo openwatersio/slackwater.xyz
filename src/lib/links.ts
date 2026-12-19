@@ -11,7 +11,7 @@ export const REQUIREMENT = `Requires iOS ${MINIMUM_IOS} or later.`
 export const ANDROID_TESTERS = 'https://groups.google.com/g/slackwater-android-testers'
 
 /** The listing's own address, for structured data. A link a reader follows uses `appStoreLink`. */
-export const APP_STORE = `https://apps.apple.com/app/slackwater-tides-current/id${APP_STORE_ID}`
+export const APP_STORE = `https://apps.apple.com/app/slackwater-tides-currents/id${APP_STORE_ID}`
 
 export const APP_STORE_PLACEMENTS = ['home', 'guides', 'compare', 'support', 'agents'] as const
 export type AppStorePlacement = (typeof APP_STORE_PLACEMENTS)[number]
