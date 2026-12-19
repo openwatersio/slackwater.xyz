@@ -24,6 +24,10 @@ Check high and low tides, current speed and direction, and slack-water times for
 
 Tide stations are available around the world; current stations cover the US and Canada. Coverage varies by place. [Browse the station directory](https://openwaters.io/tides/en/) to check your destination. Station pages are at `https://openwaters.io/tides/en/{country}/{subdivision}/{station}/` (currents under `/currents/en/`), and [the station index](https://openwaters.io/tides/_app/stations.json) lists them by position. Website coverage is not identical to the app's coverage.
 
+## Golden hour and blue hour
+
+Tap the Sun card on any station for the day's light: when golden hour begins and ends, sunrise and sunset, the blue hour on either side of them, and each stage of twilight. Tap a time and the timeline moves there, with the tide or current at that minute. With Premium, an alert can be limited to daylight, the golden hour or the blue hour, so it only fires when the low, high or slack falls inside it.
+
 ## Widgets and Apple Watch
 
 Free home screen widgets show the next high, low or slack and today's curve, for your location or a station you choose. To add one, long-press your home screen, tap +, and search for Slackwater. The free Apple Watch app works without your phone; turn the Digital Crown to move through the day. Premium adds lock-screen widgets and Watch complications.
