@@ -2,7 +2,7 @@ import { createFileRoute } from '@tanstack/react-router'
 import { SceneCurve, SlackFigure, TidesFigure } from '#/components/LearnFigures'
 import { Shot } from '#/components/Shot'
 import { UpcomingEvents } from '#/components/UpcomingEvents'
-import { ANDROID_SOURCE, APP_STORE, GOOGLE_PLAY, MINIMUM_ANDROID, MINIMUM_IOS } from '#/lib/links'
+import { ANDROID_SOURCE, APP_STORE, appStoreLink, GOOGLE_PLAY, MINIMUM_ANDROID, MINIMUM_IOS } from '#/lib/links'
 import { SITE_DESCRIPTION } from '#/routes/__root'
 import { ORGANIZATION_DESCRIPTION } from '#/lib/json-ld'
 import { OPEN_WATERS, STATION_DIRECTORY, openWatersPath } from '#/lib/moved-to-openwaters'
@@ -27,6 +27,9 @@ const LANGUAGES = [
   ['fi', '🇫🇮', 'Suomi'],
   ['ga', '🇮🇪', 'Gaeilge'],
   ['gd', '🏴󠁧󠁢󠁳󠁣󠁴󠁿', 'Gàidhlig'],
+  ['zh-Hans', '🇨🇳', '简体中文'],
+  ['zh-Hant', '🇹🇼', '繁體中文'],
+  ['id', '🇮🇩', 'Bahasa Indonesia'],
 ] as const
 
 export const Route = createFileRoute('/')({
@@ -120,7 +123,7 @@ function Cta() {
   return (
     <div className="flex flex-wrap items-center gap-2">
       <a
-        href={APP_STORE}
+        href={appStoreLink('home')}
         className="inline-block rounded-full bg-sw-leaf px-6 py-3 font-medium text-sw-navy-deep transition hover:bg-sw-leaf/90"
       >
         Download on the App Store
@@ -670,6 +673,40 @@ function Home() {
         </p>
       </Feature>
 
+      <section className="mt-24">
+        <div className="max-w-xl">
+          <Heading>Golden hour and blue hour.</Heading>
+          <Prose>
+            <p>
+              Tap the Sun card on any station for the day&rsquo;s light: when golden hour
+              begins and ends, sunrise and sunset, the blue hour on either side of them, and
+              each stage of twilight. Tap a time and the timeline moves there, with the tide
+              or current at that minute.
+            </p>
+            <p>
+              With{' '}
+              <a href="/pricing/" className="underline underline-offset-4 hover:text-sw-foam">
+                Premium
+              </a>
+              , an alert can wait for the light as well. Limit it to daylight, the golden hour
+              or the blue hour, and it only fires when the low, high or slack falls inside it.
+            </p>
+          </Prose>
+        </div>
+        <div className="mx-auto mt-10 grid max-w-2xl grid-cols-2 gap-4 sm:gap-8">
+          <Shot
+            src="/shots/sun/sun-hours.webp"
+            alt="Friday Harbor's Sun activity sheet for September 26: blue hour from 6:21 to 6:45am, sunrise at 7:04am, golden hour ending at 7:46am, golden hour beginning at 6:19pm, sunset at 7:01pm, blue hour from 7:20 to 7:44pm, and 11 hours 56 minutes of daylight."
+            caption="Friday Harbor on September 26. Golden hour begins at 6:19pm; the blue hour follows sunset."
+          />
+          <Shot
+            src="/shots/sun/alert-golden-hour.webp"
+            alt="A new Premium alert for Friday Harbor's low tide, reminding 30 minutes before, with Sun set to Golden hour."
+            caption="Premium: a low-tide alert that only fires in the golden hour."
+          />
+        </div>
+      </section>
+
 
       <section className="mt-24 border-t border-white/10 pt-10 sm:mt-28">
         <Heading>Free, open source, no account, no ads.</Heading>
@@ -715,7 +752,7 @@ function Home() {
             <p>
               Slackwater runs on iPhone and iPad with iOS or iPadOS {MINIMUM_IOS} or later,
               and Apple Watch with watchOS 26 or later.{' '}
-              <a href={APP_STORE}>Download on the App Store</a>. On Android {MINIMUM_ANDROID} or later,{' '}
+              <a href={appStoreLink('home')}>Download on the App Store</a>. On Android {MINIMUM_ANDROID} or later,{' '}
               <a href={GOOGLE_PLAY}>get it on Google Play</a>.
             </p>
           </div>

@@ -6,40 +6,8 @@
  * water clock — a gate transit happens on local time.
  */
 
-/**
- * The site speaks feet; every provider we read publishes metres.
- *
- * Lives here rather than in `catalogue.ts` because there are two boundaries
- * now, not one. The bundled corpus converts at build time; `iwls.ts` converts
- * DFO's tide heights in the reader's browser, and it may not import the
- * catalogue — `bundle-size.test.ts` fences that off. One constant, so the two
- * paths cannot come to disagree about how long a metre is.
- */
+/** The site speaks feet; every provider we read publishes metres. */
 export const FEET_PER_METRE = 3.28084
-
-/** "20:40" */
-export function hhmm(d: Date, timeZone: string): string {
-  return d.toLocaleTimeString('en-CA', { timeZone, hour: '2-digit', minute: '2-digit', hour12: false })
-}
-
-/**
- * "Sun 30 Aug 2026".
- *
- * The year is not decoration: a shared instant can be any date, and a page
- * showing bare `hh:mm` leaves the receiver unable to tell which day — or
- * which year — the water they are looking at belongs to.
- */
-export function dayLabel(d: Date, timeZone: string): string {
-  const parts = new Intl.DateTimeFormat('en-US', {
-    timeZone,
-    weekday: 'short',
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  }).formatToParts(d)
-  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? ''
-  return `${get('weekday')} ${get('day')} ${get('month')} ${get('year')}`
-}
 
 /**
  * A height, one decimal, in whatever unit the caller labels it with — and
@@ -65,8 +33,8 @@ export function height(n: number): string {
 
 /**
  * "7:42am" — the app's `chartTime`, which pins `en_US_POSIX` so it is always
- * twelve-hour. Deliberately not `hhmm`: this is the reading the app's lead card
- * shows, and it reads the way the app reads it.
+ * twelve-hour: this is the reading the app's lead card shows, and it reads the
+ * way the app reads it.
  */
 export function chartTime(d: Date, timeZone: string): string {
   return d
@@ -74,17 +42,6 @@ export function chartTime(d: Date, timeZone: string): string {
     // Newer ICU separates the meridiem with U+202F, which `\s` matches and a literal space does not.
     .replace(/\s/g, '')
     .toLowerCase()
-}
-
-const POINTS_16 = [
-  'N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE',
-  'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW',
-] as const
-
-/** The sixteen-point name for a bearing — `compass16` in the app. */
-export function compass16(deg: number): string {
-  const d = ((deg % 360) + 360) % 360
-  return POINTS_16[Math.round(d / 22.5) % 16]
 }
 
 /**

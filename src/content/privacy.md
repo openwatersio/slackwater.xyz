@@ -1,6 +1,6 @@
 # Privacy policy
 
-Effective December 14, 2026
+Effective December 17, 2026
 
 This policy covers the Slackwater apps for iOS and Android and slackwater.xyz. Slackwater is operated by Open Water Software, LLC, doing business as Open Waters (“Open Waters,” “we,” or “us”).
 
@@ -9,9 +9,8 @@ This policy covers the Slackwater apps for iOS and Android and slackwater.xyz. S
 - Slackwater has no user accounts or advertising.
 - Your precise location stays on your device.
 - The Slackwater app does not send us crash reports or usage data. The website counts visits without cookies.
-- Opening a Canadian station page makes your own browser ask the Canadian Hydrographic Service for that station's predictions and, at a tide port with a gauge, its recent water levels. The page offers a Cancel button, and the requests never pass through us.
-- Opening the page of a tide station that has a gauge our own water levels service carries makes your browser ask that service for the station's recent water levels.
 - We do not sell personal information or track you across apps or websites.
+- Tide and current station pages are on openwaters.io, under the Open Waters privacy policy.
 - Our hosting provider keeps short-lived technical request logs for security and reliability.
 
 ## Location
@@ -52,30 +51,13 @@ slackwater.xyz counts visits using Plausible Analytics, a privacy-focused analyt
 - **Retention**: the aggregate counts are kept indefinitely. No personal information is retained.
 - **Choices**: the analytics script is served from slackwater.xyz itself rather than a third-party domain, so blocking `slackwater.xyz/js/script.js` in your browser or content blocker stops it. Because it sets no cookies or similar storage and retains no personal information, we do not present a consent banner.
 
-When the map of nearby stations at the foot of a station page scrolls into view, your browser requests map tiles directly from `openstreetmap.org`, which receives the information normally sent with an internet request, such as an IP address, and nothing about you from us.
+The links on slackwater.xyz that open Slackwater's App Store page carry two fixed tags: one identifies Open Waters as the publisher, and the other names the kind of page you followed from, such as the home page, a guide, a comparison, or the support and pricing pages. Apple's App Store Connect reports them to us as counts of views, downloads, and purchases for each tag. The tags are the same for everyone and say nothing about you. Apple reads them whether or not you block our analytics script, and Apple's own privacy policy covers what it does with your visit. When the analytics script is running, the outbound link it records is the address you clicked, tags included. Links that open the App Store's review sheet carry no tags.
 
-### Canadian predictions on station pages
-
-The page we serve for a Canadian tidal current gate carries no predictions at all. The page we serve for a Canadian tide port carries only predictions computed from harmonic constituents, none from the Canadian Hydrographic Service. When you open either, your browser requests the Canadian Hydrographic Service's predictions directly from `api-iwls.dfo-mpo.gc.ca` and draws the chart from what comes back. On a tide port page they replace the computed chart and the tide table's rows for the hours of the station's day that come back, and the computed chart either side is eased onto them over twelve hours, except at an end with no computed height to meet. A computed high or low within 75 minutes of either end of those hours stays when the Canadian Hydrographic Service lists none beside it. Where the two differ by more than three and a half feet at either end of the day, or the computed tide beside the day runs too fast to be eased onto them without showing faster water than either predicts, the page keeps its computed chart and tide table for that day and shows none of the Canadian Hydrographic Service's predictions; the request is made all the same.
-
-- **The request starts when the page loads**, without waiting for you to ask. While it is in flight the page shows a Cancel button that stops it, and stopping it sends nothing further: once you press Cancel, the page asks the Canadian Hydrographic Service for nothing else during that visit, water levels included, unless you ask it to load the predictions again.
-- **Water levels at a tide port with a gauge.** Once the predictions are on the chart, your browser also requests the gauge's recent measured water levels from the same service: the last twelve hours, then back to two days, and the newest hour again about every ten minutes while the page stays open and visible, or the hours since it last asked when the page has been hidden for longer. A request that fails is asked again a minute later, up to three times, and after that only at the ten-minute pace. These requests show no Cancel button of their own; leaving the page ends them. On a tide port page with a computed chart they are made only when the Canadian Hydrographic Service's day has replaced the computed chart at the present time.
-- **The request does not pass through us.** It goes from your browser to the Canadian Hydrographic Service. Open Waters does not proxy it, does not receive the predictions, and does not store them.
-- **What DFO receives**: the information normally sent with an internet request, such as an IP address and technical request details, together with the station and the time period asked for, for predictions and for water levels alike. On a gate page or a tide port page with no computed chart, the browser requests the period around the moment the page opens, then additional periods in the background and when you move toward the chart's edge. On a tide port page with a computed chart, it requests the current day at the station. The Canadian Hydrographic Service handles that under its own terms and privacy policy.
-- **If you would rather it never happened**, blocking `api-iwls.dfo-mpo.gc.ca` in your browser or content blocker stops it. The page still names the station and still works; a gate page simply draws no chart, and a tide port page keeps its computed one.
+Tide and current station pages are published on openwaters.io. A link to one on slackwater.xyz, including a link shared from the app, redirects there, and the [Open Waters privacy policy](https://openwaters.io/privacy) covers what those pages request and collect.
 
 Cloudflare hosts the site and processes technical request information such as IP address, request URL, browser information, timestamps, and errors to deliver, secure, and diagnose the site. Worker logs are retained for no more than seven days. We do not use them to build profiles or track people across services.
 
 Links to the App Store and other websites take you to services governed by their own privacy policies.
-
-### Water levels on station pages with a gauge
-
-The page we serve for a tide station carries predictions only. When you open the page of a station that has a tide gauge Open Waters' own water levels service carries, your browser asks that service at `api.openwaters.io` for the gauge's recent measured water levels, and the chart draws them behind the present time as live readings. Which stations those are changes as the service adds and checks gauges. A station the site knows no such gauge for is not asked about, and its page makes no request to the service.
-
-- **When it asks.** When the page loads, for the last twelve hours, then back to two days, and the newest hour again about every ten minutes while the page stays open and visible. Readings can reach the service late, so each of those later requests also covers the hour before the last one, and the hours since it when the page has been hidden for longer. A request that fails is asked again a minute later, up to three times, and after that only at the ten-minute pace. A gauge the service reports as offline, or no longer carries, is asked about once per visit.
-- **Who receives it.** Open Waters, not a third party. The service receives the information normally sent with an internet request, such as an IP address and technical request details, together with the station and the time period asked for, and runs on Cloudflare. The [Open Waters privacy policy](https://openwaters.io/privacy) covers its APIs.
-- **No Cancel button.** These requests show no control of their own; leaving the page ends them.
-- **If you would rather it never happened**, blocking `api.openwaters.io` in your browser or content blocker stops it. The page keeps its predictions and simply draws no live readings.
 
 ## Sharing and service providers
 

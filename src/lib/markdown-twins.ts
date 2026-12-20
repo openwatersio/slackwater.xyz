@@ -1,9 +1,8 @@
 import opencpn from '../content/opencpn.md?raw'
 import { chartTime } from './format'
 import type { ComparePage } from './compare'
-import type { HubKind } from './catalogue-server'
-import { APP_STORE, TCD } from './links'
-import { STATION_INDEX, openWatersPath } from './moved-to-openwaters'
+import { appStoreLink, TCD } from './links'
+import { openWatersPath } from './moved-to-openwaters'
 import { GUIDE_DAYS, longDay, span, type SlackGuide } from './slack-guide'
 
 /**
@@ -58,29 +57,6 @@ ${opencpn.trim()}
 `
 }
 
-export function stationsMarkdown({ tide, current }: { tide: HubKind; current: HubKind }): string {
-  const kind = (heading: string, blurb: string, hub: HubKind, more: string) =>
-    [
-      `## [${heading}](${hub.href})`,
-      '',
-      blurb,
-      '',
-      ...hub.top.map((p) => `- [${p.name}](${p.href}): ${p.count.toLocaleString()} stations`),
-      '',
-      `[${more}](${hub.href})`,
-    ].join('\n')
-  return `# Stations
-
-Every station Slackwater predicts, worldwide for tides and across the US and Canada for currents. Each country page lists its states, provinces and stations. Station pages are HTML; follow these links, or find the pages nearest a position in [the station index](${STATION_INDEX}), rather than guessing a station's URL.
-
-${kind('Tide stations', `${tide.count.toLocaleString()} worldwide.`, tide, 'All countries')}
-
-${kind('Current stations', `${current.count.toLocaleString()} across the US and Canada.`, current, 'All current stations')}
-
-[What is slack water?](/learn/slack-water/) · [How the Moon makes two high tides](/learn/tides/)
-`
-}
-
 export function slackWaterMarkdown(title: string, guide: SlackGuide): string {
   const { comparison: c, durations, slackKnots } = guide
   const tz = c.timezone
@@ -132,7 +108,7 @@ Plan around the window, not the minute. Predictions are not observations: wind, 
 
 ## Where to find slack water
 
-Look up the current station for the water you are crossing, not the nearest tide port. The [Slackwater app](${APP_STORE}) predicts slack for current stations across the US and Canada.
+Look up the current station for the water you are crossing, not the nearest tide port. The [Slackwater app](${appStoreLink('guides')}) predicts slack for current stations across the US and Canada.
 
 ---
 

@@ -36,7 +36,7 @@ Both options include the **same Premium features** and **future Premium improvem
 
 The yearly subscription renews automatically until you cancel. Manage or cancel it in your Apple account's subscription settings. The lifetime purchase is a single payment, with no renewal.
 
-[Get Slackwater on the App Store](https://apps.apple.com/app/slackwater-tides-current/id6813654837)
+[Get Slackwater on the App Store](https://apps.apple.com/app/slackwater-tides-currents/id6813654837?pt=128699520&ct=slackwater-xyz-support)
 
 Already have the app? Open Settings and choose **Support Slackwater** to get Premium. If you already own it, use Restore purchase with the Apple account that bought it.
 
@@ -57,7 +57,7 @@ Most people who use Slackwater won't buy Premium, and there are other ways to he
 
 ## Purchase details
 
-This page describes Premium for Apple devices. Prices above are in US dollars for the US App Store, verified against [Slackwater's listing](https://apps.apple.com/us/app/slackwater-tides-current/id6813654837) on October 15, 2026. Apple shows your local currency and the price for your storefront before you confirm a purchase.
+This page describes Premium for Apple devices. Prices above are in US dollars for the US App Store, verified against [Slackwater's listing](https://apps.apple.com/us/app/slackwater-tides-currents/id6813654837?pt=128699520&ct=slackwater-xyz-support) on October 15, 2026. Apple shows your local currency and the price for your storefront before you confirm a purchase.
 
 The Apple app requires iOS or iPadOS 26 or later, or watchOS 26 or later on Apple Watch. Predictions are not observations. **Not for navigation.**
 

@@ -1,6 +1,6 @@
 import { SlackTideChart } from './SlackTideChart'
 import { chartTime } from '#/lib/format'
-import { APP_STORE } from '#/lib/links'
+import { appStoreLink } from '#/lib/links'
 import { openWatersPath } from '#/lib/moved-to-openwaters'
 import { GUIDE_DAYS, longDay, span, type SlackGuide } from '#/lib/slack-guide'
 
@@ -223,7 +223,7 @@ export function SlackWaterGuide({ guide }: { guide: SlackGuide }) {
             <p>
               Look up the current station for the water you are crossing, not the nearest tide
               port. The{' '}
-              <a href={APP_STORE} className={LINK}>
+              <a href={appStoreLink('guides')} className={LINK}>
                 Slackwater app
               </a>{' '}
               predicts slack for current stations across the US and Canada.

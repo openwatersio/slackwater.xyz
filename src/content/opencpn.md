@@ -70,4 +70,4 @@ The predictions are astronomical: they don't include weather, river flow or stor
 
 ### Is this the same data as the Slackwater app?
 
-Yes. The same station database drives [the iPhone app](/) and the station pages on this site. The app also covers Canadian stations from the Canadian Hydrographic Service, which can't be included in this file.
+Yes. The same station database drives [the iPhone app](/) and the station pages on openwaters.io. The app also covers Canadian stations from the Canadian Hydrographic Service, which can't be included in this file.

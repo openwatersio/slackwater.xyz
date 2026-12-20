@@ -2,9 +2,9 @@
 
 Slackwater is a free, open-source tide and tidal currents app from [Open Waters](https://openwaters.io/), published by Open Water Software LLC. It runs on iPhone and iPad with iOS or iPadOS 26 or later, Apple Watch with watchOS 26 or later, and Android™ 8.0 or later.
 
-[Download on the App Store](https://apps.apple.com/app/slackwater-tides-current/id6813654837) or [get it on Google Play](https://play.google.com/store/apps/details?id=io.openwaters.slackwater.android).
+[Download on the App Store](https://apps.apple.com/app/slackwater-tides-currents/id6813654837?pt=128699520&ct=slackwater-xyz-home) or [get it on Google Play](https://play.google.com/store/apps/details?id=io.openwaters.slackwater.android).
 
-Available in 16 languages, including Irish (Gaeilge) and Scottish Gaelic (Gàidhlig).
+Available in 19 languages, including Simplified Chinese (简体中文), Traditional Chinese (繁體中文) and Indonesian (Bahasa Indonesia).
 
 ## Water events
 
@@ -22,6 +22,10 @@ Check high and low tides, current speed and direction, and slack-water times for
 
 Tide stations are available around the world; current stations cover the US and Canada. Coverage varies by place. [Browse the station directory](https://openwaters.io/tides/en/) to check your destination. Station pages are at `https://openwaters.io/tides/en/{country}/{subdivision}/{station}/` (currents under `/currents/en/`), and [the station index](https://openwaters.io/tides/_app/stations.json) lists them by position. Website coverage is not identical to the app's coverage.
 
+## Golden hour and blue hour
+
+Tap the Sun card on any station for the day's light: when golden hour begins and ends, sunrise and sunset, the blue hour on either side of them, and each stage of twilight. Tap a time and the timeline moves there, with the tide or current at that minute. With Premium, an alert can be limited to daylight, the golden hour or the blue hour, so it only fires when the low, high or slack falls inside it.
+
 ## Widgets and Apple Watch
 
 Free home screen widgets show the next high, low or slack and today's curve, for your location or a station you choose. On iPhone, long-press your home screen, tap +, and search for Slackwater. The free Apple Watch app works without your phone. Turn the Digital Crown to move through the day. On Apple devices, Premium adds lock-screen widgets and Watch complications.
@@ -34,7 +38,7 @@ Open Slackwater and allow location first. For Canadian places that need a predic
 
 ## Offline use
 
-Bundled stations predict on your phone for any date without a download or an expiring cache. Supported Canadian stations need an initial download to build an offline model. Some Canadian passes require a connection and are labeled in the app. Set up Canadian stations before leaving signal. Canadian station pages on this website fetch predictions directly from the Canadian Hydrographic Service in the browser; raw HTML and Markdown do not contain those predictions.
+Bundled stations predict on your phone for any date without a download or an expiring cache. Supported Canadian stations need an initial download to build an offline model. Some Canadian passes require a connection and are labeled in the app. Set up Canadian stations before leaving signal. Canadian station pages on openwaters.io fetch predictions directly from the Canadian Hydrographic Service in the browser; their raw HTML does not contain those predictions.
 
 ## Free features and Premium
 

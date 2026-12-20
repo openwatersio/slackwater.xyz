@@ -97,7 +97,7 @@ Two minutes.
 Predictions are not observations. Weather, river flow and local conditions change the
 water. Slackwater is not for navigation.
 
-**[Download Slackwater on the App Store](https://apps.apple.com/app/slackwater-tides-current/id6813654837)** · Free, no account. Requires iOS 26 or later.
+**[Download Slackwater on the App Store](https://apps.apple.com/app/slackwater-tides-currents/id6813654837?pt=128699520&ct=slackwater-xyz-compare)** · Free, no account. Requires iOS 26 or later.
 
 Slackwater is also [available for Android™ on Google Play](https://play.google.com/store/apps/details?id=io.openwaters.slackwater.android). The Slackwater screenshots and feature comparison on this page cover iOS.
 

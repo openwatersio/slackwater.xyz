@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { Route } from './pricing'
-import { APP_STORE } from '#/lib/links'
+import { appStoreLink } from '#/lib/links'
 
 describe('Premium pricing page', () => {
   const Pricing = Route.options.component!
@@ -40,7 +40,7 @@ describe('Premium pricing page', () => {
   })
 
   it('keeps purchase instructions, local pricing and the free app clear', () => {
-    expect(html).toContain(`href="${APP_STORE}"`)
+    expect(html).toContain(`href="${appStoreLink('support').replace(/&/g, '&amp;')}"`)
     expect(html).toContain('Support Slackwater')
     expect(html).toContain('local currency')
     expect(html).toContain('The free app stays free')

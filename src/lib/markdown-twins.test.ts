@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { earthMoonMeasurements } from '#/components/TideOrbit'
 import { COMPARE_PAGES } from './compare'
-import { compareMarkdown, opencpnMarkdown, stationsMarkdown } from './markdown-twins'
+import { compareMarkdown, opencpnMarkdown } from './markdown-twins'
 import { TCD } from './links'
 
 const headings = (markdown: string) => [...markdown.matchAll(/^## (.+)$/gm)].map((m) => m[1])
@@ -46,14 +46,4 @@ describe('markdown twins', () => {
     expect(markdown).toContain(`${m.earthSpeedMps.toFixed(1)} m/s`)
   })
 
-  it('lists each kind of station with its countries', () => {
-    const markdown = stationsMarkdown({
-      tide: { href: '/tides/', count: 5893, top: [{ href: '/tides/us/', name: 'United States', count: 3001 }] },
-      current: { href: '/currents/', count: 2557, top: [{ href: '/currents/ca/', name: 'Canada', count: 200 }] },
-    })
-    expect(markdown).toMatch(/^# Stations\n/)
-    expect(markdown).toContain('## [Tide stations](/tides/)')
-    expect(markdown).toContain('- [United States](/tides/us/): 3,001 stations')
-    expect(markdown).toContain('2,557 across the US and Canada.')
-  })
 })

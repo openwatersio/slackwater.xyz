@@ -3,7 +3,7 @@ import { ORGANIZATION_DESCRIPTION } from './json-ld'
 import { KING_TIDE_PATHS } from './king-tide-regions'
 import { EVENTS, eventPath } from './water-events'
 import { OPEN_WATERS, STATION_DIRECTORY, STATION_INDEX } from './moved-to-openwaters'
-import { ANDROID_SOURCE, APP_STORE, APP_STORE_ID, GOOGLE_PLAY, MINIMUM_ANDROID, MINIMUM_IOS, TCD } from './links'
+import { ANDROID_SOURCE, appStoreLink, APP_STORE_ID, GOOGLE_PLAY, MINIMUM_ANDROID, MINIMUM_IOS, TCD } from './links'
 
 const ORIGIN = 'https://slackwater.xyz'
 
@@ -23,7 +23,7 @@ export const MARKDOWN_TWINS: [string, string][] = [
 export const AGENT_VIEW = {
   name: 'Slackwater',
   description:
-    'Free, open-source tide and tidal current predictions for iPhone, iPad, Apple Watch and Android. Tides worldwide and currents across the US and Canada. This website explains the app and publishes a page per station with computed predictions.',
+    'Free, open-source tide and tidal current predictions for iPhone, iPad, Apple Watch and Android. Tides worldwide; currents across the US and Canada. This website explains the app. The page for each station, with computed predictions, is on openwaters.io.',
   url: `${ORIGIN}/`,
   publisher: {
     name: 'Open Waters',
@@ -34,7 +34,7 @@ export const AGENT_VIEW = {
   },
   app: {
     platforms: [`iOS ${MINIMUM_IOS} or later`, `iPadOS ${MINIMUM_IOS} or later`, `watchOS ${MINIMUM_IOS} or later`, `Android ${MINIMUM_ANDROID} or later`],
-    install: APP_STORE,
+    install: appStoreLink('agents'),
     googlePlay: GOOGLE_PLAY,
     appStoreId: APP_STORE_ID,
     price: 'Free. Optional Premium for Apple devices is described at /pricing/.',
@@ -47,9 +47,9 @@ export const AGENT_VIEW = {
     notes: 'No accounts, API keys or tokens. Every endpoint below is a public HTTP GET.',
   },
   capabilities: [
-    'High and low tide times and heights for tide stations worldwide, with a 7-day table on each station page.',
-    'Slack water and maximum flood and ebb times for tidal current stations in the US and Canada.',
-    'Station pages by country and state or province, with nearby stations.',
+    'High and low tide times and heights for tide stations worldwide, with a 7-day table on each station page, on openwaters.io.',
+    'Slack water and maximum flood and ebb times for tidal current stations in the US and Canada, on openwaters.io.',
+    'Station pages by country and state or province, with nearby stations, on openwaters.io.',
     'King tide dates, times and heights for Washington, Oregon, California and Florida, at /king-tides/.',
     'Markdown versions of the product, policy, comparison and learning pages.',
     'A free tide and current station file for OpenCPN.',
@@ -57,7 +57,7 @@ export const AGENT_VIEW = {
   limitations: [
     'Predictions are computed from harmonic constituents and are not observations; weather and river flow change real conditions. Not for navigation.',
     "The king tide pages print NOAA CO-OPS's published predictions, not Slackwater's, and can differ from the station pages by a few tenths of a foot.",
-    'Canadian Hydrographic Service predictions load in the browser from DFO and are absent from raw HTML and Markdown.',
+    'On the openwaters.io station pages, Canadian Hydrographic Service predictions load in the browser from DFO and are absent from raw HTML.',
     `Station pages are HTML only. Find a station through the directory at ${STATION_DIRECTORY} or the index at ${STATION_INDEX} rather than guessing its URL; both are on openwaters.io.`,
     'There is no search, booking or account API.',
   ],
@@ -70,7 +70,6 @@ export const AGENT_VIEW = {
     { method: 'GET', path: `${OPEN_WATERS}/tides/en/{country}/{subdivision}/{station}/`, type: 'text/html', description: "A tide station's chart and 7-day table of highs and lows, for example /tides/en/us/wa/seattle/." },
     { method: 'GET', path: `${OPEN_WATERS}/currents/en/{country}/{subdivision}/{station}/`, type: 'text/html', description: "A current station's slack and maximum flood and ebb times, for example /currents/en/us/wa/deception-pass-narrows/." },
     { method: 'GET', path: `${OPEN_WATERS}/{tides|currents}/en/{country}/{subdivision}/{station}/{instant}/`, type: 'text/html', description: 'The station at one moment, where {instant} is local ISO 8601 to the minute with an offset, for example 2026-10-15T14:00-07:00.' },
-    { method: 'GET', path: '/og/{tides|currents}/{station}.png', type: 'image/png', description: "A station's share card image." },
     { method: 'GET', path: '/{page}.md', type: 'text/markdown', description: 'The Markdown twin of a page, listed under markdown.' },
     { method: 'GET', path: TCD.url, type: 'application/octet-stream', description: 'The station database as an XTide/OpenCPN TCD file. Install steps at /opencpn/.' },
   ],

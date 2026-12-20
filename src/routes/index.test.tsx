@@ -12,14 +12,20 @@ describe('landing page', () => {
   const Home = Route.options.component!
   const html = renderToStaticMarkup(<Home />)
 
-  it('includes Gaelic languages in the available count and Markdown twin', () => {
-    expect(html).toContain('Available in 16 languages')
-    for (const [locale, name] of [['ga', 'Gaeilge'], ['gd', 'Gàidhlig']]) {
+  it('includes the 1.18.0 languages in the available count and Markdown twin', () => {
+    expect(html).toContain('Available in 19 languages')
+    for (const [locale, name] of [
+      ['ga', 'Gaeilge'],
+      ['gd', 'Gàidhlig'],
+      ['zh-Hans', '简体中文'],
+      ['zh-Hant', '繁體中文'],
+      ['id', 'Bahasa Indonesia'],
+    ]) {
       expect(html).toContain(`<span lang="${locale}">${name}</span>`)
     }
     expect(html).not.toContain('Coming soon')
     expect(readFileSync('src/content/home.md', 'utf8')).toContain(
-      'Available in 16 languages, including Irish (Gaeilge) and Scottish Gaelic (Gàidhlig).',
+      'Available in 19 languages, including Simplified Chinese (简体中文), Traditional Chinese (繁體中文) and Indonesian (Bahasa Indonesia).',
     )
   })
 
@@ -43,8 +49,11 @@ describe('landing page', () => {
   })
 
   it('offers the App Store and Google Play listings', () => {
-    expect(APP_STORE).toBe('https://apps.apple.com/app/slackwater-tides-current/id6813654837')
-    expect(html).toContain(`href="${APP_STORE}"`)
+    expect(APP_STORE).toBe('https://apps.apple.com/app/slackwater-tides-currents/id6813654837')
+    expect(html).toContain(
+      'href="https://apps.apple.com/app/slackwater-tides-currents/id6813654837?pt=128699520&amp;ct=slackwater-xyz-home"',
+    )
+    expect(html).not.toContain(`href="${APP_STORE}"`)
     expect(html).toContain('Download on the App Store')
     const play = 'https://play.google.com/store/apps/details?id=io.openwaters.slackwater.android'
     expect(html).toContain(`href="${play}"`)

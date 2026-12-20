@@ -2,7 +2,7 @@
 
 The best low tides for tide pooling are rare and short, and many of them fall in the dark. Slackwater is a free tide app for iPhone, iPad, Apple Watch and Android™ that shows you which lows are worth getting up for, and whether the sun will be up when the water is out.
 
-[Download on the App Store](https://apps.apple.com/app/slackwater-tides-current/id6813654837) or [get it on Google Play](https://play.google.com/store/apps/details?id=io.openwaters.slackwater.android).
+[Download on the App Store](https://apps.apple.com/app/slackwater-tides-currents/id6813654837?pt=128699520&ct=slackwater-xyz-guides) or [get it on Google Play](https://play.google.com/store/apps/details?id=io.openwaters.slackwater.android).
 
 ## The fortnight's lowest, marked
 

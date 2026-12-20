@@ -10,28 +10,15 @@ import { nitro } from 'nitro/vite'
 import { loadCatalogue, stationAttribution } from './src/lib/catalogue'
 import { KING_TIDE_PATHS } from './src/lib/king-tide-regions'
 import { EVENTS, eventPath } from './src/lib/water-events'
-import { prerenderPath } from './src/lib/prerender'
-import { kindRoot, placeTree } from './src/lib/places'
 import { buildSitemaps, STATIC_PATHS } from './src/lib/sitemap'
 import { buildRedirects } from './src/lib/redirects'
 import { buildStationIndex } from './src/lib/station-index'
-import type { Kind } from './src/lib/station'
 
 const BUILD_NOW = new Date().toISOString()
 const catalogue = loadCatalogue()
 
-const stationPages = catalogue.map((s) => ({ path: s.path }))
-// Each kind's index and every country and subdivision under it. Parameterised
-// like the station pages, so listed for the same reason — and derived from the
-// same catalogue the routes read, so the list cannot disagree with what the
-// pages link to.
-const PLACE_PATHS = (['tide', 'current'] as Kind[]).flatMap((kind) => [
-  kindRoot(kind),
-  ...placeTree(catalogue.filter((s) => s.kind === kind)).keys(),
-])
-const placePages = PLACE_PATHS.map((path) => ({ path }))
-// Comparison pages are parameterised routes too, so they need listing here for
-// the same reason the stations do. `src/lib/compare.ts` parses the same
+// Comparison pages are parameterised routes, which prerender discovery skips,
+// so they are listed here. `src/lib/compare.ts` parses the same
 // frontmatter with import.meta.glob, which does not exist in this file's Node
 // context; reading the one `url:` line here is the whole duplication.
 const COMPARE_DIR = './src/content/compare'
@@ -63,7 +50,7 @@ const PAGE_SOURCES: Record<string, string[]> = {
   '/kayak/': ['./src/routes/kayak.tsx', './src/content/kayak.md'],
   '/tide-pools/': ['./src/routes/tide-pools.tsx', './src/content/tide-pools.md'],
   '/learn/tides/': ['./src/routes/learn.tides.tsx'],
-  '/learn/slack-water/': ['./src/routes/learn.slack-water.tsx', './src/lib/slack-guide.ts', './src/components/SlackTideChart.tsx'],
+  '/learn/slack-water/': ['./src/routes/learn.slack-water.tsx', './src/lib/slack-guide.ts', './src/lib/markdown-twins.ts', './src/components/SlackWaterGuide.tsx', './src/components/SlackTideChart.tsx'],
   ...Object.fromEntries(
     KING_TIDE_PATHS.map((path) => [
       path,
@@ -118,17 +105,11 @@ writeFileSync('./public/_redirects', buildRedirects([...STATIC_PATHS, ...COMPARE
 // .output/server/wrangler.json still mounts the real assets. See issue #48.
 const PRERENDER_ASSETS = './.wrangler/prerender-assets'
 mkdirSync(PRERENDER_ASSETS, { recursive: true })
-// The crawl renders the station pages that still ship until their routes are
-// trimmed, so its server alone skips the redirect to openwaters.io (src/worker.ts).
-// The variable is passed on the command line, never written to a config a deploy reads.
-const PRERENDER_VAR = 'PRERENDERING:1'
 
 // Deploy target is a Cloudflare Worker; the preset comes from NITRO_PRESET in the
 // build script rather than inline config, so it stays put across nitro betas.
 export default defineConfig({
   resolve: { tsconfigPaths: true },
-  // The React package imports CSS, which native Node cannot load during SSR.
-  ssr: { noExternal: ['@slackwater/react'] },
   // One clock for the whole build, so the server and client bundles agree on it
   // and every prerendered page is dated the day it was built. Freshness comes
   // from the nightly rebuild in .github/workflows/deploy.yml.
@@ -149,29 +130,22 @@ export default defineConfig({
       // inside it. The installed plugin's schema (tanstackStartOptionsObjectSchema
       // in @tanstack/start-plugin-core) validates `prerender` against a schema
       // with no `pages` field, so nesting it there is silently dropped and the
-      // build still reports success while emitting zero station pages.
+      // build still reports success while emitting none of these pages.
       pages: [
-        ...stationPages,
         ...comparePages,
-        ...placePages,
         ...KING_TIDE_PATHS.flatMap((path) => [{ path }, { path: `${path.slice(0, -1)}.md` }]),
         ...EVENTS.flatMap((event) => [{ path: eventPath(event) }, { path: `${eventPath(event).slice(0, -1)}.md` }]),
         // Markdown twins: prerendered so the Worker serves files rather than
-        // recomputing the slack-water guide and station hub on request.
-        ...['/index.md', '/opencpn.md', '/stations.md', '/learn/tides.md', '/learn/slack-water.md'].map((path) => ({ path })),
+        // recomputing the slack-water guide on request.
+        ...['/index.md', '/opencpn.md', '/learn/tides.md', '/learn/slack-water.md'].map((path) => ({ path })),
         ...COMPARE_PATHS.map((path) => ({ path: `${path.slice(0, -1)}.md` })),
       ],
       prerender: {
         enabled: true,
         autoSubfolderIndex: true,
         // Parameterised routes are excluded from discovery, so without `pages`
-        // above the build emits zero station pages and still reports success.
-        // The browse index reaches every station through its country and
-        // subdivision pages and would now let crawlLinks find them, but `pages`
-        // stays: discovery through one chain of pages is a single point of
-        // failure for the whole corpus.
+        // above the build emits none of them and still reports success.
         autoStaticPathsDiscovery: true,
-        filter: ({ path }) => prerenderPath(path),
         crawlLinks: true,
         concurrency: 14,
       },
@@ -188,7 +162,7 @@ export default defineConfig({
         // Wrap the preset so negotiation runs before Nitro's own static-asset shortcut.
         '#cloudflare-handler': fileURLToPath(new URL('./dist/presets/cloudflare/runtime/cloudflare-module.mjs', import.meta.resolve('nitro/package.json'))),
       },
-      commands: { preview: `npx wrangler --cwd ./ dev --assets ${PRERENDER_ASSETS} --var ${PRERENDER_VAR}` },
+      commands: { preview: `npx wrangler --cwd ./ dev --assets ${PRERENDER_ASSETS}` },
       routeRules: {
         '/js/script.js': { proxy: 'https://plausible.io/js/script.outbound-links.js' },
         '/api/event': {

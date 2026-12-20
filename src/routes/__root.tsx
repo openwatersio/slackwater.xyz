@@ -64,8 +64,8 @@ function NotFound() {
         Not published
       </h1>
       <p className="mt-4 max-w-xl text-lg leading-snug text-sw-foam">
-        There is no page here. If you followed a link to a station, that station isn't published
-        yet. Browse the station directory to find the stations this website publishes.
+        There is no page here. If you followed a link to a station, that station isn't published.
+        Browse the station directory on openwaters.io to find the ones that are.
       </p>
       <p className="mt-6">
         <a className="text-sw-leaf underline underline-offset-4" href="/">
