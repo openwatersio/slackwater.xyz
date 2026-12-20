@@ -560,6 +560,34 @@ function Home() {
 
       <section className="mt-24">
         <div className="max-w-xl">
+          <Heading>Unfold it on iPhone Duo.</Heading>
+          <Prose>
+            <p>
+              Unfold iPhone Duo and the station list sits beside the place you are reading.
+              Fold it again and nothing moves: the same minute on the timeline, the same week,
+              the same spot in the schedule.
+            </p>
+          </Prose>
+        </div>
+        {/* The unfolded frame from the App Store's iPhone Duo set, cropped to
+            the screen. */}
+        <figure className="m-0 mt-10">
+          <img
+            src="/shots/duo/unfolded-tides.webp"
+            alt="Slackwater unfolded on iPhone Duo: the station list with Friday Harbor, Point George and Port Townsend on the left, and Seattle's tide on the right at 2:24pm, rising through 6.8 feet toward an 11.1 foot high."
+            loading="lazy"
+            width={1200}
+            height={845}
+            className="w-full rounded-[2rem] shadow-2xl shadow-sw-navy-deep/60 ring-1 ring-white/10"
+          />
+          <figcaption className="mt-4 text-sm leading-relaxed text-sw-steel">
+            Unfolded: the list beside Seattle&rsquo;s tide.
+          </figcaption>
+        </figure>
+      </section>
+
+      <section className="mt-24">
+        <div className="max-w-xl">
           <Heading>Currents and slack at the passes.</Heading>
           <Prose>
             <p>
