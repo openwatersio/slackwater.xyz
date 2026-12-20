@@ -72,9 +72,9 @@ Try searching for a nearby place. A listed station does not always have usable p
 
 ### Which devices does Slackwater support?
 
-Slackwater runs on iPhone and iPad with iOS or iPadOS 26 or later, and Apple Watch with watchOS 26 or later. [Download it on the App Store](https://apps.apple.com/app/slackwater-tides-current/id6813654837).
+Slackwater runs on iPhone and iPad with iOS or iPadOS 26 or later, and Apple Watch with watchOS 26 or later. [Download it on the App Store](https://apps.apple.com/app/slackwater-tides-currents/id6813654837?pt=128699520&ct=slackwater-xyz-support).
 
-The Android test app runs on Android 8.0 or later. See the [Slackwater Android testers group](https://groups.google.com/g/slackwater-android-testers) for test build updates.
+On Android, Slackwater runs on Android 8.0 or later. [Get it on Google Play](https://play.google.com/store/apps/details?id=io.openwaters.slackwater.android).
 
 ### Do I need an account? Where is my data stored?
 
