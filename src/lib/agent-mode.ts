@@ -1,3 +1,4 @@
+import { translatedHomes } from './languages'
 import { COMPARE_PATHS } from './compare'
 import { ORGANIZATION_DESCRIPTION } from './json-ld'
 import { KING_TIDE_PATHS } from './king-tide-regions'
@@ -10,6 +11,7 @@ const ORIGIN = 'https://slackwater.xyz'
 /** Each page with a Markdown twin, as [HTML path, Markdown path]. */
 export const MARKDOWN_TWINS: [string, string][] = [
   ['/', '/index.md'],
+  ...translatedHomes.map(({ path, markdown }): [string, string] => [path, markdown]),
   ...['/about/', '/contact/', '/pricing/', '/support/', '/privacy/', '/accuracy/', '/opencpn/', '/boating/', '/kayak/', '/tide-pools/', '/learn/tides/', '/learn/slack-water/', ...KING_TIDE_PATHS, ...EVENTS.map(eventPath), ...COMPARE_PATHS].map(
     (path): [string, string] => [path, `${path.slice(0, -1)}.md`],
   ),

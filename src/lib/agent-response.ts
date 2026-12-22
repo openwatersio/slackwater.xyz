@@ -79,6 +79,11 @@ export async function agentResponse(request: Request, next: Fetch, asset?: Fetch
   const path = url.pathname
   if (path === '/' && url.searchParams.get('mode') === 'agent') return agentModeResponse(request.method)
   const document = DOCUMENTS[path.endsWith('/') ? path : `${path}/`]
+  // Worker-first requests bypass the static canonical redirects.
+  if (document && path.startsWith('/lang/') && !path.endsWith('/')) {
+    url.pathname += '/'
+    return Response.redirect(url.href, 308)
+  }
   const negotiator = new Negotiator({ headers: { accept: request.headers.get('Accept') ?? '*/*' } })
   const type = negotiator.mediaType(['text/html; charset=utf-8', 'text/markdown; charset=utf-8'])?.split(';')[0]
   let response: Response

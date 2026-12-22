@@ -17,7 +17,7 @@
   // and so must tide, current and /stations/ addresses, which it sends to
   // openwaters.io.
   "assets": {
-    "run_worker_first": ["/", "/about", "/about/", "/contact", "/contact/", "/pricing", "/pricing/", "/support", "/support/", "/privacy", "/privacy/", "/accuracy", "/accuracy/", "/opencpn", "/opencpn/", "/boating", "/boating/", "/kayak", "/kayak/", "/tide-pools", "/tide-pools/", "/stations", "/stations/*", "/tides", "/tides/*", "/currents", "/currents/*", "/king-tides", "/king-tides/*", "/water-events/*", "/learn/*", "/compare/*", "/alternatives/*"]
+    "run_worker_first": ["/", "/lang/*", "/about", "/about/", "/contact", "/contact/", "/pricing", "/pricing/", "/support", "/support/", "/privacy", "/privacy/", "/accuracy", "/accuracy/", "/opencpn", "/opencpn/", "/boating", "/boating/", "/kayak", "/kayak/", "/tide-pools", "/tide-pools/", "/stations", "/stations/*", "/tides", "/tides/*", "/currents", "/currents/*", "/king-tides", "/king-tides/*", "/water-events/*", "/learn/*", "/compare/*", "/alternatives/*"]
   },
   "workers_dev": true,
   "preview_urls": true,

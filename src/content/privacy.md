@@ -1,6 +1,6 @@
 # Privacy policy
 
-Effective December 17, 2026
+Effective December 22, 2026
 
 This policy covers the Slackwater apps for iOS and Android and slackwater.xyz. Slackwater is operated by Open Water Software, LLC, doing business as Open Waters (“Open Waters,” “we,” or “us”).
 
@@ -42,6 +42,8 @@ Most predictions are bundled with Slackwater. Both apps request Canadian tide or
 On Android, Slackwater requests map tiles directly from [OpenFreeMap](https://openfreemap.org/privacy/), which uses Cloudflare to deliver them. These requests include tile addresses and ordinary connection information. Tile addresses identify the areas you view or download. With location permission, they can include the area around your device because Slackwater can save nearby charts for offline use. The app does not send your GPS coordinates in those requests.
 
 ## The website
+
+When you choose a language on the home page, the site saves its language code in your browser’s local storage under `slackwater.language`. The site uses it to open the same language on your next visit. Choose another language to replace it or clear site data for slackwater.xyz to return to your browser’s language preferences. The address of a translated page includes its language code.
 
 slackwater.xyz counts visits using Plausible Analytics, a privacy-focused analytics service operated by Plausible Insights OÜ on servers in the European Union. Plausible acts as our processor and does not use the data for its own purposes.
 

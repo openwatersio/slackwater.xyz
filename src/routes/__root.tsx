@@ -1,7 +1,9 @@
-import { HeadContent, Scripts, createRootRoute } from '@tanstack/react-router'
+import homeLanguage from '#/lib/home-language.js?raw'
+import { HeadContent, Scripts, createRootRoute, useLocation } from '@tanstack/react-router'
 import { APP_STORE_ID } from '#/lib/links'
 import { STATION_DIRECTORY } from '#/lib/moved-to-openwaters'
 import { SiteFooter } from '#/components/SiteFooter'
+import { translatedHomes } from '#/lib/languages'
 import appCss from '../styles.css?url'
 
 // Brand first: other iOS tide apps share the name, and the bare query must
@@ -34,8 +36,7 @@ export const Route = createRootRoute({
       { property: 'og:image:height', content: '630' },
       {
         property: 'og:image:alt',
-        content:
-          'Slackwater showing Friday Harbor at low tide under a full moon, with the tide curve below.',
+        content: 'Slackwater showing Friday Harbor at low tide under a full moon, with the tide curve below.',
       },
       // Twitter falls back to the og: tags for everything but the card type.
       { name: 'twitter:card', content: 'summary_large_image' },
@@ -48,12 +49,16 @@ export const Route = createRootRoute({
       { rel: 'icon', type: 'image/png', sizes: '32x32', href: '/favicon-32.png' },
       { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' },
     ],
-    // Both paths are the first-party proxy rules in vite.config.ts, not plausible.io.
-    scripts: [
-      { src: '/js/script.js', defer: true, 'data-domain': 'slackwater.xyz', 'data-api': '/api/event' },
-    ],
   }),
-  shellComponent: RootDocument,
+  shellComponent: function Document({ children }) {
+    const path = useLocation({ select: (location) => location.pathname })
+    const home = translatedHomes.find((item) => item.path === path || item.path === path + '/')
+    return (
+      <RootDocument home={path === '/'} locale={home?.locale}>
+        {children}
+      </RootDocument>
+    )
+  },
   // Give an unpublished station link a way onward through the directory.
   notFoundComponent: NotFound,
 })
@@ -61,12 +66,10 @@ export const Route = createRootRoute({
 function NotFound() {
   return (
     <main className="mx-auto max-w-3xl px-5 pb-24 pt-10 sm:px-6 sm:pt-20">
-      <h1 className="text-4xl font-semibold tracking-tight text-sw-paper sm:text-5xl">
-        Not published
-      </h1>
+      <h1 className="text-4xl font-semibold tracking-tight text-sw-paper sm:text-5xl">Not published</h1>
       <p className="mt-4 max-w-xl text-lg leading-snug text-sw-foam">
-        There is no page here. If you followed a link to a station, that station isn't published.
-        Browse the station directory on openwaters.io to find the ones that are.
+        There is no page here. If you followed a link to a station, that station isn't published. Browse the
+        station directory on openwaters.io to find the ones that are.
       </p>
       <p className="mt-6">
         <a className="text-sw-leaf underline underline-offset-4" href="/">
@@ -83,15 +86,34 @@ function NotFound() {
   )
 }
 
-export function RootDocument({ children }: { children: React.ReactNode }) {
+export function RootDocument({
+  children,
+  home = false,
+  locale = 'en',
+}: {
+  home?: boolean
+  children: React.ReactNode
+  locale?: string
+}) {
   return (
-    <html lang="en">
+    <html lang={locale}>
       <head>
         <HeadContent />
+        {home ? (
+          <script
+            data-homes={JSON.stringify({
+              en: '/',
+              ...Object.fromEntries(translatedHomes.map(({ locale, path }) => [locale, path])),
+            })}
+            dangerouslySetInnerHTML={{ __html: homeLanguage }}
+          />
+        ) : (
+          <script src="/js/script.js" defer data-domain="slackwater.xyz" data-api="/api/event" />
+        )}
       </head>
       <body className="bg-sw-page text-sw-foam font-sans antialiased">
         {children}
-        <SiteFooter />
+        {locale === 'en' && <SiteFooter />}
         <Scripts />
       </body>
     </html>

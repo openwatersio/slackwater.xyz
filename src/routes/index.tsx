@@ -1,3 +1,6 @@
+import { languageLinks } from '#/lib/language-links'
+import { LanguageMenu, languageChoice } from '#/components/LanguageMenu'
+import { LANGUAGES } from '#/lib/languages'
 import { createFileRoute } from '@tanstack/react-router'
 import { SceneCurve, SlackFigure, TidesFigure } from '#/components/LearnFigures'
 import { Shot } from '#/components/Shot'
@@ -10,31 +13,9 @@ import { OPEN_WATERS, STATION_DIRECTORY, openWatersPath } from '#/lib/moved-to-o
 const CANONICAL = 'https://slackwater.xyz/'
 const SOURCE = 'https://github.com/openwatersio/slackwater-ios'
 const ORGANIZATION = 'https://openwaters.io/#organization'
-const LANGUAGES = [
-  ['en', '🇺🇸🇬🇧', 'English'],
-  ['fr-CA', '🇫🇷🇨🇦', 'Français'],
-  ['es-ES', '🇪🇸', 'Español'],
-  ['ja', '🇯🇵', '日本語'],
-  ['de', '🇩🇪', 'Deutsch'],
-  ['pt-BR', '🇧🇷', 'Português (Brasil)'],
-  ['nl', '🇳🇱', 'Nederlands'],
-  ['nb', '🇳🇴', 'Norsk bokmål'],
-  ['sv', '🇸🇪', 'Svenska'],
-  ['it', '🇮🇹', 'Italiano'],
-  ['ko', '🇰🇷', '한국어'],
-  ['da', '🇩🇰', 'Dansk'],
-  ['pt-PT', '🇵🇹', 'Português (Portugal)'],
-  ['fi', '🇫🇮', 'Suomi'],
-  ['ga', '🇮🇪', 'Gaeilge'],
-  ['gd', '🏴󠁧󠁢󠁳󠁣󠁴󠁿', 'Gàidhlig'],
-  ['zh-Hans', '🇨🇳', '简体中文'],
-  ['zh-Hant', '🇹🇼', '繁體中文'],
-  ['id', '🇮🇩', 'Bahasa Indonesia'],
-] as const
-
 export const Route = createFileRoute('/')({
   head: () => ({
-    links: [{ rel: 'canonical', href: CANONICAL }, { rel: 'alternate', type: 'text/markdown', href: '/index.md' }],
+    links: [...languageLinks, { rel: 'canonical', href: CANONICAL }, { rel: 'alternate', type: 'text/markdown', href: '/index.md' }],
     meta: [
       { property: 'og:url', content: CANONICAL },
       {
@@ -279,11 +260,7 @@ function Feature({
 function Home() {
   return (
     <main className="mx-auto max-w-5xl px-5 pb-24 pt-8 sm:px-6 sm:pt-10">
-      <nav>
-        <a href="/" className="whitespace-nowrap text-lg font-semibold tracking-tight text-sw-paper">
-          Slackwater
-        </a>
-      </nav>
+      <LanguageMenu locale="en" label="Language" />
 
       <header className="mt-12 grid gap-12 sm:mt-16 lg:grid-cols-[1fr_360px] lg:items-center lg:gap-20">
         <div>
@@ -362,7 +339,7 @@ function Home() {
           {LANGUAGES.map(([locale, flag, name]) => (
             <li key={locale} className="inline-flex items-center gap-1.5">
               <span aria-hidden="true">{flag}</span>
-              <span lang={locale}>{name}</span>
+              <a {...languageChoice(locale)} className="hover:underline"><span lang={locale}>{name}</span></a>
             </li>
           ))}
         </ul>
