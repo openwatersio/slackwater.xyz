@@ -38,8 +38,7 @@ TanStack rather than Astro is deliberate: `openwaters.io` is Astro, but the dire
 is TanStack, and `sailingnaturali/web` already runs this stack.
 
 Visits are counted with Plausible, proxied through the Worker so the script and its event
-endpoint are same-origin. No cookies, no persistent identifier, nothing stored on your device
-— the [privacy policy](https://slackwater.xyz/privacy) says exactly what is collected.
+endpoint are same-origin. Plausible uses no cookies or persistent identifiers. The [privacy policy](https://slackwater.xyz/privacy/) explains what the site collects and how the browser remembers your language choice.
 
 ## Design rules
 

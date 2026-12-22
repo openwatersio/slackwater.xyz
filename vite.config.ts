@@ -14,6 +14,8 @@ import { buildSitemaps, STATIC_PATHS } from './src/lib/sitemap'
 import { buildRedirects } from './src/lib/redirects'
 import { buildStationIndex } from './src/lib/station-index'
 
+import { translatedHomes } from './src/lib/languages'
+
 const BUILD_NOW = new Date().toISOString()
 const catalogue = loadCatalogue()
 
@@ -36,8 +38,17 @@ const comparePages = COMPARE_PATHS.map((path) => ({ path }))
 // touch that source. The deploy checkout fetches full history for this; a
 // shallow clone would date every page to HEAD.
 const BUILD_DATE = BUILD_NOW.slice(0, 10)
+const HOME_SOURCES = [
+  './src/lib/languages.ts', './src/lib/language-links.ts', './src/lib/links.ts',
+  './src/components/LanguageMenu.tsx', './src/components/SiteFooter.tsx', './src/routes/__root.tsx',
+  './src/lib/moved-to-openwaters.ts',
+]
 const PAGE_SOURCES: Record<string, string[]> = {
-  '/': ['./src/routes/index.tsx', './src/components/UpcomingEvents.tsx', './src/lib/water-events.ts'],
+  ...Object.fromEntries(translatedHomes.map(({ path, locale }) => [path, [
+    './src/content/landing/' + locale + '.json', './src/lib/landing.ts', './src/routes/lang.$locale.tsx',
+    ...HOME_SOURCES,
+  ]])),
+  '/': ['./src/routes/index.tsx', './src/lib/home-language.js', ...HOME_SOURCES, './src/components/UpcomingEvents.tsx', './src/lib/water-events.ts'],
   ...Object.fromEntries(EVENTS.map((event) => [eventPath(event), ['./src/routes/water-events.$id.tsx', './src/routes/water-events.{$id}[.]md.ts', './src/components/FindWater.tsx', './src/lib/water-events.ts']])),
   '/pricing/': ['./src/routes/pricing.tsx', './src/content/pricing.md'],
   '/about/': ['./src/routes/about.tsx', './src/content/about.md'],
@@ -133,6 +144,7 @@ export default defineConfig({
       // build still reports success while emitting none of these pages.
       pages: [
         ...comparePages,
+        ...translatedHomes.flatMap(({ path, markdown }) => [{ path }, { path: markdown }]),
         ...KING_TIDE_PATHS.flatMap((path) => [{ path }, { path: `${path.slice(0, -1)}.md` }]),
         ...EVENTS.flatMap((event) => [{ path: eventPath(event) }, { path: `${eventPath(event).slice(0, -1)}.md` }]),
         // Markdown twins: prerendered so the Worker serves files rather than

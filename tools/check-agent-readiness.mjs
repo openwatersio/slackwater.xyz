@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import { INDEXNOW_KEY } from '../src/lib/indexnow.ts'
 
@@ -20,15 +21,31 @@ try {
   }
 
   function assertFooter(html, path) {
-    const footer = html.match(/<footer[\s\S]*?aria-label="Footer"[\s\S]*?<\/footer>/)?.[0]
-    assert.ok(footer, `${path}: shared footer`)
-    assert.equal([...html.matchAll(/aria-label="Footer"/g)].length, 1, `${path}: one footer navigation`)
+    const footers = [...html.matchAll(/<footer[\s\S]*?<\/footer>/g)]
+      .map(([markup]) => markup).filter((markup) => markup.includes('<nav aria-label="'))
+    assert.equal(footers.length, 1, `${path}: one footer navigation`)
+    const [footer] = footers
+    if (!path.startsWith('/lang/')) assert.ok(footer.includes('aria-label="Footer"'), path)
     for (const href of ['https://openwaters.io/tides/en/', '/king-tides/', '/learn/tides/', '/learn/slack-water/', '/pricing/', '/about/', '/support/', '/contact/', '/privacy/', '/opencpn/']) {
       assert.ok(footer.includes(`href="${href}"`), `${path}: footer ${href}`)
     }
-    assert.ok(footer.includes('Not for navigation.'), `${path}: safety notice`)
+    const locale = path.match(/^\/lang\/([a-zA-Z-]+)\/$/)?.[1]
+    const warning = locale
+      ? JSON.parse(readFileSync(new URL(`../src/content/landing/${locale}.json`, import.meta.url), 'utf8')).warning
+      : 'Not for navigation.'
+    assert.ok(warning && footer.includes(warning), `${path}: safety notice`)
   }
 
+  const directory = await (await get('/?mode=agent')).json()
+  for (const { html } of directory.markdown.pages) {
+    if (!html.startsWith('/lang/')) continue
+    documents.push(html)
+    for (const accept of ['text/html', 'text/markdown']) {
+      const response = await get(html.slice(0, -1) + '?ref=test', accept)
+      assert.equal(response.status, 308, html)
+      assert.equal(response.headers.get('location'), new URL(html + '?ref=test', base).href)
+    }
+  }
   for (const path of documents) {
     for (const accept of ['text/html', 'text/markdown', 'text/markdown; charset=utf-8', 'text/html;q=0.2, text/markdown;q=0.8', 'text/markdown;q=0, */*;q=1']) {
       const response = await get(path, accept)
@@ -138,11 +155,18 @@ try {
     }
     const view = await agent.json()
     assert.equal(view.authentication.required, false)
-    for (const { markdown } of view.markdown.pages) {
+    for (const { html, markdown } of view.markdown.pages) {
       const twin = await get(markdown)
       assert.equal(twin.status, 200, markdown)
       assert.ok(twin.headers.get('content-type')?.includes('text/markdown'), markdown)
-      assert.match(await twin.text(), /^# /, markdown)
+      const body = await twin.text()
+      assert.match(body, /^# /, markdown)
+      if (html.startsWith('/lang/')) {
+        const negotiated = await get(html, 'text/markdown')
+        assert.equal(negotiated.status, 200, html)
+        assert.ok(negotiated.headers.get('content-type')?.includes('text/markdown'), html)
+        assert.equal(await negotiated.text(), body, html)
+      }
     }
   }
 

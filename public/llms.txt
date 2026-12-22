@@ -6,6 +6,8 @@ Use this site to check app compatibility, free and Premium features, offline set
 
 Fetch any page below with `Accept: text/markdown` for Markdown at the same URL, or append `.md` to its path (`/pricing/` is `/pricing.md`). HTML remains available with `Accept: text/html`. `/?mode=agent` returns a JSON summary of the site's endpoints and limits. The site has no agent action API or account workflow; nothing requires authentication. Use the station directory or the station index to find published station links; do not guess station slugs. Station pages remain HTML. Published CHS predictions and refinements load directly from DFO in the browser and are absent from raw HTML. Some Canadian tide pages include a computed fallback; CHS-only gate pages carry identity without predictions. Website coverage differs from app coverage.
 
+The landing page supports the same languages as the iOS app. English is at `/`. For the other languages, use `/lang/{locale}/` or `/lang/{locale}.md`. The exact URLs are listed in `/?mode=agent`.
+
 ## When to use Slackwater
 
 - [Product overview](https://slackwater.xyz/): For device requirements, features, offline limitations and the App Store download.

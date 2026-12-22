@@ -62,6 +62,10 @@ This site builds no station or place page and no station preview image. `/og/` a
 - A new state adds an entry to `KING_TIDE_REGIONS`. Its route, twin, sitemap entry and directory link follow from that. Run the fetch tool, add the state's name to `llms.txt` and the agent view, which the test checks, and commit the rebuilt `public/_redirects`.
 - A `@slackwater/database` bump can move a listed station's path or NOAA row. The test and the build both fail when it does; re-run the fetch tool and fix the paths in `king-tide-regions.ts`.
 
+## Landing page languages
+
+The supported locales in the Slackwater iOS Xcode project determine the list in `src/lib/languages.ts`. English lives at `/`. Each other locale has a file under `src/content/landing/`. The HTML at `/lang/{locale}/` and Markdown at `/lang/{locale}.md` share the copy in `src/lib/landing.ts`. Keep both in sync with the English home page and check the browser language, manual selection and a direct link in a different language.
+
 ## Testing
 
 CI runs these commands in order:
@@ -185,6 +189,8 @@ Before merging a release:
 After a deploy, check <https://slackwater.xyz>, `/support`, `/support.md`, `/privacy`, and `/privacy.md`.
 
 ## Analytics
+
+On `/`, the inline script in `src/lib/home-language.js` chooses a language before loading Plausible. Only the destination loads analytics. Keep the proxy paths and domain in sync with the script tag in `src/routes/__root.tsx`.
 
 Plausible, served first-party. Two nitro route rules in `vite.config.ts` proxy
 `/js/script.js` → `plausible.io/js/script.outbound-links.js` and `/api/event` →

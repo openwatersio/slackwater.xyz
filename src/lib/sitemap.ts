@@ -1,9 +1,10 @@
+import { translatedHomes } from './languages'
 import { KING_TIDE_PATHS } from './king-tide-regions'
 import { movedToOpenWaters } from './moved-to-openwaters'
 import { EVENTS, eventPath } from './water-events'
 
 const ORIGIN = 'https://slackwater.xyz'
-export const STATIC_PATHS = ['/', '/about/', '/contact/', '/pricing/', '/support/', '/privacy/', '/accuracy/', '/opencpn/', '/boating/', '/kayak/', '/tide-pools/', '/learn/tides/', '/learn/slack-water/', ...KING_TIDE_PATHS, ...EVENTS.map(eventPath)]
+export const STATIC_PATHS = ['/', ...translatedHomes.map(({ path }) => path), '/about/', '/contact/', '/pricing/', '/support/', '/privacy/', '/accuracy/', '/opencpn/', '/boating/', '/kayak/', '/tide-pools/', '/learn/tides/', '/learn/slack-water/', ...KING_TIDE_PATHS, ...EVENTS.map(eventPath)]
 
 /** A W3C date (YYYY-MM-DD) for a site path such as `/support/`. */
 export type Lastmod = (path: string) => string
