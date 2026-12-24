@@ -15,7 +15,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@slackwater/database": "1.0.5-beta.20261206",
+    "@slackwater/database": "1.0.5-beta.20261224",
     "@slackwater/engine": "1.0.0-beta.16",
     "@tailwindcss/vite": "^4.3.5",
     "@tanstack/react-router": "^1.171.0",
