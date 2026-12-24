@@ -76,7 +76,7 @@ describe('the OpenCPN comparison', () => {
     expect(markdown).toContain(`${n(reasons.datum)} had tidal levels in the wrong order`)
     expect(markdown).toContain(`${n(reasons.range)} had a tidal range under 2 cm`)
     expect(markdown).toContain(`${n(reasons.timing)} ran on a clock offset`)
-    expect(markdown).toContain(`${n(reasons.constituents)} had constituents that aren't physically plausible`)
+    expect(markdown).toContain(`${n(reasons.constituents)} had missing or physically inconsistent constituents`)
     expect(markdown).toContain(`${n(reasons.seasonal)} had a yearly term out of line`)
     // A reason the page does not name would leave the sentence short.
     expect(Object.keys(reasons).sort()).toEqual(['constituents', 'datum', 'duplicate', 'range', 'seasonal', 'superseded', 'timing'])

@@ -21,6 +21,9 @@ describe('openWatersPath', () => {
 
 describe('openWatersRedirect', () => {
   it.each([
+    ['/tides/fr/monaco-fontvieille/', '/tides/en/mc/monaco-fontvieille/'],
+    ['/tides/fr/monaco/', '/tides/en/mc/'],
+    ['/tides/fr/tubuai-ticon-tubuai-456-fra-uhslc-fd/', '/tides/en/fr/tubuai/'],
     ['/tides/ca/bc/victoria/', '/tides/en/ca/bc/victoria/'],
     ['/tides/ca/bc/victoria', '/tides/en/ca/bc/victoria/'],
     ['/tides/ca/bc/victoria/?utm_source=x', '/tides/en/ca/bc/victoria/?utm_source=x'],
