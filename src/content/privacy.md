@@ -1,6 +1,6 @@
 # Privacy policy
 
-Effective December 22, 2026
+Effective December 25, 2026
 
 This policy covers the Slackwater apps for iOS and Android and slackwater.xyz. Slackwater is operated by Open Water Software, LLC, doing business as Open Waters (“Open Waters,” “we,” or “us”).
 
@@ -15,7 +15,7 @@ This policy covers the Slackwater apps for iOS and Android and slackwater.xyz. S
 
 ## Location
 
-If you grant location permission, Slackwater uses your location on your device to find nearby tide and current stations and show your position on the map. Open Waters does not receive or store your device’s GPS coordinates. Android map requests can reveal the general area around your location to the map provider, as described below. You can decline or revoke permission in your device’s Settings. Search and browsing remain available.
+If you grant location permission, Slackwater uses your location on your device to find nearby tide and current stations and show your position on the map. Open Waters does not receive or store your device’s GPS coordinates. Requests for maps and live tide readings can reveal the general area around your location, as described below. You can decline or revoke permission in your device’s Settings. Search and browsing remain available.
 
 ## Information on your device
 
@@ -37,9 +37,11 @@ In Android builds that offer purchases, Google Play processes transactions under
 
 ## Online requests from the app
 
-Most predictions are bundled with Slackwater. Both apps request Canadian tide or current predictions directly from the Canadian Hydrographic Service when online data is needed. That service receives the requested station and date range along with ordinary connection information, such as your IP address. The iOS app requests map resources from Open Waters.
+Most predictions are bundled with Slackwater. Both apps request Canadian tide or current predictions directly from the Canadian Hydrographic Service when online data is needed. That service receives the requested station and date range along with ordinary connection information, such as your IP address.
 
-On Android, Slackwater requests map tiles directly from [OpenFreeMap](https://openfreemap.org/privacy/), which uses Cloudflare to deliver them. These requests include tile addresses and ordinary connection information. Tile addresses identify the areas you view or download. With location permission, they can include the area around your device because Slackwater can save nearby charts for offline use. The app does not send your GPS coordinates in those requests.
+Live tide readings come from Open Waters or, for some Canadian gauges, directly from the Canadian Hydrographic Service. Each request names the gauge and the hours needed, and carries ordinary connection information, such as your IP address. Widgets can make these requests in the background. With location permission, Slackwater can ask for the gauge nearest you, so a request can suggest the general area you are in. It does not include your GPS coordinates. Cloudflare hosts the Open Waters service, and its request logs can include this information. They are retained for no more than seven days. We do not use them to build profiles or track people across services.
+
+Both apps request map tiles directly from [OpenFreeMap](https://openfreemap.org/privacy/), which uses Cloudflare to deliver them. These requests include tile addresses and ordinary connection information. Tile addresses identify the areas you view or download. With location permission, they can include the area around your device because Slackwater can save nearby charts for offline use. The app does not send your GPS coordinates in those requests.
 
 ## The website
 
@@ -70,7 +72,7 @@ We do not sell personal information or share it for advertising. Providers proce
 - Revoke location permission in your device or browser settings.
 - Remove favourite stations in Slackwater or disable its iCloud access.
 - Delete the app to remove its locally stored data from your device.
-- Website request logs expire automatically within seven days.
+- Request logs for the website and for live tide readings from Open Waters expire automatically within seven days.
 
 Because Open Waters does not maintain Slackwater user accounts, we generally have no account record to access, correct, or delete. Contact us if you have a privacy question or request.
 
