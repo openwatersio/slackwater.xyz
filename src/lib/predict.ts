@@ -133,6 +133,9 @@ export function predictSeries(
     .map((p) => ({ time: new Date(p.time), level: p.level }))
 }
 
+/** How far past the window to look for a slack's next maximum: a year, the slowest cycle (SA) in the catalogue. */
+const MAX_PHASE_SEARCH_DAYS = 366
+
 /**
  * Slack, max flood and max ebb, in time order.
  *
@@ -156,8 +159,23 @@ export function findEvents(station: BundledStation, start: Date, hours: number):
     ) + 3600
     const from = new Date(start.getTime() - pad * 1000)
     const end = new Date(start.getTime() + hours * 3600_000)
-    return reduceCurrentEvents(findEvents(referenceOf(station, reduction), from, hours + 2 * pad / 3600), reduction)
-      .filter((event) => event.time >= start && event.time <= end)
+    const reference = referenceOf(station, reduction)
+    const slackOffsets = [reduction.slackBeforeFloodOffset, reduction.slackBeforeEbbOffset]
+    const canLand = (slack: StationEvent) => slackOffsets.some((seconds) => {
+      const shifted = slack.time.getTime() + seconds * 1000
+      return shifted >= start.getTime() && shifted <= end.getTime()
+    })
+    // A slack's offset depends on the maximum after it, so look further ahead
+    // until every slack that could land in the window has one, as
+    // `@slackwater/engine` does.
+    for (let days = 0; ; days = Math.min(days * 2 || 1, MAX_PHASE_SEARCH_DAYS)) {
+      const events = findEvents(reference, from, hours + 2 * pad / 3600 + days * 24)
+      const lastMax = events.map((event) => event.kind !== 'slack').lastIndexOf(true)
+      const unsettled = slackOffsets[0] !== slackOffsets[1] && events.slice(lastMax + 1).some(canLand)
+      if (unsettled && days < MAX_PHASE_SEARCH_DAYS) continue
+      return reduceCurrentEvents(events, reduction)
+        .filter((event) => event.time >= start && event.time <= end)
+    }
   }
   const end = new Date(start.getTime() + hours * 3600_000)
 
