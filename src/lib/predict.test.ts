@@ -1,8 +1,9 @@
-import { createTidePredictor } from '@slackwater/engine'
+import { createCurrentPredictor, createSubordinateCurrentPredictor, createTidePredictor } from '@slackwater/engine'
 import { describe, expect, it, vi } from 'vitest'
 import { predictSeries, findEvents, findLulls, reduceCurrentEvents, slackWindows, tideExtremes, SLACK_KNOTS } from './predict'
 import type { BundledStation, TideReduction } from './station'
 import { loadCatalogue } from './catalogue'
+import { dayStart } from './format'
 
 vi.mock('@slackwater/engine', { spy: true })
 
@@ -163,6 +164,42 @@ describe('findEvents', () => {
         expect(Math.abs(nearest.level - level), id).toBeLessThan(0.4)
       }
     }
+  })
+})
+
+describe('the last slack of a subordinate current', () => {
+  // NOAA moves a slack by one offset before flood and another before ebb, so
+  // its time depends on a maximum that can fall well after the week shown.
+  const week = 7 * 24
+  it.each([
+    ['noaa/PCT4416', '2026-12-31'],
+    ['noaa/ACT8811', '2026-12-28'],
+    ['noaa/PCT0261', '2026-12-31'],
+    ['noaa/PCT2006', '2026-12-25'],
+    ['noaa/ACT0101', '2026-12-30'],
+  ])('at %s is the engine’s own, however long the window', (id, day) => {
+    const station = loadCatalogue().find((candidate) => candidate.id === id)
+    if (station?.source !== 'bundled') throw new Error(`missing ${id}`)
+    const start = dayStart(new Date(`${day}T20:00:00Z`), station.timezone)
+    const end = +start + week * 3600_000
+    const longer = findEvents(station, start, week + 72).filter((e) => +e.time <= end)
+    const shown = findEvents(station, start, week)
+    expect(shown.map((e) => e.kind)).toEqual(longer.map((e) => e.kind))
+    // The search window moves a turn by a fraction of a second.
+    shown.forEach((e, i) => expect(Math.abs(+e.time - +longer[i].time)).toBeLessThan(1000))
+
+    // The engine reduces the same reference with code of its own.
+    const reduction = station.reduction!
+    const axis = { floodDirection: 0, ebbDirection: 180 }
+    const reference = createCurrentPredictor(reduction.referenceConstituents, {
+      ...reduction.referencePredictionOptions, ...axis, meanFlow: reduction.referenceOffset,
+    })
+    const slacks = createSubordinateCurrentPredictor(reference, { ...reduction, ...axis })
+      .getEventsPrediction({ start, end: new Date(end) })
+      .filter((e) => e.kind === 'slack')
+    const own = shown.filter((e) => e.kind === 'slack')
+    expect(own.length).toBe(slacks.length)
+    own.forEach((e, i) => expect(Math.abs(+e.time - +slacks[i].time)).toBeLessThan(60_000))
   })
 })
 
