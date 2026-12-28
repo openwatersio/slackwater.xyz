@@ -124,6 +124,8 @@ describe('agent mode', () => {
     expect(response.headers.get('x-robots-tag')).toBe('noindex')
     expect(response.headers.get('link')).toContain('<https://slackwater.xyz/>; rel="canonical"')
     const view = await response.json()
+    expect(view.app.platforms).toContain('Android 8.0 or later')
+    expect(view.app.googlePlay).toBe('https://play.google.com/store/apps/details?id=io.openwaters.slackwater.android')
     expect(view.authentication.required).toBe(false)
     expect(view.endpoints.length).toBeGreaterThan(5)
     expect(view.markdown.pages).toContainEqual({ html: '/learn/slack-water/', markdown: '/learn/slack-water.md' })
