@@ -57,7 +57,7 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - uses: actions/setup-node@v7.1.0
+      - uses: actions/setup-node@v7.2.0
         with:
           node-version-file: mise.toml
           cache: npm
@@ -121,7 +121,7 @@ jobs:
 
       # No npm cache: the build job, which runs every dependency, could write
       # an entry under this key. One small tree installs fresh.
-      - uses: actions/setup-node@v7.1.0
+      - uses: actions/setup-node@v7.2.0
         with:
           node-version-file: mise.toml
 
@@ -159,7 +159,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: actions/setup-node@v7.1.0
+      - uses: actions/setup-node@v7.2.0
         with:
           node-version-file: mise.toml
 
