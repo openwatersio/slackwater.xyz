@@ -1,25 +1,25 @@
 ---
 url: https://slackwater.xyz/alternatives/tides-near-me/
-title: Tides Near Me alternative — offline, no ads, with currents — Slackwater
-description: Why people leave Tides Near Me (ads, no offline claim) and how Slackwater's offline predictions and current slack windows compare. An honest comparison.
-verified: 2026-10-14
+title: Tides Near Me alternative — free offline tides and currents, no ads — Slackwater
+description: Tides Near Me shows ads and keeps offline use for Premium subscribers. How Slackwater's free offline predictions and current slack windows compare. An honest comparison.
+verified: 2027-01-01
 ---
 
-# A Tides Near Me alternative that works with no signal
+# A Tides Near Me alternative with free offline predictions
 
 Tides Near Me does one thing very well: open it, see the nearest station, know whether the
-water is rising or falling. That is why it has 163K ratings. People go looking for an
+water is rising or falling. That is why it has 166K ratings. People go looking for an
 alternative for two reasons.
 
 - **Ads.** The free tier shows Google AdMob ads. Premium, a subscription listed at $14.99
-  or $1.99, removes them and adds 30-day forecasts.
-- **No offline claim.** Its listing never says it works without signal, and at the point,
-  in the islands, in the anchorage, signal is often what you do not have.
+  and $1.99, removes them and adds 30-day forecasts.
+- **Offline is part of Premium.** Since version 4.3 in December 2026, subscribers can use
+  their favorite tide and current stations with no signal. The app saves 30 days for each
+  one when you open it online. The free tier has no offline use listed.
 
-If you run a boat, currents are the other difference. Since version 4.0 in October, a Tides
-Near Me current station shows the last and next current with speed, the next slack, and the
-day's curve. It gives the slack as a time, not a window with a duration, and the listing
-makes no offline claim for it.
+If you run a boat, currents are the other difference. A Tides Near Me current station shows
+the last and next current with speed and direction, the next slack, and the day's curve. It
+gives the slack as a time, not a window with a duration.
 
 ## Slackwater, in short
 
@@ -29,21 +29,21 @@ how long it lasts, and max flood and ebb with direction.
 
 It is available on the App Store and needs iOS 26. Its standalone Apple Watch app is free. Alerts, station calendars, lock-screen widgets and Watch complications are optional Premium features, with annual and lifetime purchase options.
 
-Slackwater features checked October 9, 2026; Tides Near Me's details checked against its US App Store listing and website on October 14, 2026.
+Slackwater features checked October 9, 2026; Tides Near Me's details checked against its US App Store listing and website on January 1, 2027.
 
 ## Side by side
 
 | | Tides Near Me | Slackwater |
 |---|---|---|
-| Price | Free with ads; Premium removes them; Go Mode charts extra | Free core; optional Premium |
-| Offline | No offline claim | Bundled predictions offline; Canadian setup, some passes online-only |
+| Price | Free with ads; Premium listed at $14.99 and $1.99; Go Mode, with US nautical charts and everything in Premium, at $19.99 and $2.99 | Free core; optional Premium |
+| Offline | Premium: favorite stations, 30 days saved for each | Free: bundled predictions for any date; Canadian setup, some passes online-only |
 | Tides | Worldwide | Worldwide |
-| Currents | Last and next current with speed, next slack time, daily curve, moving-currents map | Slack time and duration, max speed and set, a curve you slide through |
+| Currents | Last and next current with speed and direction, next slack time, daily curve, moving-currents map | Slack time and duration, max speed and set, a curve you slide through |
 | Canada | Yes | Yes, CHS |
 | Data sources | Providers listed by country on its website | Named per station, with datum |
 | Marine weather | Wind, seas, water temperature, warnings | Not included |
 | Home widgets | Yes; full widgets for Premium | Free |
-| Lock screen widgets | Not listed | Premium |
+| Lock Screen | Go Mode shows speed, heading and depth there and in the Dynamic Island; no tide widgets listed | Widgets with Premium |
 | Apple Watch | Yes, subscribers only | Free standalone app; complications Premium |
 | Account required | No | No |
 | Ads | Google AdMob in the free tier | None |
@@ -81,12 +81,12 @@ written down on slackwater.xyz.
 
 ## Who should switch
 
-Switch if you use the app on the water without signal, want to know how long slack lasts,
-or are done with ads.
+Switch if you want offline predictions without a subscription, need stations or dates you
+did not save ahead of time, want to know how long slack lasts, or are done with ads.
 
-Stay with Tides Near Me if you prefer its simple next-tide view, want marine weather beside
-the tide, check from a beach with signal and the ads do not bother you. It still answers that
-question well.
+Stay with Tides Near Me if you prefer its simple next-tide view, or want marine weather or US
+nautical charts in the same app. If you already pay for Premium and 30 days of your favorite
+stations covers your trips, it now works without signal too.
 
 ## Moving over
 
