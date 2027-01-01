@@ -2,7 +2,7 @@
 url: https://slackwater.xyz/compare/best-tide-and-current-apps-iphone/
 title: The best tide and current apps for iPhone (2026) — Slackwater
 description: Eight iPhone tide apps compared on currents, offline use, price and data source, with a plain recommendation for each kind of user.
-verified: 2026-10-19
+verified: 2027-01-01
 ---
 
 # The best tide and current apps for iPhone
@@ -38,12 +38,12 @@ Slackwater features checked October 9, 2026. Competitor dates are listed below.
 | AyeTides | Station predictions | Yes | Sparse | $7.99 once | 4.8 (4.9K) |
 | Tide Alert | Estimated slack on tide chart | Favourites | Yes | Free trial, then $19.99/yr | 4.8 (45K) |
 | Tide Guide | Current conditions | Check feature availability | Yes; availability varies | Free download; Pro subscription or lifetime | See listing |
-| Tides Near Me | Next slack, speed, curve | No claim | Yes | Free + ads | 4.8 (163K) |
+| Tides Near Me | Next slack, speed, curve | Favorites, 30 days, with Premium | Yes | Free + ads; Premium or Go Mode subscription | 4.8 (166K) |
 | Actual Currents | Animated flow, stations | No | Yes | $39.99/yr | 4.7 (21) |
 | OceanConnect | 48-hour flow forecast, stations | No | BC | Free | 5.0 (5) |
 | Tides and Currents-USA | Station predictions | Yes | No | $19.99/yr or $49.99 once | 4.2 (28) |
 
-Prices, ratings and features are from the US App Store, checked October 14, 2026, except Tide Guide's feature and purchase information, checked October 9, 2026, and OceanConnect's, checked October 17, 2026. See each comparison's sources and limits.
+Prices, ratings and features are from the US App Store, checked October 14, 2026, except Tide Guide's feature and purchase information, checked October 9, 2026, OceanConnect's, checked October 17, 2026, and Tides Near Me's, checked January 1, 2027. See each comparison's sources and limits.
 
 ## Slackwater
 
@@ -98,14 +98,14 @@ languages. Its [help center](https://tideguide.com/help) describes current condi
 ## Tides Near Me
 
 Open it and it shows the nearest station, rising or falling. That single interaction earned
-163K ratings. It is free with ads and has no offline claim. Version 4.0, in October, added
-marine weather and a current view with the last and next current, the next slack and the
-day's curve. Premium removes ads; Go Mode, a separate subscription, adds nautical charts in
-US waters.
+166K ratings. It is free with ads. It has marine weather and a current view with the last and
+next current, the next slack and the day's curve. Premium, listed at $14.99 and $1.99, removes
+ads and saves 30 days of your favorite stations for offline use. Go Mode, listed at $19.99 and
+$2.99, includes Premium and adds nautical charts in US waters.
 
 [Read the full comparison](/alternatives/tides-near-me/).
 
-**Best for:** "is it coming in or going out" on a beach with signal.
+**Best for:** "is it coming in or going out" at the beach.
 
 ## Actual Currents
 
